@@ -643,6 +643,7 @@ function norm(text,name=''){
     .replace(/Heal (\d+) damage and remove an? Special Conditions? from ([^.]+)\./g,'Heal $1 damage from $2, and it recovers from all Special Conditions.').replace(/and have it recover from an? Special Condition/g,', and it recovers from all Special Conditions')
     .replace(/Choose 1 of your opponent's Pokémon (\d+) times\. For each time you chose a Pokémon, do (\d+) damage to it\./g,"This attack does $2 damage to your opponent's Pokémon $1 times.").replace(/Choose (up to \d+ Pokémon Tools) attached to Pokémon «either» and discard them/g,'Discard $1 from each Pokémon «both»')
     .replace(/Reveal (.+?) in your hand and put (?:it|them) into your deck/g,'Put $1 from your hand into your deck').replace(/Before drawing cards, you may/g,'You may').replace(/ This card can't be put into your hand or deck from the discard pile\./g,'').replace(/\bboth your Active Pokémon/g,'your Active Pokémon');
+  s=s.replace(/(If your opponent's Active Pokémon (?:is|has) [^.]+?, )it can't /g,"$1your opponent's Active Pokémon can't ");
   if(name)s=s.replace(new RegExp('\\bthis '+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),'this Pokémon');
   return s.replace(/\bhis or her\b|\bhis\b/g,'their').replace(/\bthe Defending Pokémon\b/gi,"your opponent's Active Pokémon").replace(/\bPlace(?=[sd]? .*?damage counter)/g,'Put').replace(/\bplace(?=[sd]? .*?damage counter)/g,'put')
     .replace(/\bputd\b/g,'put').replace(/^Does /,'This attack does ').replace(/\. Does /g,'. This attack does ')
@@ -861,7 +862,7 @@ function readAmount(phrase){
   const s=phrase.trim().replace(/^(?:the )?(?:number|amount) of /i,'').replace(/ in play(?= |$)/i,'');let m,t;
   const sumOf=(w,f)=>{const g=targetOf(w);return g&&{g,n:x=>targets(g,x).reduce((n,u)=>n+f(u.b),0)};};
   if(/^heads$/i.test(s))return x=>x.heads||0;if(/^tails$/i.test(s))return x=>(x.flips||0)-(x.heads||0);
-  if(/(?:card|energy|pokémon|attachment|damage counter|counter|one)s?(?: that)?(?: card)? (?:you )?(?:discarded|revealed|moved|shuffled|put|placed|attached|returned)(?: (?:away|there|on it|into your deck|in the Lost Zone|to them))?(?: in this way|(?<=discarded|revealed))$/i.test(s)&&!/^(?:type|basic|pokémon|energy card|item|.+'s|\{)/i.test(s.replace(/^(?:energy|card|pokémon)s? (?:card )?you/i,'')))return uses(x=>x.n);
+  if(/(?:card|energy|pokémon|attachment|damage counter|counter|one)s?(?: that)?(?: card)? (?:you )?(?:discarded|revealed|moved|shuffled|put|placed|attached|returned)(?: (?:away|there|on it|into your deck|in the Lost Zone|to them))?(?: in this way|(?<=discarded|revealed))$/i.test(s)&&!/^(?:type|basic|pokémon|energy card|item|.+'s|\{)/i.test(s.replace(/^(?:energy|card|pokémon)s? (?:card )?you/i,''))){const w=s.match(/^(.+?)s? (?:that )?(?:you |was |were )?(?:discarded|revealed|moved|shuffled|put|placed|attached|returned)\b/i)?.[1],f=w&&!/counter|attachment|^cards?$|^one$/i.test(w)&&filterOf(w);return uses(x=>f&&x.got?.length===x.n?x.got.filter(c=>f(c)).length:x.n);}
   if(m=s.match(/^(.+?)(?: card)?s? (?:that )?(?:you |was |were )?(?:(?:discarded|revealed|found|put) in this way|discarded|revealed)$/i)){
     if(/^(?:different )?types? of (?:Basic Energy|Pokémon)$/i.test(m[1]))return uses(x=>new Set(x.got.map(c=>c.t)).size);
     const f=filterOf(m[1]);return f&&uses(x=>x.got.filter(c=>f(c)).length);
@@ -1747,7 +1748,7 @@ function readClause(s){
   if(m=s.match(/^choose 1: (.+?)[;,] or (.+)$/i)){const l=[m[1],m[2]].map(z=>readSeq(z));return l.every(Boolean)&&{options:l,labels:['Primeira opção: '+optionLabel(m[1],0).slice(3),'Segunda opção: '+optionLabel(m[2],1).slice(3)]};}
   if(m=s.match(/^before doing damage, (.+)$/i)){o=clause(cap(m[1]));return o&&{...o,pre:true};}
   if(m=s.match(/^after doing damage, (.+)$/i))return clause(cap(m[1]));
-  if(m=s.match(/^(?:(?:your opponent|that player|they) )?flips? (an?|\d+) coins?(?: for each (.+?))?( until (?:you|they) get tails)?$/i)){const f=m[2]&&amountOf(m[2].replace(/^of their /i,"of your opponent's "));return (!m[2]||f)&&{flip:m[3]?()=>Infinity:x=>count(m[1])*(f?f(x):1)};}
+  if(m=s.match(/^(?:(?:your opponent|that player|they) )?flips? (an?|\d+) coins?(?: for each (.+?))?( until (?:you|they) get tails)?$/i)){const f=m[2]&&amountOf(m[2].replace(/^of their /i,"of your opponent's "));return (!m[2]||f)&&{flip:m[3]?()=>Infinity:x=>count(m[1])*(f?f(x):1),uses:f&&f.uses};}
   if(m=s.match(/^flip a number of coins equal to the (?:number|amount) of (.+)$/i)){const f=amountOf(m[1]);return f&&{flip:f};}
   if(m=s.match(/^(during your opponent's next turn|during your next turn|during this turn|until the end of your opponent's next turn|until the end of your next turn|this turn|for the rest of this game), (.+)$/i)||(m=s.match(/^(.+?) (during your opponent's next turn|during your next turn|during their next turn|until the end of your opponent's next turn|until the end of your next turn|this turn|during this turn)$/i))&&(m=[m[0],m[2],m[1]])){
     const l=staticOf(cap(m[2].replace(/\btheir (?=(?:Active|Benched|Basic|Evolution|\{\w\}|Pokémon)\b)/i,"your opponent's ")));
@@ -1755,6 +1756,7 @@ function readClause(s){
       const worthy=x=>l.some(e=>e.type==='prevent')?30:l.some(e=>e.type==='noAttack')?40:l.some(e=>e.type==='noPlay')?12:l.some(e=>e.type==='noRetreat')?8:l.some(e=>e.type==='add')?(next===0?attacks(x.p).some(a=>attackOK(x.i,a))?12:0:12):7;
       return timedOp(about,()=>span_.map(k=>S.round+k),{...val(worthy),timed:true});}
   }
+  if(m=s.match(/^if heads, (.+?)[;,] (?:but |and )?if tails, (.+)$/i)){const l=[m[1],m[2]].map(z=>readSeq(z));if(l.every(Boolean))return {when:conditionOf('heads'),then:l[0],else:l[1]};}
   if(m=s.match(/^if (.+)$/i))for(const [a,b] of splits(m[1],/, /g)){const f=conditionOf(a);o=f&&clause(cap(b.replace(/^then /i,'')));if(o)return {when:f,then:[o]};}
   if(m=s.match(/^for each (.+)$/i))for(const [a,b] of splits(m[1],/, /g)){const f=amountOf(a);o=f&&clause(cap(b));if(o)return {times:f,then:[o],uses:f.uses};}
   if(m=s.match(/^(?:you|they) may (.+)$/i)){o=readSeq(m[1]);if(o)return {may:true,then:o,label:'aplicar o efeito opcional'};}
@@ -1771,8 +1773,15 @@ function readSeq(s,split){
   return null;
 }
 // ---- Texto inteiro ----
+const hasFlip=o=>!!(o.flip||[...(o.then||[]),...(o.seq||[])].some(hasFlip)),early_=o=>hasDmg(o)||hasFlip(o);
 const hasDmg=o=>!!(o.dmg||o.copy||[...(o.then||[]),...(o.else||[]),...(o.seq||[])].some(hasDmg));
-const needsPrev=o=>(o.uses||o.keep)&&!!(o.dmg||o.copy)||o.when?.did&&hasDmg(o)||[...(o.then||[]),...(o.seq||[])].some(needsPrev)||o.times&&o.uses&&hasDmg(o);
+const needsPrev=o=>(o.uses||o.keep)&&!!(o.dmg||o.copy||o.flip)||o.when?.did&&hasDmg(o)||[...(o.then||[]),...(o.seq||[])].some(needsPrev)||o.times&&o.uses&&hasDmg(o);
+// Quem depende do passo anterior ("para cada carta descartada") obriga o anterior a acontecer antes do dano.
+function inOrder(list){
+  const ops=list.map(o=>o.seq?{...o,seq:inOrder(o.seq)}:o.then&&!o.times?{...o,then:inOrder(o.then)}:o);
+  for(let k=1;k<ops.length;k++)if(needsPrev(ops[k]))for(let j=k-1;j>=0;j--){if(ops[j].nop||ops[j].flags||ops[j].flip)continue;if(!ops[j].dmg)ops[j]={...ops[j],pre:true};break;}
+  return ops;
+}
 const sentences=t=>t.split(/(?<=[.)"•]) (?=[A-Z•])/).filter(Boolean);
 function readOps(list){
   const ops=[];
@@ -1787,16 +1796,16 @@ function readOps(list){
     o=clause(s);if(!o)return null;
     ops.push(o);
   }
-  for(let k=1;k<ops.length;k++)if(needsPrev(ops[k]))for(let j=k-1;j>=0;j--){if(ops[j].nop||ops[j].flags||ops[j].flip)continue;if(!ops[j].dmg)ops[j]={...ops[j],pre:true};break;}
-  return ops.some(o=>!o.nop)?ops:null;
+  return ops.some(o=>!o.nop)?inOrder(ops):null;
 }
 const walk=function*(ops){for(const o of ops){yield o;yield* walk([...(o.then||[]),...(o.else||[]),...(o.seq||[])]);}};
 function parseAttack(text,name=''){
   if(!String(text||'').trim())return null;
   const clean=norm(text,name).trim(),ops=clean?readOps(sentences(clean)):[];if(!ops)return null;
   // Quem volta para o baralho sai por último: o resto do texto ainda precisa dele em jogo.
+  if(/Choose 1 of your opponent's Pokémon\. This attack does \d+ damage to that Pokémon/.test(clean))ops.unshift({dmg:()=>0});
   if(/^Shuffle this Pokémon and all cards attached to it into your deck\. If /.test(clean))ops.push(ops.shift());
-  const all=[...walk(ops)],flags={};for(const o of all)if(o.flags)Object.assign(flags,Object.fromEntries(Object.entries(o.flags).filter(([,v])=>v)));
+  const all=[...walk(ops)],flags={};for(const o of ops.flatMap(o=>o.seq||[o]))if(o.flags)Object.assign(flags,Object.fromEntries(Object.entries(o.flags).filter(([,v])=>v)));
   return {ops,flags,coins:all.some(o=>o.flip)?1:0,self:sum(all,o=>o.self||0),lock:all.some(o=>o.lock),drop:sum(all,o=>o.drop||0),
     bonus:x=>valueOf(ops,x),only:all.find(o=>o.only)?.only,cheap:all.find(o=>o.cheap)?.cheap,early:all.some(o=>o.early)};
 }
@@ -1839,7 +1848,8 @@ function estimate(ops,x,depth=0){
 function* exec(ops,x,queue){
   for(const o of ops){
     if(x.stop&&queue||S.winner!==null)return;
-    if(o.nop||o.flags||o.only||o.cheap||o.early)continue;
+    if(o.flags){Object.assign(x.flags,Object.fromEntries(Object.entries(o.flags).filter(([,v])=>v)));continue;}
+    if(o.nop||o.only||o.cheap||o.early)continue;
     if(o.dmg){x.base=Math.max(0,o.dmg(x.base,x));continue;}
     if(o.copy){yield* copyAttack(o,x,queue);continue;}
     if(o.flip){begin(x);toss(x,o.flip(x));continue;}
@@ -1847,8 +1857,8 @@ function* exec(ops,x,queue){
       if(queue&&(o.when.did&&!hasDmg(o)||o.when.late)){queue.push(o);continue;}
       yield* exec(o.when(x)?o.then:o.else||[],x,queue);continue;
     }
-    if(o.seq&&!(queue&&!o.pre&&!hasDmg(o))){yield* exec(o.seq,x,o.pre?null:queue);continue;}
-    if(queue&&!o.pre&&!(o.may&&hasDmg(o))&&!(o.times&&hasDmg(o))){queue.push(o);continue;}
+    if(o.seq&&!(queue&&!o.pre&&!early_(o))){yield* exec(o.seq,x,o.pre?null:queue);continue;}
+    if(queue&&!o.pre&&!(o.may&&early_(o))&&!(o.times&&hasDmg(o))){queue.push(o);continue;}
     if(o.seq){yield* exec(o.seq,x);continue;}
     if(o.times){const k=o.times(x);for(let z=0;z<Math.min(k,60);z++)yield* exec(o.then,x);continue;}
     if(o.options){const open=o.options.map((l,k)=>k).filter(k=>usable(o.options[k],x));const k=yield* ask(x,askOption('Escolha um efeito.',open.map(k=>o.labels[k]),{pick:()=>open.map((z,j)=>[valueOf(o.options[z],x),j]).sort((a,b)=>b[0]-a[0])[0][1]}));yield* exec(o.options[open[k||0]],x);continue;}
@@ -3026,7 +3036,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='aa1548ad';
+const gameVersion='e47c811c';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
