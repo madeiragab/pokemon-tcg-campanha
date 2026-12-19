@@ -420,13 +420,16 @@ const cardDialog=document.getElementById('card-detail');
 const cardDialogTitle=document.getElementById('card-detail-title');
 const cardDialogBody=document.getElementById('card-detail-body');
 const escapeCardText=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
-// Nome para a tela; por dentro as cartas e os ataques continuam com o nome em inglês.
+// Nome para a tela: ataques e habilidades em português, cartas em inglês (pt não acha o nome delas).
 const show=n=>{
   if(typeof n!=='string')return n;
   const [,name,tail='']=/^(.*?)( (?:SIR|dourado|comum|promocional|\([\w.-]+\)))?$/s.exec(customCards[n]?.name??skins[n]?.name??n);
   return pt(name)+tail;
 };
-const cardName=c=>basicEnergy(c)?'Energia de '+c.t:show(c.n);
+const typeEnglish={'Fogo':'Fire','Água':'Water','Elétrica':'Lightning','Psíquica':'Psychic','Sombrio':'Darkness','Planta':'Grass','Luta':'Fighting','Metal':'Metal','Fada':'Fairy'};
+const cardName=c=>basicEnergy(c)?typeEnglish[c.t]+' Energy':show(c.n);
+// Tradução do nome da carta, só para a busca e para abrir baralhos salvos quando a tela era em português.
+const oldName=n=>pt(n,'n');
 // Endereço curto para cada imagem embutida: o navegador decodifica uma vez e reaproveita.
 const imageLinks=new Map();
 function imageLink(uri){
@@ -448,7 +451,7 @@ function cardInfoButton(c){
   return `<button type="button" class="card-info" data-inspect="${c.id}" aria-label="Ficha de ${escapeCardText(cardName(c))}">Ficha</button>`;
 }
 function catalogButton(key){
-  return `<button type="button" class="card-info" data-catalog="${escapeCardText(key)}" aria-label="Ficha de ${escapeCardText(energyTypes.includes(key)?'Energia de '+key:show(key))}">Ficha</button>`;
+  return `<button type="button" class="card-info" data-catalog="${escapeCardText(key)}" aria-label="Ficha de ${escapeCardText(cardName(catalogCard(key)))}">Ficha</button>`;
 }
 function catalogCard(key){
   if(skins[key])return {...catalogCard(skins[key].base),art:key};
@@ -462,11 +465,11 @@ function visibleCard(id){
   return [...mine().h,...field].find(c=>c.id===id);
 }
 let ptTexts;
-const pt=text=>{
+const pt=(text,kind='')=>{
   const key=String(text??'').replace(/\s+/g,' ').trim();let h=0x811c9dc5;
   for(let i=0;i<key.length;i++){const u=key.charCodeAt(i);h=Math.imul(h^(u&255),0x01000193);h=Math.imul(h^(u>>8),0x01000193);}
   ptTexts??=JSON.parse(document.getElementById('card-pt').textContent);
-  return ptTexts[(h>>>0).toString(16)+'-'+key.length]||text;
+  return ptTexts[kind+(h>>>0).toString(16)+'-'+key.length]||text;
 };
 const notSimulated=c=>unsimulated(c.n).length?'<p class="muted">O jogo não aplica sozinho: '+escapeCardText(c.k==='P'?unsimulated(c.n).map(x=>x.split(': ')[0]).join(' · '):'o efeito desta carta')+'</p>':'';
 function cardDescription(c){
@@ -2194,7 +2197,7 @@ let library;
 function allCards(){
   if(!library){
     const block=document.getElementById('card-data');
-    library=JSON.parse(block.textContent).map(c=>({...c,key:searchKey(c.name),ptKey:searchKey(c.pt||show(c.name)),seen:searchKey(show(c.name))}));
+    library=JSON.parse(block.textContent).map(c=>({...c,key:searchKey(c.name),ptKey:searchKey(c.pt||oldName(c.name)),seen:searchKey(oldName(c.name))}));
     block.remove();
   }
   return library;
@@ -2227,7 +2230,7 @@ const localNumber=value=>String(value).toLowerCase().replace(/^0+(?=\d)/,'');
 // Devolve o nome da carta no jogo. Se ela ainda não entrou, traz do catálogo.
 let ptAliases=false;
 function findCardKey(text){
-  if(!ptAliases){ptAliases=true;for(const name of builtinNames){const alias=normalizeCardName(show(name));if(!cardAliases.has(alias))cardAliases.set(alias,name);}}
+  if(!ptAliases){ptAliases=true;for(const name of builtinNames){const alias=normalizeCardName(oldName(name));if(!cardAliases.has(alias))cardAliases.set(alias,name);}}
   const ready=cardAliases.get(normalizeCardName(text));
   if(ready)return ready;
   const key=bringCard(text);
@@ -2918,9 +2921,29 @@ function takeSeat(){
   S.cover=false;me=actor();sel=null;target=0;shownMatch=null;render();
   if(animated)root.querySelector('.field')?.classList.add('turned');
 }
+// Faixa dourada "Sua vez": uma vez por rodada, depois da animação em curso, e some sozinha.
+let called=null,calledRound=0;
+function callTurn(){
+  if(S.phase!=='play'||S.t!==me||covered()||calm()||called===S&&calledRound===S.round)return;
+  called=S;calledRound=S.round;
+  layer.querySelector('.fx-turn')?.remove();
+  const el=document.createElement('div'),h=Math.min(170,table.clientWidth*.3),still=!animated||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  el.className='fx-turn';el.textContent='Sua vez';
+  const step=(opacity,scale,offset)=>({opacity,offset,...(!still&&{transform:'scale('+scale+')'})});
+  spark(el,{x:0,y:stagePoint().y-h/2,w:table.clientWidth,h},settle(0),1700,[step(0,1.35,0),step(1,1,.16),step(1,1,.7),step(0,.92,1)]);
+}
+// Botão direito (ou toque longo) numa carta da mão: só abre para ler, sem selecionar.
+root.addEventListener('contextmenu',event=>{
+  const el=event.target.closest('[data-act=hand]');
+  if(!el)return;
+  event.preventDefault();
+  zoomCard(mine().h.find(c=>c.id===Number(el.dataset.id)),[]);
+});
+// Lugar do Estádio, entre os ativos. Com carta, o clique abre a ficha (data-catalog).
+const stadiumHTML=()=>S.stadium?'<button type="button" class="stadium" data-catalog="'+escapeCardText(S.stadium)+'" aria-label="Estádio em jogo: '+escapeCardText(show(S.stadium))+'">'+cardArt(catalogCard(S.stadium))+'</button>':'<div class="stadium empty">Estádio</div>';
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='4723c688';
+const gameVersion='feda3320';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3464,12 +3487,12 @@ if(['Energy Retrieval','Energy Recycler','Super Rod','Max Rod'].includes(n)){pen
 if(n==='Kieran'){pending={kind:'kieran',card:c.id};render();return}
 if(n==="Professor Turo's Scenario"){
   const unit=target>0&&p.b[target];
-  if(!unit){log("Hipótese do Professor Turo: selecione antes o Pokémon do banco que volta para a mão.");render();return}
+  if(!unit){log("Professor Turo's Scenario: selecione antes o Pokémon do banco que volta para a mão.");render();return}
   spend(p,c);p.h.push(unit.c);p.discard.push(...unit.stack.filter(x=>x!==unit.c),...unit.en,...(unit.tool?[unit.tool]:[]));p.b[target]=null;target=0;
   log(names[me]+' usou '+show(n)+': '+show(unit.c.n)+' voltou para a mão.');sel=null;render();return;
 }
-if(n==='Glass Trumpet'){if(aiTrainer(p,c))sel=null;else log('Trompete de Vidro precisa de um Pokémon Tera em jogo, um Incolor no banco e Energia básica no descarte.');render();return}
-if(n==="Grimsley's Move"&&p.turn===1){log("Artimanha do Funesto só pode ser usado a partir do segundo turno.");render();return}
+if(n==='Glass Trumpet'){if(aiTrainer(p,c))sel=null;else log('Glass Trumpet precisa de um Pokémon Tera em jogo, um Incolor no banco e Energia básica no descarte.');render();return}
+if(n==="Grimsley's Move"&&p.turn===1){log("Grimsley's Move só pode ser usado a partir do segundo turno.");render();return}
 if(searchSpec(c,p)){pending={kind:'search',card:c.id};render();return}
 if(Object.hasOwn(customCards,n)){if(!playOtherTrainer(p,c)){log(show(n)+' não teria efeito agora.');render();}return}
 if(n==="Lillie's Determination"){spend(p,c);p.d=shuffle(p.d.concat(p.h));p.h=[];draw(me,p.pr.length===6?8:6);log(`${names[me]} usou ${show(n)}.`)}sel=null;render()}
@@ -3499,7 +3522,7 @@ function aiAbilities(p){
     if(power(b)==='Trade'&&b.powerTurn!==p.turn&&p.h.length>0&&p.h.length<5&&p.d.length>5){
       b.powerTurn=p.turn;
       p.discard.push(p.h.splice(p.h.findIndex(c=>c.k==='T')>=0?p.h.findIndex(c=>c.k==='T'):0,1)[0]);
-      draw(1,2);log("Zoroark ex do N usou Troca.");
+      draw(1,2);log("N's Zoroark ex usou Troca.");
     }
   }
 }
@@ -3704,7 +3727,7 @@ function pokeHTML(b,j,i){
     +`<div class="energies">${b.en.map(e=>`<i class="orb" title="${e.t}" style="--pc:${color[e.t]}">${sym[e.t]}</i>`).join('')}</div>`
     +(b.tool?`<button type="button" class="card-info tool" data-inspect="${b.tool.id}" aria-label="Ver ${escapeCardText(show(b.tool.n))}">${escapeCardText(show(b.tool.n))}</button>`:'')+(conditionsOf(b).length?`<span class="cond">${conditionsOf(b).join(' · ')}</span>`:'')+'</div>';
 }
-function stats(i){let p=S.ps[i];return `<div class="stats"><strong>${escapeCardText(names[i])}</strong><span class="deckname">${escapeCardText(deckName(i))}</span><span class="statpill">Deck <b>${p.d.length}</b></span><span class="statpill ${audit(i)?'audit-ok':'audit-fail'}">${audit(i)?'60/60 íntegras':'Inventário inconsistente'}</span><span class="statpill">Mão <b>${p.h.length}</b></span><span class="statpill">Descarte <b>${p.discard.length}</b></span><span class="prizes">${Array.from({length:6},(_,j)=>`<i class="prize ${j<6-p.pr.length?'won':''}"></i>`).join('')}</span></div>`}
+function stats(i){let p=S.ps[i];return `<div class="stats"><strong>${escapeCardText(names[i])}</strong><span class="deckname">${escapeCardText(deckName(i))}</span><span class="statpill">Deck <b>${p.d.length}</b></span><span class="statpill ${audit(i)?'audit-ok':'audit-fail'}">${audit(i)?'60/60 íntegras':'Inventário inconsistente'}</span><span class="statpill">Mão <b>${p.h.length}</b></span><span class="statpill">Descarte <b>${p.discard.length}</b></span><span class="prizes"><span class="prize-count" title="Prêmios já pegos"><span>Prêmios </span><b>${6-Math.min(6,p.pr.length)}/6</b></span>${Array.from({length:6},(_,j)=>`<i class="prize ${j<6-p.pr.length?'won':''}"></i>`).join('')}</span></div>`}
 function hand(){return mine().h.map(c=>`<div class="handcard ${sel===c.id?'chosen':''}" style="--pc:${color[c.t]}" role="button" tabindex="0" aria-label="Selecionar ${escapeCardText(cardName(c))}" aria-pressed="${sel===c.id}" data-act="hand" data-id="${c.id}"><strong>${escapeCardText(cardName(c))}</strong>${cardArt(c)}<em>${c.k==='P'?`${c.h} PV · ${c.stage?'Estágio '+c.stage:'Básico'}`:c.k==='E'?(c.special?'Energia especial':'Energia básica'):c.sup?'Apoiador':stadiums.includes(c.n)?'Estádio':toolsInGame.includes(c.n)?'Ferramenta':'Item'}</em>${sel===c.id?cardInfoButton(c):''}</div>`).join('')}
 const btn=(s,act,extra='',disabled=false,cl='')=>`<button class="${cl}" data-act="${act}" ${extra} ${disabled?'disabled':''}>${s}</button>`;
 function choiceHTML(){if(!pending||locked||actor()!==me)return '';let p=mine(),r=pending,c=p.h.find(x=>x.id===r.card),html='';
@@ -3928,7 +3951,7 @@ function animate(past){
 function render(){
   // Enquanto a jogada do outro aparelho é repetida, a tela continua sendo a desta pessoa.
   const hold=[me,sel,target];if(cfg?.online&&S.phase!=='menu'&&me!==cfg.seat){me=cfg.seat;sel=null;target=0;}
-  const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);
+  const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);callTurn();
   [me,sel,target]=hold;
 }
 // Histórico: fechado até a pessoa abrir; clicar fora fecha.
@@ -3973,9 +3996,9 @@ actions+=btn('Encerrar turno','end')
 let summary=S.phase==='setup'?'Preparação inicial':`${escapeCardText(names[S.t])} · Turno ${S.round}`;
 root.innerHTML=`${titleHTML()}
 <div class="field"><div class="table"><section class="half opp" aria-label="Banco de ${escapeCardText(names[1-me])}">${stats(1-me)}<div class="bench">${opp().b.slice(1).map((b,j)=>pokeHTML(b,j+1,1-me)).join('')}</div></section>
-<section class="duel" aria-label="Pokémon ativos"><div class="active">${pokeHTML(opp().b[0],0,1-me)}</div><div class="versus">VS</div><div class="active">${pokeHTML(active,0,me)}</div>${fx?`<div class="damage ${fx.i===me?'on-opp':'on-me'}">−${fx.d}</div>`:''}</section>
+<section class="duel" aria-label="Pokémon ativos"><div class="active">${pokeHTML(opp().b[0],0,1-me)}</div>${stadiumHTML()}<div class="active">${pokeHTML(active,0,me)}</div>${fx?`<div class="damage ${fx.i===me?'on-opp':'on-me'}">−${fx.d}</div>`:''}</section>
 <section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${p.b.slice(1).map((b,j)=>pokeHTML(b,j+1,me)).join('')}</div></section>${fx?'<div class="burn"></div>':''}</div></div>
-<div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&actor()===me?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?'Selecione um Pokémon básico da mão':actor()!==me?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}${S.stadium?' · Estádio: '+show(S.stadium):''}</div>
+<div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&actor()===me?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?'Selecione um Pokémon básico da mão':actor()!==me?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}</div>
 <div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${choiceHTML()}</div>
 ${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${btn('Gerar relatório para o GPT','copyResult','','', 'gold')} ${btn('Baixar relatório','saveResult')} ${cfg.online?btn('Voltar para a sala','menu'):btn('Nova partida','reset')}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
 }
@@ -4036,7 +4059,7 @@ if(act==='hand'){if(!pending){sel=sel===id?null:id;render()}return}
 if(act==='target'){let i=a.i;if(pending?.kind==='promote'&&i===me&&j>0&&p.b[j]){p.b[0]=p.b[j];p.b[j]=null;if(S.t===me)p.b[0].arrived=p.turn;const end=pending.endAfter,next=S.ps.findIndex(x=>!x.b[0]);if(next>=0){pending={...pending,who:next};render();return}pending=null;S.phase='play';if(end)endTurn(S.t);else{render();if(isBot(S.t))later(ai,settle(300));}return}
 if(pending?.kind==='reign'&&i===me&&p.b[j]){let cs=searchTake(p,x=>x.k==='E'&&x.t==='Fogo',1,p.b[j].en);if(cs.length){pending.left--;log(`Reino Infernal: energia ligada a ${show(p.b[j].c.n)}.`)}if(!pending.left||!cs.length)pending=null;render();return}
 if(pending?.kind==='switch'&&i===me&&j>0&&swap(p,j)){const used=p.h.find(x=>x.id===pending.card);spend(p,used);log(names[me]+' usou '+show(used.n)+': '+show(p.b[0].c.n)+' virou o ativo.');pending=null;flush(me);return}
-if(pending?.kind==='boss'&&i!==me&&j>0&&swap(opp(),j)){spend(p,p.h.find(x=>x.id===pending.card));log(names[me]+" usou Ordem da Chefia.");pending=null;sel=null;render();return}
+if(pending?.kind==='boss'&&i!==me&&j>0&&swap(opp(),j)){spend(p,p.h.find(x=>x.id===pending.card));log(names[me]+" usou Boss's Orders.");pending=null;sel=null;render();return}
 if(i===me&&!pending){target=j;render()}return}
 if(act==='basic'&&c?.k==='P'&&!c.stage){let k=S.phase==='setup'&&!p.b[0]?0:findSlot(p);if(k>=0&&canBench(me,c))place(me,c,k);sel=null;flush(me);return}
 if(act==='ready'){finishSetup();return}
@@ -4045,8 +4068,8 @@ if(act==='attach'||act==='turbo'){if(c)attach(me,c,target,act==='turbo');flush(m
 if(act==='trainer'&&c){playerTrainer(c);return}
 if(act==='cancel'){pending=null;render();return}
 if(act==='kieranSwitch'&&pending?.kind==='kieran'){pending={kind:'switch',card:pending.card};render();return}
-if(act==='kieranBoost'&&pending?.kind==='kieran'){spend(p,p.h.find(x=>x.id===pending.card));p.kieran=30;log(names[me]+' usou Kiran: +30 de dano contra ex ou V neste turno.');pending=null;sel=null;render();return}
-if(act==='crispinAttach'&&pending?.kind==='crispin'&&pending.ids.includes(id)&&p.b[j]){const e=take(p.h,id);p.b[j].en.push(e);log('Plínio ligou Energia de '+e.t+' a '+show(p.b[j].c.n)+'.');pending=null;render();return}
+if(act==='kieranBoost'&&pending?.kind==='kieran'){spend(p,p.h.find(x=>x.id===pending.card));p.kieran=30;log(names[me]+' usou Kieran: +30 de dano contra ex ou V neste turno.');pending=null;sel=null;render();return}
+if(act==='crispinAttach'&&pending?.kind==='crispin'&&pending.ids.includes(id)&&p.b[j]){const e=take(p.h,id);p.b[j].en.push(e);log('Crispin ligou Energia de '+e.t+' a '+show(p.b[j].c.n)+'.');pending=null;render();return}
 if(act==='candy'){let candy=p.h.find(x=>x.id===pending.card),evo=p.h.find(x=>x.id===id);if(canEvo(p,evo,j,true)){spend(p,candy);pending=null;evolve(me,evo,j,true);flush(me)}return}
 if(act==='costConfirm'){let r=pending,card=p.h.find(x=>x.id===r.card),ids=picks;if(!validCost(p,card,ids,r.n)){err('Escolha a quantidade correta.');return}pending={kind:card.n==='Superior Energy Retrieval'?'recover':'search',card:card.id,paid:ids};render();return}
 if(act==='searchConfirm'){let card=p.h.find(x=>x.id===pending.card),ids=picks;if(ids.length>pending.max){err('Limite de cartas excedido.');return}if(card.n==='Dawn'){let st=ids.map(id=>p.d.find(x=>x.id===id).stage);if(new Set(st).size!==st.length){err('Escolha apenas uma carta de cada estágio.');return}}commitSearch(card,ids);return}

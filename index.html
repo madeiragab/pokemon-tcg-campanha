@@ -354,6 +354,26 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #tcg .duelist.wide{grid-column:1/-1}
 #tcg .duelist .deck-cards{margin-top:6px;padding:0 4px 4px 0}
 #tcg .duelist .actions{gap:8px}
+#tcg .fx-turn{position:absolute;z-index:6;display:grid;place-items:center;background:linear-gradient(90deg,#0000,#000d 22% 78%,#0000);color:var(--gold);font-size:clamp(46px,9vw,104px);font-weight:800;line-height:1;letter-spacing:-.02em;text-shadow:0 0 34px #ffb80099,0 3px 0 #6b4300}
+#tcg .fx-turn::before,#tcg .fx-turn::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#0000,var(--gold) 30% 70%,#0000)}
+#tcg .fx-turn::after{inset:auto 0 0}
+/* O tremor da mesa passa 2px da tela: sem isto pisca uma barra de rolagem. */
+html{overflow-x:clip}
+/* Relativa, e não estática: a imagem é absoluta e se mede por esta moldura. */
+@media(max-width:600px){#tcg .card-detail-grid .card-art-frame{position:relative;top:0}}
+/* Prêmios já pegos: 6/6 vence. */
+#tcg .prizes{align-items:center;flex-wrap:wrap}
+#tcg .prize-count{width:100%;color:#cfcfcf}
+#tcg .prize-count b{color:var(--gold);font-size:clamp(20px,2vw,32px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+@media(max-aspect-ratio:11/10),(max-height:720px){#tcg .prize{width:12px}#tcg .prizes{gap:3px;flex-wrap:nowrap}#tcg .prize-count{width:auto}#tcg .prize-count span{display:none}#tcg .prize-count b{font-size:17px}}
+@media(max-width:700px){#tcg .prize{width:9px}#tcg .prizes{gap:2px}}
+@media(max-height:480px) and (min-aspect-ratio:11/10){#tcg .stats strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* Lugar do Estádio, entre os dois ativos */
+#tcg .stadium{position:relative;flex:none;height:min(var(--b) - 4px,var(--a)*.72);min-height:0;aspect-ratio:245/337;padding:0;border-radius:4.6%/3.4%;background:none}
+#tcg button.stadium{box-shadow:0 0 0 2px var(--gold),0 0 26px #ffb80040}
+#tcg .stadium .card-art-frame{position:absolute;inset:0;width:100%;height:100%}
+#tcg .stadium.empty{display:grid;place-items:center;border:2px dashed #ffffff3d;color:#ffffff80;font-size:clamp(10px,1cqw,16px);font-weight:700}
+@media(max-aspect-ratio:11/10){#tcg .field{--a:min(100cqh - 2*var(--b) - 64px,51cqw)}#tcg .stadium{height:min(var(--b) - 4px,25cqw)}}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -382,11 +402,11 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 (async()=>{
   const tela=document.getElementById('carregando'),barra=tela.querySelector('.barra'),texto=tela.querySelector('p'),botao=tela.querySelector('button');
   botao.onclick=()=>location.reload();
-  const total=11780101;
+  const total=11780304;
   let porcento=-1;
   const andar=x=>{x=Math.min(99,Math.floor(x));if(x===porcento)return;porcento=x;barra.firstChild.style.transform='translateX('+(x-100)+'%)';barra.setAttribute('aria-valuenow',x);};
   try{
-    const resposta=await fetch('dados.json?v=139b9cc27e');
+    const resposta=await fetch('dados.json?v=ce49c8642b');
     if(!resposta.ok)throw Error(resposta.status);
     const leitor=resposta.body.getReader(),partes=[];
     let lido=0;
@@ -399,7 +419,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=843d28607c';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=3d0e927f86';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     tela.classList.add('pronto');
