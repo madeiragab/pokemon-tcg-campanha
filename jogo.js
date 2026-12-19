@@ -3106,7 +3106,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='6c35720f';
+const gameVersion='556ecdac';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4236,7 +4236,7 @@ function wakeSound(){
   }catch{}
 }
 // Uma música no menu e outra na luta; cada uma só baixa quando vai tocar e some aos poucos na troca.
-const tunes={menu:{src:menuTune,volume:.5},fight:{src:fightTune,volume:.17}};
+const tunes={menu:{src:menuTune,volume:.3},fight:{src:fightTune,volume:.11}};
 let tunePlaying=null;
 function playTune(){
   const name=soundMode||S.phase==='end'?'':S.phase==='menu'?'menu':'fight';
