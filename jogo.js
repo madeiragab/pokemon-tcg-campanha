@@ -514,7 +514,7 @@ function deckDetails(){
   return `<details class="decklists"><summary>Ver listas dos baralhos</summary><div class="deckgrid">${[...campaign.decks].map(([name,list])=>`<section><strong>${escapeCardText(name)}</strong><ul>${Object.entries(list).map(([n,q])=>`<li>${q} × ${escapeCardText(cardName(catalogCard(n)))} ${catalogButton(n)}</li>`).join('')}</ul></section>`).join('')}</div></details>`;
 }
 function titleHTML(){
-  return `<div class="head"><div><h2>${escapeCardText(deckName(me).toUpperCase())} <span class="rival">× ${escapeCardText(deckName(1-me).toUpperCase())}</span></h2><div class="muted">${escapeCardText(names[me])} × ${escapeCardText(names[1-me])} · ${escapeCardText(cfg.level)}</div></div><div class="actions">${cfg.online?'':btn('Jogar de novo','reset')} ${(cfg.online&&S.phase!=='end'?btn(link.armed?'Confirmar desistência':'Desistir','quit'):btn(cfg.bot?'Trocar adversário':cfg.online?'Voltar para a sala':'Sair','menu'))} ${btn('Animações: '+(animated?'ligadas':'desligadas'),'animations')}${['coin','chooseFirst'].includes(S.phase)?'':`<button type="button" id="log-button" aria-controls="match-log" aria-expanded="${logOpen}">Histórico</button>`}</div></div>${cfg.online?`<p class="link-status" id="link-status" role="status">${escapeCardText(link.trouble)}</p>`:''}`;
+  return `<div class="head"><div><h2>${escapeCardText(deckName(me).toUpperCase())} <span class="rival">× ${escapeCardText(deckName(1-me).toUpperCase())}</span></h2><div class="muted">${escapeCardText(names[me])} × ${escapeCardText(names[1-me])} · ${escapeCardText(cfg.level)}</div></div><div class="actions">${soundHTML()}${cfg.online?'':btn('Jogar de novo','reset')} ${(cfg.online&&S.phase!=='end'?btn(link.armed?'Confirmar desistência':'Desistir','quit'):btn(cfg.bot?'Trocar adversário':cfg.online?'Voltar para a sala':'Sair','menu'))} ${btn('Animações: '+(animated?'ligadas':'desligadas'),'animations')}${['coin','chooseFirst'].includes(S.phase)?'':`<button type="button" id="log-button" aria-controls="match-log" aria-expanded="${logOpen}">Histórico</button>`}</div></div>${cfg.online?`<p class="link-status" id="link-status" role="status">${escapeCardText(link.trouble)}</p>`:''}`;
 }
 function showMenu(){
   closeShelf();
@@ -630,8 +630,9 @@ function norm(text,name=''){
   // Cartas antigas chamam o próprio Pokémon pelo nome.
   if(name&&!/this Pokémon/i.test(s))for(const n of [name,name.replace(/ (?:ex|EX|GX|LV\.X|δ|V|VMAX|VSTAR|BREAK|☆|Star)$/,'')]){
     const own=n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    s=s.replace(new RegExp("(^|\\. |, |attached to |from |to |on |by |of |for |and |if |unless |then |may |make |with |while |when )"+own+"(?=$|[.,]|'s (?:Retreat|attack|remaining)| (?:does|is|can't|has|and|takes|in order|to|evolved|also|into|with|would|was|during|from|on|by)\\b)",'gi'),'$1this Pokémon').replace(new RegExp('\\b(put|shuffle|return|discard) '+own+'(?= and all)','gi'),'$1 this Pokémon').replace(/\bthis Pokémon(?=,? and [A-Z]\w+(?: ex)? (?:from your hand|and put))/g,n);
+    s=s.replace(new RegExp("(^|\\. |, |attached to |from |to |on |by |of |for |and |if |unless |then |may |make |with |while |when |as long as )"+own+"(?=$|[.,]|'s (?:Retreat|attack|remaining)| (?:does|is|can't|has|and|takes|in order|to|evolved|also|into|with|would|was|during|from|on|by)\\b)",'gi'),'$1this Pokémon').replace(new RegExp('\\b(put|shuffle|return|discard) '+own+'(?= and all)','gi'),'$1 this Pokémon').replace(/\bthis Pokémon(?=,? and [A-Z]\w+(?: ex)? (?:from your hand|and put))/g,n);
   }
+  s=s.replace(/\u200b/g,'');
   s=s.replace(/\bhis or her\b|\bhis\b/g,'their').replace(/\bthe Defending Pokémon\b/gi,"your opponent's Active Pokémon");
   for(const [p,to] of OLD)s=s.replace(p,to);
   s=s.replace(/\.,/g,',').replace(/(\."? )([a-z])/g,(_,a,b)=>a+b.toUpperCase()).replace(/^[a-z]/,w=>w.toUpperCase());
@@ -733,6 +734,10 @@ const energyCount=(b,t)=>energyOn(b).filter(u=>!t||serves(u,t)).length;
 const futureName=/^(Iron (Treads|Bundle|Hands|Jugulis|Moth|Thorns|Valiant|Leaves|Boulder|Crown)|Miraidon)( ex)?$/,ancientName=/^(Great Tusk|Scream Tail|Brute Bonnet|Flutter Mane|Slither Wing|Sandy Shocks|Roaring Moon|Walking Wake|Gouging Fire|Raging Bolt|Koraidon)( ex)?$/;
 const futureTrainer=/^(Future Booster Energy Capsule|Professor Turo's Scenario|Techno Radar|Reboot Pod)$/,ancientTrainer=/^(Ancient Booster Energy Capsule|Professor Sada's Vitality|Explorer's Guidance|Awakening Drum)$/;
 const printed=c=>customCards[c.n]?.tcg||'';
+// Selos que o nome não mostra (Single/Rapid/Fusion Strike e Team Plasma), pelo número da carta. Fonte: PokemonTCG/pokemon-tcg-data.
+const seals={"P":"bw10-100 bw10-11 bw10-13 bw10-19 bw10-2 bw10-22 bw10-23 bw10-24 bw10-33 bw10-61 bw10-65 bw10-66 bw10-74 bw10-76 bw10-77 bw10-8 bw10-86 bw10-91 bw10-92 bw10-93 bw10-97 bw10-99 bw11-102 bw8-101 bw8-108 bw8-112 bw8-113 bw8-114 bw8-118 bw8-119 bw8-123 bw8-124 bw8-125 bw8-127 bw8-13 bw8-132 bw8-134 bw8-135 bw8-14 bw8-17 bw8-25 bw8-3 bw8-33 bw8-39 bw8-41 bw8-46 bw8-48 bw8-49 bw8-55 bw8-58 bw8-62 bw8-66 bw8-67 bw8-70 bw8-84 bw8-86 bw8-87 bw8-90 bw8-91 bw8-92 bw8-94 bw9-100 bw9-101 bw9-102 bw9-104 bw9-105 bw9-106 bw9-109 bw9-11 bw9-110 bw9-111 bw9-114 bw9-115 bw9-12 bw9-13 bw9-16 bw9-20 bw9-23 bw9-26 bw9-29 bw9-30 bw9-31 bw9-34 bw9-38 bw9-46 bw9-48 bw9-49 bw9-52 bw9-53 bw9-56 bw9-57 bw9-64 bw9-66 bw9-67 bw9-70 bw9-73 bw9-74 bw9-78 bw9-79 bw9-88 bw9-98 bwp-BW51 bwp-BW73 bwp-BW74 bwp-BW75 bwp-BW76 bwp-BW79 bwp-BW80 bwp-BW81 bwp-BW82 bwp-BW83 bwp-BW84 bwp-BW86","F":"swsh10-049 swsh11tg-TG30 swsh12.5-060 swsh12.5-147 swsh12.5gg-GG04 swsh12.5gg-GG09 swsh12.5gg-GG12 swsh12.5gg-GG20 swsh12.5gg-GG53 swsh8-106 swsh8-108 swsh8-113 swsh8-114 swsh8-120 swsh8-124 swsh8-128 swsh8-129 swsh8-13 swsh8-130 swsh8-14 swsh8-185 swsh8-193 swsh8-194 swsh8-209 swsh8-227 swsh8-230 swsh8-231 swsh8-233 swsh8-236 swsh8-244 swsh8-250 swsh8-251 swsh8-253 swsh8-254 swsh8-255 swsh8-258 swsh8-260 swsh8-268 swsh8-269 swsh8-273 swsh8-275 swsh8-281 swsh8-42 swsh8-65 swsh8-66 swsh8-67 swsh9-044 swshp-SWSH168 swshp-SWSH170 swshp-SWSH171 swshp-SWSH176 swshp-SWSH209 swshp-SWSH210","S":"swsh10tg-TG01 swsh11tg-TG07 swsh12.5-103 swsh12.5-104 swsh12.5gg-GG12 swsh12tg-TG07 swsh12tg-TG21 swsh12tg-TG30 swsh5-100 swsh5-121 swsh5-133 swsh5-134 swsh5-137 swsh5-139 swsh5-141 swsh5-150 swsh5-151 swsh5-154 swsh5-155 swsh5-158 swsh5-160 swsh5-163 swsh5-167 swsh5-168 swsh5-172 swsh5-177 swsh5-179 swsh5-183 swsh5-23 swsh5-24 swsh5-25 swsh5-66 swsh5-67 swsh5-84 swsh5-85 swsh5-86 swsh5-95 swsh5-96 swsh5-97 swsh6-1 swsh6-10 swsh6-100 swsh6-101 swsh6-102 swsh6-108 swsh6-115 swsh6-124 swsh6-125 swsh6-139 swsh6-144 swsh6-154 swsh6-156 swsh6-157 swsh6-162 swsh6-178 swsh6-179 swsh6-184 swsh6-185 swsh6-191 swsh6-193 swsh6-2 swsh6-207 swsh6-209 swsh6-215 swsh6-216 swsh6-229 swsh6-230 swsh6-25 swsh6-26 swsh6-27 swsh6-28 swsh6-3 swsh6-6 swsh6-62 swsh6-63 swsh6-78 swsh6-79 swsh6-86 swsh6-87 swsh6-9 swsh6-99 swsh7-1 swsh7-112 swsh7-122 swsh7-123 swsh7-129 swsh7-130 swsh7-131 swsh7-158 swsh7-169 swsh7-18 swsh7-181 swsh7-182 swsh7-188 swsh7-189 swsh7-19 swsh7-197 swsh7-198 swsh7-214 swsh7-215 swsh7-219 swsh7-220 swsh7-66 swsh7-70 swsh7-81 swsh7-94 swsh7-95 swsh8-120 swsh8-142 swsh8-143 swsh8-156 swsh8-157 swsh8-175 swsh8-176 swsh8-177 swsh8-178 swsh8-179 swsh8-182 swsh8-188 swsh8-189 swsh8-191 swsh8-192 swsh8-271 swsh8-44 swsh8-45 swsh8-6 swsh8-87 swsh8-88 swsh9tg-TG10 swsh9tg-TG18 swsh9tg-TG19 swsh9tg-TG22 swsh9tg-TG23 swsh9tg-TG28 swsh9tg-TG29 swshp-SWSH090 swshp-SWSH106 swshp-SWSH109 swshp-SWSH112 swshp-SWSH119 swshp-SWSH149 swshp-SWSH170 swshp-SWSH172 swshp-SWSH179 swshp-SWSH180 swshp-SWSH203 swshp-SWSH278","R":"swsh10tg-TG07 swsh12.5-039 swsh12.5-041 swsh12.5-043 swsh12.5-100 swsh12.5-101 swsh12.5-102 swsh12.5gg-GG12 swsh12tg-TG06 swsh12tg-TG08 swsh12tg-TG14 swsh12tg-TG15 swsh12tg-TG16 swsh12tg-TG20 swsh12tg-TG29 swsh5-127 swsh5-128 swsh5-131 swsh5-132 swsh5-138 swsh5-140 swsh5-145 swsh5-146 swsh5-152 swsh5-153 swsh5-162 swsh5-169 swsh5-170 swsh5-174 swsh5-176 swsh5-178 swsh5-182 swsh5-36 swsh5-37 swsh5-40 swsh5-46 swsh5-47 swsh5-48 swsh5-76 swsh5-77 swsh5-83 swsh5-87 swsh5-88 swsh5-9 swsh6-112 swsh6-113 swsh6-120 swsh6-122 swsh6-131 swsh6-136 swsh6-151 swsh6-153 swsh6-159 swsh6-16 swsh6-161 swsh6-165 swsh6-166 swsh6-17 swsh6-18 swsh6-181 swsh6-188 swsh6-198 swsh6-20 swsh6-200 swsh6-201 swsh6-208 swsh6-21 swsh6-212 swsh6-221 swsh6-225 swsh6-226 swsh6-30 swsh6-31 swsh6-40 swsh6-41 swsh6-42 swsh6-43 swsh6-44 swsh6-50 swsh6-51 swsh6-53 swsh6-69 swsh6-70 swsh6-76 swsh6-77 swsh6-88 swsh7-110 swsh7-111 swsh7-118 swsh7-153 swsh7-172 swsh7-183 swsh7-184 swsh7-185 swsh7-186 swsh7-193 swsh7-194 swsh7-2 swsh7-211 swsh7-212 swsh7-217 swsh7-218 swsh7-227 swsh7-3 swsh7-30 swsh7-37 swsh7-38 swsh7-4 swsh7-46 swsh7-71 swsh7-72 swsh7-73 swsh7-74 swsh7-75 swsh7-80 swsh7-83 swsh8-120 swsh8-201 swsh8-204 swsh8-212 swsh8-213 swsh8-216 swsh8-22 swsh8-23 swsh8-266 swsh8-47 swsh8-48 swsh8-50 swsh8-51 swsh8-52 swsh8-53 swsh8-54 swsh8-70 swsh8-78 swsh8-79 swsh8-89 swsh8-90 swsh9tg-TG03 swsh9tg-TG14 swsh9tg-TG15 swsh9tg-TG20 swsh9tg-TG21 swsh9tg-TG27 swsh9tg-TG30 swshp-SWSH089 swshp-SWSH107 swshp-SWSH108 swshp-SWSH113 swshp-SWSH115 swshp-SWSH147 swshp-SWSH150 swshp-SWSH170 swshp-SWSH173 swshp-SWSH181 swshp-SWSH182 swshp-SWSH202 swshp-SWSH277 swshp-SWSH279"};
+for(const k in seals)seals[k]=new Set(seals[k].split(' '));
+const sealed=(c,k)=>seals[k].has((customCards[c.n]||skins[c.art||c.n])?.tcg);
 const tagged=(c,tag)=>c.k==='P'?(tag==='future'?futureName:ancientName).test(evoName(c))&&!/^(sv01|sv02|svp)-/.test(printed(c)):(tag==='future'?futureTrainer:ancientTrainer).test(evoName(c));
 const isItem=c=>c.k==='T'&&!c.sup&&!toolsInGame.includes(c.n)&&!stadiums.includes(c.n);
 const ruleBox=c=>c.prize>1||/ (ex|EX|GX|V|VMAX|VSTAR|V-UNION)$|^Radiant |◇/.test(evoName(c));
@@ -779,9 +784,10 @@ const heads=[
   [/^(\{\w\}(?:(?:, (?:and |or )?| (?:and|or|and\/or) )\{\w\})*) /i,([w])=>{const want=[...w.matchAll(/\{(\w)\}/g)].map(m=>LETTER[m[1].toUpperCase()]);return (c,b)=>c.k==='E'?!c.special&&want.includes(c.t):(b?typesOf(b):[c.t]).some(t=>want.includes(t));}],
   [/^(future|ancient) /i,([t])=>c=>tagged(c,t.toLowerCase())],[/^tera /i,()=>c=>!!c.tera],[/^mega evolution /i,()=>c=>/^(?:Mega|M|Primal) /.test(evoName(c))&&c.prize>1],
   [new RegExp('^('+statusWord+') ','i'),([w])=>(c,b)=>!!b&&conditionsOf(b).includes(STATUS[w.toLowerCase()])],
+  [/^(single|rapid|fusion) strike (?=Pokémon|cards?\b)/i,([w])=>c=>sealed(c,w[0].toUpperCase())],[/^team plasma (?=Pokémon|cards?\b)/i,()=>c=>sealed(c,'P')],[/^(team (?:aqua|magma)) (?=Pokémon)/i,([w])=>c=>evoName(c).startsWith(w+"'s ")],
   [/^radiant /i,()=>c=>/^Radiant /.test(c.n)]
 ];
-const properName=/^(?:[A-Z0-9][\w'.:♀♂éÉ!?-]*|&|of|the|de|and|with)(?: (?:[A-Z0-9][\w'.:♀♂éÉ!?-]*|&|of|the|de|ex|with))*$/;
+const properName=/^(?:[♀♂A-Z0-9][\w'.:♀♂éÉ!?-]*|&|of|the|de|and|with)(?: (?:[♀♂A-Z0-9][\w'.:♀♂éÉ!?-]*|&|of|the|de|ex|with))*$/;
 const filterMemo=new Map();
 // "2 em qualquer combinação de Pokémon {G} e Energia {G} básica" -> função que diz se a carta (e o Pokémon em jogo) serve
 function filterOf(phrase){
@@ -799,7 +805,7 @@ function readFilter(phrase){
   if(special&&!/^(?:Basic|Special|Team Rocket's) $/.test(special[1])){const n=special[1]+Object.keys(TYPE_CODE).find(k=>TYPE_CODE[k]===special[2])+' Energy';return c=>evoName(c)===n;}
   const list=s.match(/^\{\w\}(?:, |,? (?:and|or) )\{/)?[s]:s.split(/, (?:and |or |and\/or )?| (?:and\/or|and|or) (?!less|more|fewer)/i);
   if(list.length>1){
-    const tail=/ Pokémon$/i.test(s)&&/^(?:basic|stage \d|evolution|\{\w\})$/i.test(list[0])?' Pokémon':'',all=list.map(w=>filterOf(/Pokémon|Energy|card/i.test(w)?w:w+tail));
+    const tail=/ Pokémon$/i.test(s)&&/^(?:basic|stage \d|evolution|\{\w\}|(?:single|rapid|fusion) strike)$/i.test(list[0])?' Pokémon':'',all=list.map(w=>filterOf(/Pokémon|Energy|card/i.test(w)?w:w+tail));
     return all.every(Boolean)?(c,b)=>all.some(f=>f(c,b)):null;
   }
   for(const [p,build] of heads){const m=(s+' ').match(p);if(!m)continue;const f=build(m.slice(1)),rest=s.slice(m[0].length);if(!rest.trim())return f;const more=filterOf(rest);if(more)return (c,b)=>f(c,b)&&more(c,b);}
@@ -812,7 +818,7 @@ function readFilter(phrase){
   // Nome tem de existir no catálogo: frase mal lida não pode virar "carta que nunca aparece".
   if(new RegExp('^(?:'+typeNames+')$').test(s))return null;
   const plain=s.replace(/-(GX|EX)$/,' $1'),n=[s,plain,plain.replace(/s$/,'')].find(n=>cardNames().has(n));
-  return n?c=>evoName(c)===n:null;
+  return n?c=>evoName(c)===n||evoName(c)===n+' δ':null;
 }
 let nameSet=null;
 const cardNames=()=>nameSet||=new Set([...allCards().map(c=>c.name),...Object.values(db).map(evoName)]);
@@ -979,6 +985,7 @@ function readCondition(phrase){
     const no=/^you don't/i.test(s),n=Number(m[1]||1);f=filterOf(m[3].replace(/^any /i,''));return f&&(x=>((/^your$/i.test(m[4])?x.p:x.q).discard.filter(c=>f(c)).length>=n)!==no);}
   if(/^your opponent has any (?:cards|.+) in their discard pile that have "(.+?)" in (?:the|their|its) name$/i.test(s)){const w=s.match(/"(.+?)"/)[1];return x=>x.q.discard.some(c=>evoName(c).includes(w));}
   // Quem está em jogo: "you have any {R} Mega Evolution Pokémon ex in play", "Durant is on your Bench", "you have Articuno and Zapdos"
+  if(m=s.match(/^(.+?) is anywhere under this Pokémon$/i)){const under=m[1];return x=>x.b.stack.slice(0,-1).some(c=>evoName(c)===under);}
   if(m=s.match(/^(you|your opponent) (have|has|don't have|doesn't have) (at least |exactly )?(?:(\d+|no|any|an?|only)\b)?( or more| or fewer| or less)? ?(other )?(Benched )?(.+?)(?: (on your Bench|in play|on their Bench))?$/i)){
     const foe=/opp/i.test(m[1]),no=/n't/.test(m[2])||/^no$/i.test(m[4]||''),bench=!!m[7]||/Bench/i.test(m[9]||''),number=/^\d/.test(m[4]||'')?Number(m[4]):0,ok=number?compare((m[3]||'')+(m[5]||''),number):k=>k>0;
     if(/\{\w\} Energy$|^Energy$/i.test(m[8])&&number)return x=>{const t=m[8].match(/\{(\w)\}/)?.[1];return compare((m[3]||'')+(m[5]||'')||'at least',number)((foe?x.q:x.p).b.reduce((a,b)=>a+(b?energyCount(b,t&&LETTER[t]):0),0));};
@@ -1644,13 +1651,13 @@ const statics=[
   [/^(?:(?:the )?attacks (?:used by|of) (.+?)|(.+?)'s attacks?) costs? ((?:\{\w\})+) (less|more)(?: for each (.+))?$/i,([w1,w2,n,k,e])=>{const t=who(w1||w2),f=e&&amountOf(e),c=[...n.matchAll(/\{(\w)\}/g)].map(m=>m[1]),z=c.length*(k==='less'?-1:1);return t&&(!e||f)&&[{type:'cost',test:t,n:f?x=>z*f(x):z,t:c[0]==='C'?'':LETTER[c[0]]}];}],
   [/^ignore all (\{C\} )?Energy in the costs? of (?:(.+?) )?attacks (?:used by|of) (.+)$/i,([k,a,w])=>{const t=who(w);return t&&!a&&[{type:'cost',test:t,n:-99,all:!k}];}],
   [/^when (.+?) uses an attack, that attack costs 1 Energy less$/i,()=>null],
-  [/^(.+?) can use the (.+?) attack for ((?:\{\w\})+)$/i,([w,n,c])=>{const t=who(w);return t&&[{type:'cost',test:t,at:n,fixed:costMap(c)}];}],
+  [/^(.+?) can use the ((?:(?! attack for ).)+) attack for ((?:\{\w\})+)$/i,([w,n,c])=>{const t=who(w);return t&&[{type:'cost',test:t,at:n,fixed:costMap(c)}];}],
   [/^(your opponent|they|neither player|each player|players) can(?:'t|not)? play any (.+?) from (?:their|your opponent's) hands?(?: to evolve (.+))?$/i,([w,k,e])=>{const f=e?c=>c.k==='P'&&c.stage>0:orFilter(k);return f&&[{type:'noPlay',side:/opponent|they/i.test(w)?'foe':'both',f}];}],
   [/^Pokémon can't be played from your opponent's hand to evolve (.+)$/i,([w])=>{const t=who(w);return t&&[{type:'noEvolve',test:t}];}],
   [/^Energy(?: cards)? can't be attached from your opponent's hand to (.+)$/i,([w])=>{const t=who(w);return t&&[{type:'noEnergy',test:t}];}],
   [/^whenever they flip a coin, treat it as tails$/i,()=>[{type:'tails'}]],
   [/^damage from attacks used by (.+?) isn't affected by any effects on .+$/i,([w])=>{const t=who(w);return t&&[{type:'pierce',test:t}];}],
-  [/^(.+?) used by (this Pokémon) costs? ((?:\{C\})+) (less|more)(?: for each (.+))?$/i,([a,w,n,k,e])=>{const t=who(w),f=e&&amountOf(e),z=colorless(n)*(k==='less'?-1:1);return t&&(!e||f)&&[{type:'cost',test:t,at:a,n:f?x=>z*f(x):z}];}],
+  [/^((?!attacks? |if |while |as long )[^,]+?) used by (this Pokémon) costs? ((?:\{C\})+) (less|more)(?: for each (.+))?$/i,([a,w,n,k,e])=>{const t=who(w),f=e&&amountOf(e),z=colorless(n)*(k==='less'?-1:1);return t&&(!e||f)&&[{type:'cost',test:t,at:a,n:f?x=>z*f(x):z}];}],
   [/^if (.+?) is damaged by an attack from (.+?), it takes (\d+) less damage(?: from that attack)?$/i,([w,by,n])=>{const t=who(w),b=byOf(by);return t&&b&&[{type:'less',test:t,by:b,n:+n}];}],
   [/^whenever your opponent plays an? (.+?)(?: card)?(?: from their hand)?, prevent all effects of that card done to (.+)$/i,([,w])=>{const t=who(w);return t&&[{type:'noFx',src:['trainer'],test:t}];}],
   [/^if (your opponent's .+?) is Knocked Out by damage from an attack used by (.+?), take (\d+) more Prize cards?$/i,([w,by,n])=>{const t=who(w),b=who(by);return t&&b&&[{type:'prize',test:t,by:b,n:+n}];}],
@@ -1882,8 +1889,51 @@ function* afterHit(x,struck){
 }
 // ---- Habilidades ----
 const CAN={evolve:x=>x.b.evo===x.p.turn&&x.b.evoHand!==false,bench:x=>x.b.born===x.p.turn&&x.b.evo<0&&x.b.played!==false&&x.p.turn>0&&unitOf(x.b).j>0,arrive:x=>x.p.b[0]===x.b&&x.b.arrived===x.p.turn,retreat:x=>unitOf(x.b).j>0&&x.b.wentBack===x.p.turn};
+// Habilidades antigas (Poké-Power e Poké-Body) de custo, recuo e ataque emprestado: mesma regra, redação que os leitores conhecem.
+const typeRun='(?:(?:'+typeNames+') ?)+',braces=w=>w.match(new RegExp(typeNames,'g')).map(t=>'{'+TYPE_CODE[t]+'}').join('');
+const steady=x=>!['Adormecido','Confuso','Paralisado'].includes(x.b.cond);
+const mineOnly=(u,x)=>u.b===x.b;
+const attacksOf=c=>(c.att||[]).filter(a=>a.fx!=='joker');
+const lentRules=[
+  [/^Once during your turn, instead of .+? normal attack, you may choose 1 of your opponent's Pokémon's attacks\./,()=>[{type:'borrow',test:mineOnly,cond:x=>!conditionsOf(x.b).length,list:(u,x)=>S.ps[1-x.i].b.filter(Boolean).flatMap(b=>attacksOf(b.c))}]],
+  [/it copies all of the Defending Pokémon's attacks, including their costs\./,()=>[{type:'borrow',test:(u,x)=>u.b===x.b&&u.j===0,cond:steady,list:(u,x)=>{const b=S.ps[1-x.i].b[0];return b?attacksOf(b.c):[];}}]],
+  [/^Whenever an Evolved Pokémon attacks .+?, it can use any attack from its Basic card or any Evolution card attached to it\./,()=>[{type:'borrow',test:u=>u.b.stack.length>1,cond:steady,list:u=>u.b.stack.slice(0,-1).flatMap(attacksOf)}]],
+  [/ always has a copy of every attack your Psychic Pokémon in play have /,()=>[{type:'borrow',test:mineOnly,cond:steady,list:(u,x)=>S.ps[x.i].b.filter(b=>b&&b!==x.b&&typesOf(b).includes('Psíquica')).flatMap(b=>attacksOf(b.c))}]],
+  [/^\S+ can use any attack from its Basic Pokémon\. .+ that attack does 30 more damage to the Active Pokémon/,()=>[{type:'borrow',test:mineOnly,list:u=>u.b.stack.slice(0,-1).filter(c=>!c.stage).flatMap(attacksOf).map(a=>a.d>0?{...a,d:a.d+30}:a)}]],
+  [/^Unown L can use any attack from any Unown in play/,()=>[{type:'borrow',test:mineOnly,list:(u,x)=>S.ps.flatMap(p=>p.b.filter(b=>b&&b!==x.b&&/^Unown\b/.test(evoName(b.c)))).flatMap(b=>attacksOf(b.c))}]],
+  [/^If any basic Energy card attached to \S+ is the same type as any of your Pokémon, the Retreat Cost for those Pokémon is 0/,()=>[{type:'retreat',n:-99,test:(u,x)=>u.i===x.i&&x.b.en.some(e=>!e.special&&typesOf(u.b).includes(e.t))}]],
+  [/^You may make Floodlight do 10 more damage for each Water Energy attached to Lanturn but not used to pay/,()=>[{type:'add',test:mineOnly,vs:()=>true,cond:steady,n:x=>{const at=x.b.c.att.find(a=>a.n==='Floodlight');if(!at)return 0;const c=costOf(x.b,at),need=Object.values(c).reduce((s,n)=>s+n,0),water=energyCount(x.b,'Água');return 10*Math.max(0,Math.min(water-(c['Água']||0),energyCount(x.b)-need));}}]]
+];
+const reworded=[
+  [/["”]$/,''],[/colorless colorless (?=less|more)/,'{C}{C} '],[/^Entei's Retreat Cost is Colorless Energy less for each Fire Energy attached to Entei/,"This Pokémon's Retreat Cost is {C} less for each Fire Energy attached to this Pokémon"],
+  [/You can't use more than 1 (.+?) Poké-Body each turn/,"You can't apply more than 1 $1 Poké-Body at a time"],
+  [/^As long as your opponent has any Pokémon-ex as his or her Active Pokémon,/,"If your opponent's Active Pokémon is a Pokémon ex,"],
+  [/^As long as there is an? (\w+) Energy card attached to (.+?), its Retreat Cost/,"If $2 has any $1 Energy attached, $2's Retreat Cost"],
+  [/^(As long as this Pokémon is your Active Pokémon), its Retreat Cost/,"$1, this Pokémon's Retreat Cost"],
+  [/^If your opponent's Active Pokémon is a Basic Pokémon, its Retreat Cost/,"Your opponent's Active Basic Pokémon's Retreat Cost"],
+  [/^If you have any (\w+) Energy attached to your Active Pokémon, the Retreat Cost for that Pokémon is 0/,'Your Active Pokémon that has any $1 Energy attached has no Retreat Cost'],
+  [/^As long as Nidoqueen is in play, the Retreat Cost for (.+?) is 0/,'The Retreat Cost for $1 «both» is 0'],
+  [/^As long as Unown Z is Benched, you pay no Energy cost to retreat a Pokémon with Unown in its name/,'As long as this Pokémon is on your Bench, each of your Pokémon that has "Unown" in its name has no Retreat Cost'],
+  [/^During your first turn, this Pokémon has/,"If it's your first turn, this Pokémon has"],
+  [/^If (\S+) is anywhere under \S+, the Retreat Cost for each of your Water Pokémon/,'If $1 is anywhere under this Pokémon, the Retreat Cost for each of your {W} Pokémon'],
+  [/^(Once during your turn)(?: \(before your attack\))?, if \S+ is on your Bench, you may reduce your Active Pokémon's Retreat Cost to 0/,'$1, if this Pokémon is on your Bench, you may use this Ability. During this turn, your Active Pokémon has no Retreat Cost'],
+  // shortcut: só pergunta quando sai do Ativo no seu turno; trocar se aparecer caso de saída forçada no turno do adversário.
+  [/^If Magcargo is your Active Pokémon and moves to the Bench, remove 1 Fire Energy card .+$/,'Once during your turn, when this Pokémon moves from the Active Spot to your Bench, you may move a Fire Energy from this Pokémon to your Active Pokémon.'],
+  [/any Energy attached to (?:it|him|her)\b/,'any Energy attached'],[/any React Energy cards attached to it/,'any React Energy attached'],[/ has 1 Energy or less attached to it/,' has 1 or less Energy attached'],
+  [/ each Pokémon in play \(except for (.+?)\)/,' each Pokémon «both» except $1'],[/ each player's Pokémon \(excluding (.+?)\)/,' each Pokémon «both» except $1'],[/ \(excluding Pokémon-ex\)/,' except Pokémon ex'],
+  [/(?<=for )each (?=[^.,]+ you have in play)/,'each of your '],[/(?<=for )each (?=[^.]+,[^.]+ you have in play)/,'your '],[/ you have in play/,''],
+  [/Energy in the attack costs? of (.+?) that has the (.+?) attack$/,'Energy in the cost of attacks used by $1 that has the $2 attack'],[/Energy in the attack costs? of (?:each of (?=this))?(.+?)'s attacks/,'Energy in the cost of attacks used by $1'],
+  [/the attack cost of (.+?) is (?:now )?0/i,(_,w)=>'ignore all Energy in the cost of attacks used by '+w.replace(/^each of /,'').replace(/'s attacks?$/,'')],
+  [/the attack cost of (.+?)'s attacks? is /i,'attacks used by $1 cost '],
+  [/the attack cost of (\S+(?: ex)?)'s (.+?) is now (.+?)(?: and \1's (.+?) is now (.+?))?(?=\.|$)/i,(all,w,a,c,a2,c2)=>'this Pokémon can use the '+a+' attack for '+braces(c)+(a2?' and this Pokémon can use the '+a2+' attack for '+braces(c2):'')]
+];
+// Numa lista de nomes, o próprio nome é um nome, não "este Pokémon".
+const listed_=(s,name)=>s.replace(/(?<=Retreat Cost for (?:each |your )?)[^.]+?(?= is | \(both)/,w=>w.includes(',')?w.replaceAll(name,name.split('').join('\u200b')):w);
+const modern=(text,name)=>/cost/i.test(text)||/^If Magcargo/.test(text)?listed_(reworded.reduce((s,[p,to])=>s.replace(p,to),String(text).replace(/[’‘]/g,"'").replace(/\.(["”])$/,'.').trim().replace(/\.$/,''))+'.',name).replaceAll('used by '+name+' cost','used by this Pokémon cost'):text;
 function parseAbility(text,name=''){
   if(!String(text||'').trim())return null;
+  const lent=lentRules.find(([p])=>p.test(String(text).replace(/[’‘]/g,"'")));if(lent)return {auras:lent[1]()};
+  text=modern(text,name);
   let list=sentences(norm(text,name)),limit='',once='';
   list=list.filter(s=>{
     let m;
@@ -2140,7 +2190,9 @@ function* checkup(i){
 const benchSize=p=>Math.min(5,...auras('bench').filter(({e,x})=>e.side==='both'||S.ps[x.i]!==p).map(({e})=>e.n));
 const costOf=(b,at)=>{
   let c={...at.c};const i=sideOf(b),cheap=i>=0&&at.sim?.cheap?.(S.ps[i],i,b);if(cheap)c={...cheap};
-  if(i>=0)for(const {e,x} of auras('cost'))if(e.test(unitOf(b),x)&&(!e.at||e.at===at.n)){
+  const seen=new Set();
+  if(i>=0)for(const {e,x} of auras('cost'))if(e.test(unitOf(b),x)&&(!e.at||e.at===at.n)&&!(e.once&&seen.has(e.once))){
+    if(e.once)seen.add(e.once);
     if(e.fixed)c={...e.fixed};else if(e.all)c={};else{const k=e.t||'C',n=value(e,x);c[k]=Math.max(0,(c[k]||0)+n);}
   }
   return c;
@@ -2829,13 +2881,13 @@ function seatHTML(k,named){
     +(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')+'</li>';
 }
 const go=(s,to,cl='')=>btn(s,'go','data-to="'+to+'"',false,cl);
-const pageHead=(title,back,extra='')=>'<div class="head"><h2>'+title+'</h2><div class="actions">'+extra+go('Voltar',back)+'</div></div>';
+const pageHead=(title,back,extra='')=>'<div class="head"><h2>'+title+'</h2><div class="actions">'+extra+soundHTML()+go('Voltar',back)+'</div></div>';
 const door=(to,title,text,deck)=>'<button type="button" class="door" data-act="go" data-to="'+to+'">'+fanOf(ready().get(deck))+'<strong>'+title+'</strong><span class="muted">'+text+'</span></button>';
 // Baralho aberto: todas as cartas com a quantidade; tocar numa carta abre a ficha dela.
 const peekButton=key=>btn(peek===key?'Fechar':'Ver baralho','peekDeck','data-name="'+escapeCardText(key)+'" aria-expanded="'+(peek===key)+'"');
 const peekHTML=(key,list)=>peek!==key?'':'<ul class="deck-cards">'+Object.entries(list).map(([n,q])=>{const c=catalogCard(n),name=escapeCardText(cardName(c));return '<li><button type="button" data-catalog="'+escapeCardText(n)+'" aria-label="Ver '+name+', '+q+' no baralho" title="'+name+'">'+cardArt(c)+'<b>'+q+'</b></button></li>';}).join('')+'</ul>';
 const pages={
-  home:()=>'<div class="top-bar"><button type="button" class="me-chip" data-act="go" data-to="account">'+avatarHTML()+'<span>'+(session?escapeCardText(own.player):'Entrar ou criar conta')+'</span></button></div><div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+'</div></div>',
+  home:()=>'<div class="top-bar">'+soundHTML()+'<button type="button" class="me-chip" data-act="go" data-to="account">'+avatarHTML()+'<span>'+(session?escapeCardText(own.player):'Entrar ou criar conta')+'</span></button></div><div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+'</div></div>',
   solo:()=>{
     const off=!!listTrouble(deckOf(0).list);
     return pageHead('Singleplayer','home',go('Campanha','campaign','gold')+go('Meus baralhos','decks'))
@@ -2932,7 +2984,7 @@ function callTurn(){
   const el=document.createElement('div'),wait=settle(0);
   el.className='fx-turn'+(animated?'':' still');el.innerHTML='<b>Sua vez</b>';el.setAttribute('aria-hidden','true');
   el.style.setProperty('--wait',wait+'ms');
-  table.append(el);setTimeout(()=>el.remove(),wait+2300);
+  table.append(el);setTimeout(()=>el.remove(),wait+2300);sfx('turn',wait);
 }
 document.addEventListener('visibilitychange',callTurn);
 // Habilidade de momento pronta para usar: pergunta na hora, em vez de só mostrar o botão.
@@ -2970,11 +3022,11 @@ function presentMatch(){
   el.className='clash';el.setAttribute('aria-hidden','true');
   el.innerHTML=side(me,'mine')+side(1-me,'theirs')+'<b>VS</b>';
   el.addEventListener('click',end);addEventListener('keydown',end);setTimeout(end,3000);
-  table.append(el);
+  table.append(el);sfx('clash',250);
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='5b96c2b5';
+const gameVersion='aa1548ad';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3148,18 +3200,32 @@ async function pollRoom(){
   if(!next){spot=room=null;keep(roomKey,null);notice='A sala foi fechada.';return;}
   room=next;
   // Partida já encerrada quando a pessoa chegou na sala não volta a abrir.
-  if(room.jogo&&room.partida>spot.played&&S.phase==='menu')startOnline();
+  if(room.jogo&&room.partida>spot.played&&(S.phase==='menu'||lounge()))startOnline();
 }
 let polling=false;
 setInterval(async()=>{
-  if(polling||busy||!session||!spot||page!=='online'||!idle())return;
+  if(polling||busy||!session||!spot||page!=='online'||!(idle()||lounge()))return;
   polling=true;const before=JSON.stringify(room);
   try{await pollRoom();}catch(error){if(!room||!session)notice=error.message;}
-  polling=false;if(idle()&&page==='online'&&!busy&&(before!==JSON.stringify(room)||!room))render();
+  polling=false;if((idle()||lounge())&&page==='online'&&!busy&&(before!==JSON.stringify(room)||!room))render();
 },2000);
 // ---- Partida online: os dois aparelhos repetem as mesmas ações numeradas, com a mesma semente ----
 let link=null;
+// Fim da partida online: "Jogar de novo" marca pronto com o mesmo baralho; quando os dois marcam, a sala começa outra.
+let rematching=false;
+const lounge=()=>!!cfg?.online&&S.phase==='end';
+async function again(){
+  if(rematching||!room)return;
+  rematching=true;notice='';render();
+  try{await call('marcar_pronto',{p_codigo:link.codigo,p_baralho:room.jogo[cfg.seat]});}
+  catch(error){rematching=false;notice=error.message;if(lounge())render();}
+}
+function againHTML(){
+  const foe=names[1-cfg.seat],gone=!room||!room.convidado||!room.dono,ready=room&&(cfg.seat?room.dono_baralho:room.convidado_baralho);
+  return '<p class="deck-feedback" role="status">'+escapeCardText(gone?foe+' saiu da sala.':notice||(rematching?'Esperando '+foe+' aceitar…':ready?foe+' quer jogar de novo!':''))+'</p>'+btn(rematching?'Esperando…':'Jogar de novo','again','',rematching||gone,'gold');
+}
 function startOnline(){
+  rematching=false;
   const seat=room.dono===session.id?0:1,names=[room.dono_nome,room.convidado_nome||'Amigo'],wrong=[];
   if(names[0]===names[1])names[1]+=' 2';
   const lists=room.jogo.map(x=>readCards(String(x.texto).split('\n').map((line,i)=>[i+1,line]),wrong));
@@ -3212,6 +3278,7 @@ async function flushOutbox(l){
 // Só mexem na tela de quem clicou; o resto é jogada e vai para o outro aparelho.
 const viewOnly=['hand','skipPower','takeSeat','menu','reset','animations','copyResult','saveResult'];
 function input(a){
+  if(a.act==='again')return void again();
   if(a.act==='quit'){
     if(!link.armed){link.armed=true;render();setTimeout(()=>{if(link?.armed&&S.phase!=='end'){link.armed=false;render();}},4000);return;}
     if(S.phase!=='end'){sendMove(-1-me,{});win(1-me,names[me]+' desistiu');render();pump();}
@@ -3222,7 +3289,7 @@ function input(a){
     a.d=dice;sendMove(link.next++,a);
   }
   // Sair logo depois do fim ainda precisa marcar a partida como jogada.
-  if(a.act==='menu')pump();
+  if(a.act==='menu'){rematching=false;pump();}
   doAct(a);pump();
 }
 function makeDeck(i){return shuffle(Object.entries(deckList(i)).flatMap(([n,q])=>Array.from({length:q},()=>mk(n))))}
@@ -3865,7 +3932,7 @@ function cinema(c,node,from,wait){
 // Nocaute: a carta treme, racha e voa em pedaços. No ex a carga é maior e termina em explosão.
 function shatter(old,wait){
   const big=isBig(old.c),tone=color[old.c.t],{box}=old,at=centerOf(box);
-  const charge=big?700:260,flight=big?950:650,cols=big?5:3,rows=big?6:4;
+  const charge=big?700:260,flight=big?950:650,cols=big?5:3,rows=big?6:4;sfx('ko',wait+charge,big);
   const shake=Array.from({length:13},(_,k)=>{const f=(k%2?1:-1)*k*(big?.75:.4);return {opacity:1,transform:'translate('+f+'px,'+f*-.4+'px) rotate('+f*.35+'deg) scale('+(1+(big?k*.012:0))+')',filter:'brightness('+(1+k*(big?.16:.06))+') saturate('+(big?1+k*.08:1-k*.06)+')'};});
   const ghost=spark(ghostOf(old.node),box,wait,charge,shake,{easing:'linear'});
   ghost.style.opacity=1;
@@ -3893,7 +3960,7 @@ function shatter(old,wait){
 // Joga as moedas para o alto; cada uma cai com a face sorteada. Devolve a duração.
 function tossCoins(results){
   const seen=results.slice(0,8),mid=stagePoint(),size=seen.length>4?64:96,gap=size+16,time=1250,step=110;
-  const total=time+(seen.length-1)*step+450;
+  const total=time+(seen.length-1)*step+450;sfx('spin');seen.forEach((up,k)=>sfx('land',time*.8+k*step,up));
   spark(shape('fx-dim','#000'),{x:0,y:0,w:table.clientWidth,h:table.clientHeight},0,total,[{opacity:0},{opacity:.75,offset:.12},{opacity:.75,offset:.85},{opacity:0}]);
   seen.forEach((heads,k)=>{
     const x=mid.x+(k-(seen.length-1)/2)*gap,wait=k*step,face=heads?0:180,turns=1800+face;
@@ -3919,11 +3986,12 @@ function enter(unit,x,before,start,now){
   const from=card?centerOf(card):{x:at.x,y:x.i?-60:table.clientHeight};
   if(isBig(unit.c)){
     start=Math.max(start,cinemaFree);
-    const land=cinema(unit.c,node,from,start-now);
+    const land=cinema(unit.c,node,from,start-now);sfx('big',start-now);
     move(unit,start,cinemaTime,[{opacity:0},{opacity:0,offset:.83},{opacity:1,transform:'scale(1.14)',filter:'brightness(2)',offset:.84},{opacity:1,transform:'none',filter:'none'}],{easing:'linear'});
     cinemaFree=start+land+120;
     return start+cinemaTime;
   }
+  sfx('card',start-now);
   move(unit,start,460,[
     {opacity:0,zIndex:4,transform:'translate('+(from.x-at.x)+'px,'+(from.y-at.y)*.6+'px) scale(1.25) rotate('+(x.i?-8:8)+'deg)'},
     {opacity:1,zIndex:4,transform:'translate(0,-12px) scale(1.12)',offset:.68},
@@ -3966,12 +4034,12 @@ function wounds(unit,old,box,wait){
   lost.slice(0,6).forEach((e,k)=>{const orb=shape('fx-orb',color[e.t]);orb.textContent=sym[e.t];spark(orb,{x:box.x+box.w*.2+k*16,y:box.y+box.h*.8,w:24,h:24},wait+k*70,620,[{opacity:1,transform:'scale(1.4)'},{opacity:0,transform:'translateY(70px) rotate(140deg) scale(.7)'}]);end=500;});
   if(d>0&&!unit.effectKO){
     let hitAt=wait;
-    if(blow)burst(at,box.w*1.5,wait,'#ff3b1f',420);
+    if(blow){burst(at,box.w*1.5,wait,'#ff3b1f',420);sfx('hit',wait,d);}
     else{
       // Um contador para cada 10, caindo sobre a carta.
       const n=Math.min(13,Math.round(d/10)),side=Math.max(18,Math.min(34,box.w*.24)),cols=Math.min(4,n);
       for(let k=0;k<n;k++){
-        const row=Math.floor(k/4),rows=Math.ceil(n/4),inRow=row===rows-1?n-row*4:cols,token=shape('fx-counter','');token.textContent='10';token.style.fontSize=side*.46+'px';
+        const row=Math.floor(k/4),rows=Math.ceil(n/4),inRow=row===rows-1?n-row*4:cols,token=shape('fx-counter','');token.textContent='10';token.style.fontSize=side*.46+'px';sfx('counter',wait+k*60+250,k);
         spark(token,{x:at.x+(k%4-(inRow-1)/2)*side*1.08-side/2,y:at.y+(row-(rows-1)/2)*side*1.08-side/2+box.h*.02,w:side,h:side},wait+k*60,1250,[{opacity:0,transform:'translateY(-'+box.h*.7+'px) scale(1.7)',easing:'ease-in'},{opacity:1,transform:'none',offset:.22},{opacity:1,transform:'translateY(-5px)',offset:.3},{opacity:1,transform:'none',offset:.38},{opacity:1,transform:'none',offset:.84},{opacity:0,transform:'scale(.6)'}]);
       }
       hitAt=wait+250+n*60;
@@ -3980,10 +4048,10 @@ function wounds(unit,old,box,wait){
     if(shown.has(unit))move(unit,now+hitAt,420,[{transform:'none'},{transform:'translateX(9px) rotate(1.5deg)',filter:'brightness(1.7)',offset:.2},{transform:'translateX(-8px)',offset:.45},{transform:'translateX(5px)',offset:.7},{transform:'none'}]);
     end=Math.max(end,hitAt-wait+(blow?820:900));
   }else if(d<0){
-    floatText('+'+-d,'heal',box,wait,size);ring(at,box.w*1.6,wait,'#52e08a',620);ring(at,box.w*1.2,wait+140,'#b8ffd2',620);end=Math.max(end,850);
+    sfx('heal',wait);floatText('+'+-d,'heal',box,wait,size);ring(at,box.w*1.6,wait,'#52e08a',620);ring(at,box.w*1.2,wait+140,'#b8ffd2',620);end=Math.max(end,850);
   }
   if(d&&shown.has(unit))move(unit,now+wait,600,[{width:old.health+'%'},{width:healthOf(unit)+'%'}],{part:'.hp>i'});
-  if(sick.length&&shown.has(unit)){floatText(sick.join(' · '),'sick',{...box,y:box.y+box.h*.3},wait+(d>0?350:0),Math.max(17,size*.42));ring(at,box.w*1.5,wait,'#b26bff',620);end=Math.max(end,1150);}
+  if(sick.length&&shown.has(unit)){sfx('sick',wait+(d>0?350:0));floatText(sick.join(' · '),'sick',{...box,y:box.y+box.h*.3},wait+(d>0?350:0),Math.max(17,size*.42));ring(at,box.w*1.5,wait,'#b26bff',620);end=Math.max(end,1150);}
   return end;
 }
 // Pilha de descarte: clicar abre todas as cartas, da última para a primeira.
@@ -3998,6 +4066,122 @@ root.addEventListener('click',event=>{
   pileDialog.showModal();
 });
 pileDialog.addEventListener('error',onCardImage,true);
+// ---- Som: efeitos e músicas originais, tocados pelo próprio navegador (sem arquivo para baixar) ----
+// Modo 0 = efeitos e música, 1 = só efeitos, 2 = mudo.
+const soundModes=['Som e música ligados','Só efeitos','Sem som'];
+let soundMode=0,ac=null,fxBus=null,tuneBus=null,noiseData=null;
+try{soundMode=Math.min(2,Number(localStorage.getItem('pokemon-tcg-som'))||0);}catch{}
+function wireSound(context){
+  ac=context;const squash=ac.createDynamicsCompressor();squash.connect(ac.destination);
+  fxBus=ac.createGain();fxBus.gain.value=.5;fxBus.connect(squash);
+  tuneBus=ac.createGain();tuneBus.gain.value=soundMode?0:.2;tuneBus.connect(squash);
+  noiseData=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseData.getChannelData(0);let seed=7;
+  for(let i=0;i<d.length;i++){seed=seed*16807%2147483647;d[i]=seed/1073741823.5-1;}
+}
+// O navegador só libera áudio depois de um toque ou tecla.
+function wakeSound(){
+  try{if(!ac)wireSound(new AudioContext());if(ac.state!=='running'&&!document.hidden)ac.resume();}catch{return;}
+  chooseTune();
+}
+for(const type of ['pointerdown','keydown'])addEventListener(type,wakeSound,true);
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();});
+function tone(bus,f,t,len,{type='triangle',vol=.3,attack=.005,to=f,cut=0}={}){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to!==f)o.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0008,t+Math.max(len,attack+.02));
+  let last=o;if(cut){last=ac.createBiquadFilter();last.type='lowpass';last.frequency.value=cut;o.connect(last);}
+  last.connect(g);g.connect(bus);o.start(t);o.stop(t+Math.max(len,attack+.02)+.03);
+}
+function hiss(bus,t,len,{vol=.3,type='bandpass',f=1200,to=f,q=1}={}){
+  const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseData;s.loop=true;b.type=type;b.Q.value=q;
+  b.frequency.setValueAtTime(f,t);if(to!==f)b.frequency.exponentialRampToValueAtTime(to,t+len);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(b);b.connect(g);g.connect(bus);s.start(t);s.stop(t+len+.03);
+}
+const effects={
+  tap:t=>tone(fxBus,620,t,.05,{vol:.12}),
+  draw:t=>hiss(fxBus,t,.13,{vol:.3,f:1800,to:5200,q:.8}),
+  card:t=>{hiss(fxBus,t,.2,{vol:.25,f:900,to:3600});hiss(fxBus,t+.3,.09,{vol:.6,type:'lowpass',f:900});tone(fxBus,150,t+.3,.12,{type:'sine',vol:.5,to:70});},
+  big:t=>{tone(fxBus,90,t,1.1,{type:'sawtooth',vol:.22,to:420,attack:.5,cut:1400});[523,659,784,1047].forEach((f,k)=>tone(fxBus,f,t+.25+k*.1,.5,{vol:.2}));hiss(fxBus,t+1.05,.6,{vol:.7,type:'lowpass',f:2200,to:120});tone(fxBus,110,t+1.05,.6,{type:'sine',vol:.8,to:38});},
+  energy:t=>{tone(fxBus,660,t,.16,{vol:.2,to:990});tone(fxBus,1320,t+.1,.3,{type:'sine',vol:.18});},
+  evolve:t=>[392,494,587,784,988,1175].forEach((f,k)=>tone(fxBus,f,t+k*.07,.4,{vol:.2})),
+  hit:(t,d=50)=>{const k=Math.min(1.3,.6+d/250);hiss(fxBus,t,.28,{vol:.8*k,type:'lowpass',f:3200,to:200});tone(fxBus,210,t,.26,{type:'square',vol:.25*k,to:48,cut:900});tone(fxBus,95,t,.36,{type:'sine',vol:.7*k,to:34});},
+  counter:(t,k=0)=>{tone(fxBus,880+k*38,t,.07,{type:'square',vol:.09,cut:3000});hiss(fxBus,t,.05,{vol:.35,f:2600,q:2});},
+  heal:t=>[523,659,784,1047].forEach((f,k)=>tone(fxBus,f,t+k*.08,.5,{type:'sine',vol:.22})),
+  sick:t=>{tone(fxBus,330,t,.5,{type:'sawtooth',vol:.12,to:150,cut:900});tone(fxBus,349,t+.06,.5,{type:'sawtooth',vol:.12,to:158,cut:900});},
+  ko:(t,big)=>{hiss(fxBus,t,big?1.1:.6,{vol:big?1:.7,type:'lowpass',f:big?3600:2600,to:90});tone(fxBus,big?150:190,t,big?1:.5,{type:'sine',vol:.9,to:28});for(let k=0;k<(big?9:5);k++)tone(fxBus,2400-k*170,t+.05+k*.045,.12,{vol:.1});},
+  spin:t=>{for(let k=0;k<9;k++)tone(fxBus,1500+(k%2)*320,t+k*.09,.06,{vol:.1});},
+  land:(t,heads)=>{tone(fxBus,heads?1568:622,t,.5,{vol:.25});tone(fxBus,heads?2093:466,t+.09,.6,{vol:.2});},
+  turn:t=>{[[587,0],[880,.12],[1175,.24]].forEach(([f,d])=>tone(fxBus,f,t+d,.7,{vol:.24}));tone(fxBus,294,t,.8,{type:'sine',vol:.2});},
+  clash:t=>{hiss(fxBus,t,.45,{vol:.5,f:400,to:3800,q:.7});hiss(fxBus,t+.45,.8,{vol:.9,type:'lowpass',f:4200,to:110});tone(fxBus,130,t+.45,.9,{type:'sine',vol:.9,to:32});[220,330,440].forEach(f=>tone(fxBus,f,t+.45,1.1,{type:'sawtooth',vol:.1,cut:1600}));},
+  win:t=>{[[523,0],[523,.14],[523,.28],[698,.42],[880,.7],[784,.9],[1047,1.15]].forEach(([f,d])=>{tone(fxBus,f,t+d,f===1047?1.4:.3,{type:'square',vol:.14,cut:3200});tone(fxBus,f/2,t+d,f===1047?1.4:.3,{vol:.2});});[523,659,784].forEach(f=>tone(fxBus,f,t+1.15,1.6,{vol:.12,attack:.04}));},
+  lose:t=>[[440,0],[392,.3],[349,.6],[294,.95]].forEach(([f,d])=>{tone(fxBus,f,t+d,d>.9?1.5:.45,{vol:.22,attack:.03});tone(fxBus,f/2,t+d,d>.9?1.5:.45,{type:'sine',vol:.2,attack:.03});})
+};
+function sfx(name,wait=0,...more){
+  if(!ac||ac.state==='suspended'||soundMode===2||document.hidden||calm())return;
+  try{effects[name](ac.currentTime+.01+wait/1000,...more);}catch{}
+}
+// Músicas: um compasso por acorde, oito passos por compasso. "." segura ou cala.
+const scale={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+const pitch=n=>{const [,l,s,o]=n.match(/^([a-g])(#?)(\d)$/);return 440*2**((scale[l]+(s?1:0)+(o-4)*12-9)/12);};
+const song=(bpm,drums,chords,melody)=>({step:30/bpm,drums,chords:chords.split(' | ').map(c=>c.split(' ').map(pitch)),melody:melody.trim().split(/\s+/).map(n=>n==='.'?0:pitch(n))});
+const tunes={
+  menu:song(88,0,'c3 e4 g4 b4 | a2 c4 e4 g4 | f2 a3 c4 e4 | g2 b3 d4 g4 | c3 e4 g4 c5 | e2 g3 b3 e4 | f2 a3 c4 f4 | g2 b3 d4 f4 | a2 c4 e4 a4 | f2 a3 c4 e4 | c3 e4 g4 c5 | g2 b3 d4 g4 | a2 c4 e4 a4 | f2 a3 c4 f4 | d3 f4 a4 c5 | g2 b3 d4 f4',
+    `e5 . g5 . . . e5 .  c5 . . e5 . . a4 .  a4 . c5 . f5 . e5 .  d5 . . . . . g4 .
+     e5 . g5 . c6 . b5 .  b5 . g5 . e5 . . .  a5 . g5 . f5 . e5 .  d5 . e5 . d5 . . .
+     . . . . e5 . a5 .  g5 . . e5 c5 . . .  . . . . e5 . g5 .  d5 . . . . . . .
+     . . a5 . g5 . e5 .  f5 . . . c5 . . .  d5 . f5 . e5 . d5 .  g5 . . . . . . .`),
+  battle:song(134,1,'a2 a3 c4 e4 | a2 a3 c4 e4 | f2 a3 c4 f4 | g2 b3 d4 g4 | a2 a3 c4 e4 | c3 g3 c4 e4 | f2 a3 c4 f4 | e2 g#3 b3 e4 | d3 a3 d4 f4 | a2 a3 c4 e4 | f2 a3 c4 f4 | c3 g3 c4 e4 | d3 a3 d4 f4 | a2 a3 c4 e4 | e2 g#3 b3 e4 | e2 g#3 b3 e4',
+    `a4 . c5 . e5 . d5 c5  e5 . . d5 c5 . a4 .  f5 . e5 . c5 . a4 .  g5 . f5 . d5 . b4 .
+     a5 . g5 . e5 . c5 d5  e5 . g5 . c6 . b5 .  a5 . f5 . c5 . f5 .  e5 . g#5 . b5 . . .
+     d5 . f5 . a5 . . g5  e5 . . . c5 . e5 .  f5 . a5 . c6 . . a5  g5 . . . e5 . . .
+     f5 . e5 . d5 . f5 .  e5 . c5 . a4 . . .  b4 . e5 . g#5 . b5 .  b5 . . . . . . .`),
+  final:song(150,2,'e2 g3 b3 e4 | c3 g3 c4 e4 | d3 f#3 a3 d4 | b2 f#3 b3 d#4 | e2 g3 b3 e4 | g2 b3 d4 g4 | a2 a3 c4 e4 | b2 f#3 b3 d#4',
+    `e5 e5 . g5 . . f#5 e5  e5 . g5 . c6 . b5 .  a5 . f#5 . d5 . f#5 .  b5 . . a5 f#5 . d#5 .
+     e5 . g5 . b5 . e6 .  d6 . b5 . g5 . . .  c6 . b5 . a5 . e5 .  f#5 . d#5 . b4 . . .`)
+};
+// Um passo da música: baixo, arpejo, melodia e, na batalha, bateria.
+function playStep(s,n,t){
+  const bar=Math.floor(n/8)%s.chords.length,k=n%8,[bass,...chord]=s.chords[bar],m=s.melody[n%s.melody.length],len=s.step;
+  if(s.drums?k%2===0||s.drums>1:k%4===0)tone(tuneBus,bass,t,s.drums?len*.9:len*3.6,{type:s.drums?'sawtooth':'triangle',vol:s.drums?.34:.5,cut:s.drums?520:0});
+  tone(tuneBus,chord[[0,1,2,1][k%4]]*(k>3&&s.drums?2:1),t,len*(s.drums?.8:2.2),{vol:s.drums?.16:.2});
+  if(k===0)for(const f of chord)tone(tuneBus,f,t,len*7.6,{type:'sine',vol:.09,attack:.12});
+  if(m){let hold=1;while(hold<6&&!s.melody[(n+hold)%s.melody.length])hold++;tone(tuneBus,m,t,len*hold*1.05+.08,{type:s.drums?'square':'triangle',vol:s.drums?.17:.38,attack:.012,cut:s.drums?2600:0});}
+  if(s.drums){
+    if(k%4===0)tone(tuneBus,130,t,.16,{type:'sine',vol:.8,to:42});
+    if(k%4===2)hiss(tuneBus,t,.12,{vol:.34,f:1900,q:.6});
+    if(k%2)hiss(tuneBus,t,.04,{vol:.15,type:'highpass',f:7000});
+  }
+}
+let tuneName='',tuneStep=0,tuneAt=0,hushUntil=0;
+function chooseTune(){
+  if(!ac)return;
+  const want=S.phase==='menu'||S.phase==='end'?'menu':S.ps?.some(p=>p.pr.length>0&&p.pr.length<=2)?'final':'battle';
+  if(want!==tuneName){tuneName=want;tuneStep=0;tuneAt=Math.max(ac.currentTime+.15,hushUntil);}
+}
+// Agenda meio segundo à frente; aba escondida suspende o áudio inteiro.
+setInterval(()=>{
+  if(!ac||ac.state!=='running'||soundMode||!tuneName)return;
+  if(tuneAt<ac.currentTime)tuneAt=ac.currentTime+.05;
+  for(const s=tunes[tuneName];tuneAt<ac.currentTime+.5;tuneAt+=s.step)playStep(s,tuneStep++,tuneAt);
+},120);
+const soundIcon=()=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>'+(soundMode===2?'<path d="m16 9.5 5 5m0-5-5 5"/>':'<path d="M15.5 9a4.2 4.2 0 0 1 0 6"/>'+(soundMode?'':'<path d="M18.2 6.5a8 8 0 0 1 0 11"/>'))+'</svg>';
+const soundHTML=()=>'<button type="button" class="sound" data-sound aria-label="'+soundModes[soundMode]+'. Clique para mudar" title="'+soundModes[soundMode]+'">'+soundIcon()+'</button>';
+root.addEventListener('click',event=>{
+  const el=event.target.closest('[data-sound]');
+  if(!el){if(event.target.closest('button'))sfx('tap');return;}
+  soundMode=(soundMode+1)%3;try{localStorage.setItem('pokemon-tcg-som',soundMode);}catch{}
+  if(tuneBus)tuneBus.gain.setTargetAtTime(soundMode?0:.2,ac.currentTime,.05);
+  el.outerHTML=soundHTML();root.querySelector('[data-sound]')?.focus();sfx('tap');
+});
+let finished=null;
+// Depois de cada desenho: compra de carta, fim de jogo e a música do momento.
+function soundAfter(past){
+  if(past&&S.phase==='play'){const n=root.querySelectorAll('[data-act=hand]').length-past.hand.size;for(let k=0;k<Math.min(n,7);k++)sfx('draw',k*80);}
+  if(S.phase==='end'&&finished!==S&&!calm()){
+    finished=S;const wait=settle(0);sfx(S.winner==='draw'||!cfg.bot&&!cfg.online||S.winner===me?'win':'lose',wait);
+    if(ac)hushUntil=ac.currentTime+wait/1000+3.4;
+  }
+  chooseTune();
+}
 function animate(past){
   root.style.setProperty('--end-wait','0ms');
   const now=performance.now();
@@ -4015,13 +4199,14 @@ function animate(past){
   for(const [unit,x] of shown){
     const old=past.units.get(unit),start=now+wait+step*140;
     if(!old){end=Math.max(end,enter(unit,x,past,start,now));step++;continue;}
-    if(old.c!==unit.c){end=Math.max(end,evolveInto(unit,x,old,past,start,now));step++;}
+    if(old.c!==unit.c){sfx('evolve',start-now);end=Math.max(end,evolveInto(unit,x,old,past,start,now));step++;}
     else if(old.i!==x.i||old.j!==x.j){
       const box=boxOf(nodeAt(x.i,x.j));
       move(unit,now+wait,420,[{zIndex:3,transformOrigin:'0 0',transform:'translate('+(old.box.x-box.x)+'px,'+(old.box.y-box.y)+'px) scale('+old.box.w/box.w+','+old.box.h/box.h+')'},{zIndex:3,transformOrigin:'0 0',transform:'none'}],{easing:'cubic-bezier(.3,.8,.3,1)'});
       end=Math.max(end,now+wait+420);
     }
     const shock=wounds(unit,old,boxOf(nodeAt(x.i,x.j)),start-now);if(shock)end=Math.max(end,start+shock);
+    if(x.en>old.en)sfx('energy',start-now);
     for(let k=old.en;k<x.en;k++)move(unit,start+(k-old.en)*110,480,[{opacity:0,transform:'translateY(-26px) scale(3.4)',boxShadow:'0 0 18px 6px #fff8c8'},{opacity:1,transform:'scale(1.5)',boxShadow:'0 0 14px 5px '+color[unit.en[k].t],offset:.6},{transform:'none',boxShadow:'none'}],{part:'.orb:nth-child('+(k+1)+')'});
   }
   resume(now);
@@ -4031,7 +4216,7 @@ function animate(past){
 function render(){
   // Enquanto a jogada do outro aparelho é repetida, a tela continua sendo a desta pessoa.
   const hold=[me,sel,target];if(cfg?.online&&S.phase!=='menu'&&me!==cfg.seat){me=cfg.seat;sel=null;target=0;}
-  const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);callTurn();presentMatch();
+  const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);soundAfter(past);callTurn();presentMatch();
   [me,sel,target]=hold;
 }
 // Histórico: fechado até a pessoa abrir; clicar fora fecha.
@@ -4080,7 +4265,7 @@ root.innerHTML=`${titleHTML()}
 <section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${p.b.slice(1).map((b,j)=>pokeHTML(b,j+1,me)).join('')}</div></section>${fx?'<div class="burn"></div>':''}</div></div>
 <div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&actor()===me?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?'Selecione um Pokémon básico da mão':actor()!==me?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}</div>
 <div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${choiceHTML()||momentHTML()}</div>
-${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${btn('Gerar relatório para o GPT','copyResult','','', 'gold')} ${btn('Baixar relatório','saveResult')} ${cfg.online?btn('Voltar para a sala','menu'):btn('Nova partida','reset')}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
+${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${cfg.online?againHTML():btn('Jogar de novo','reset','','','gold')} ${btn('Copiar log','copyResult')} ${btn('Baixar log','saveResult')} ${cfg.online?btn('Voltar para a sala','menu'):''}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
 }
 function err(m){let el=document.getElementById('err');if(el)el.textContent=m}
 root.addEventListener('change',e=>{
@@ -4114,8 +4299,8 @@ if(act==='copyResult'&&S.phase==='end'){
   const box=document.getElementById('resulttext'),status=document.getElementById('report-status');
   box.value=matchReport();box.focus();box.select();
   (navigator.clipboard?navigator.clipboard.writeText(box.value):Promise.reject()).then(
-    ()=>{status.textContent='Relatório copiado. É só colar no GPT.'},
-    ()=>{status.textContent='Relatório selecionado. Pressione Ctrl+C para copiar.'});
+    ()=>{status.textContent='Log copiado. É só colar no GPT.'},
+    ()=>{status.textContent='Log selecionado. Pressione Ctrl+C para copiar.'});
   return;
 }
 if(act==='saveResult'&&S.phase==='end'){downloadText('relatorio-partida.md',matchReport());return}
