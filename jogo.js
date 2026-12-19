@@ -70,7 +70,7 @@ let rival='';
 const names=['',''];
 const deckName=i=>cfg.decks[i];
 const deckList=i=>cfg.lists[i];
-const later=(action,delay)=>{const match=S;setTimeout(()=>{if(match===S)action()},delay)};
+const later=(action,delay)=>{const match=S;setTimeout(()=>{if(match===S)action()},calm()?0:delay)};
 function audit(i){
   const p=S.ps[i],cards=[...p.d,...p.h,...p.pr,...p.discard,...(p.lost||[])];
   for(const b of p.b)if(b)cards.push(...b.stack,...b.en,...(b.tool?[b.tool]:[]));
@@ -511,7 +511,7 @@ function deckDetails(){
   return `<details class="decklists"><summary>Ver listas dos baralhos</summary><div class="deckgrid">${[...campaign.decks].map(([name,list])=>`<section><strong>${escapeCardText(name)}</strong><ul>${Object.entries(list).map(([n,q])=>`<li>${q} × ${escapeCardText(cardName(catalogCard(n)))} ${catalogButton(n)}</li>`).join('')}</ul></section>`).join('')}</div></details>`;
 }
 function titleHTML(){
-  return `<div class="head"><div><h2>${escapeCardText(deckName(me).toUpperCase())} <span class="rival">× ${escapeCardText(deckName(1-me).toUpperCase())}</span></h2><div class="muted">${escapeCardText(names[me])} × ${escapeCardText(names[1-me])} · ${escapeCardText(cfg.level)}</div></div><div class="actions">${btn('Jogar de novo','reset')} ${btn(cfg.bot?'Trocar adversário':'Sair','menu')} ${btn('Animações: '+(animated?'ligadas':'desligadas'),'animations')}${['coin','chooseFirst'].includes(S.phase)?'':`<button type="button" id="log-button" aria-controls="match-log" aria-expanded="${logOpen}">Histórico</button>`}</div></div>`;
+  return `<div class="head"><div><h2>${escapeCardText(deckName(me).toUpperCase())} <span class="rival">× ${escapeCardText(deckName(1-me).toUpperCase())}</span></h2><div class="muted">${escapeCardText(names[me])} × ${escapeCardText(names[1-me])} · ${escapeCardText(cfg.level)}</div></div><div class="actions">${cfg.online?'':btn('Jogar de novo','reset')} ${(cfg.online&&S.phase!=='end'?btn(link.armed?'Confirmar desistência':'Desistir','quit'):btn(cfg.bot?'Trocar adversário':cfg.online?'Voltar para a sala':'Sair','menu'))} ${btn('Animações: '+(animated?'ligadas':'desligadas'),'animations')}${['coin','chooseFirst'].includes(S.phase)?'':`<button type="button" id="log-button" aria-controls="match-log" aria-expanded="${logOpen}">Histórico</button>`}</div></div>${cfg.online?`<p class="link-status" id="link-status" role="status">${escapeCardText(link.trouble)}</p>`:''}`;
 }
 function showMenu(){
   closeShelf();
@@ -2225,7 +2225,9 @@ const seriesRank=c=>{const i=['me','sv','swsh','sm','xy','bw'].findIndex(s=>new 
 const byRank=(a,b)=>seriesRank(a)-seriesRank(b);
 const localNumber=value=>String(value).toLowerCase().replace(/^0+(?=\d)/,'');
 // Devolve o nome da carta no jogo. Se ela ainda não entrou, traz do catálogo.
+let ptAliases=false;
 function findCardKey(text){
+  if(!ptAliases){ptAliases=true;for(const name of builtinNames){const alias=normalizeCardName(show(name));if(!cardAliases.has(alias))cardAliases.set(alias,name);}}
   const ready=cardAliases.get(normalizeCardName(text));
   if(ready)return ready;
   const key=bringCard(text);
@@ -2608,7 +2610,7 @@ function useCampaign(next){
   if(!campaign.characters.has(rival)||rival===campaign.player)rival=[...campaign.characters.keys()].find(x=>x!==campaign.player)||'';
 }
 function storeCampaign(){
-  try{localStorage.setItem(kept?ownKey:campaignKey,exportCampaign());storageMessage='Salvo neste navegador.';}
+  try{localStorage.setItem(kept?ownKey:campaignKey,exportCampaign());storageMessage='Salvo neste navegador.';if(kept)cloudSave(exportCampaign());}
   catch{storageMessage='Vale só nesta sessão, porque o navegador bloqueou o armazenamento. Use Importar e exportar para guardar uma cópia.';}
 }
 function loadCampaign(){
@@ -2824,7 +2826,7 @@ const pageHead=(title,back,extra='')=>'<div class="head"><h2>'+title+'</h2><div 
 const door=(to,title,text,deck)=>'<button type="button" class="door" data-act="go" data-to="'+to+'">'+fanOf(ready().get(deck))+'<strong>'+title+'</strong><span class="muted">'+text+'</span></button>';
 const pages={
   home:()=>'<div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+'</div>'
-    +'<div class="actions">'+go('Meus baralhos','decks')+'</div></div>',
+    +'<div class="actions">'+go('Meus baralhos','decks')+go(session?escapeCardText(own.player):'Entrar ou criar conta','account')+'</div></div>',
   solo:()=>{
     const off=!!listTrouble(deckOf(0).list);
     return pageHead('Singleplayer','home',go('Campanha','campaign','gold'))
@@ -2840,8 +2842,7 @@ const pages={
       const on=ownHero().deck===name,trouble=listTrouble(list),tag='data-name="'+escapeCardText(name)+'"';
       return '<li class="duelist'+(on?' on':'')+'">'+fanOf(list)+'<strong>'+escapeCardText(name)+'</strong>'+(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')
         +'<div class="actions">'+(on?'<span class="active-mark">Baralho ativo</span>':btn('Usar este','useDeck',tag,false,'gold'))+btn('Editar','ownDeck',tag)+'</div></li>';
-    }).join('')+'</ul><h3>Copiar um baralho pronto</h3><div class="actions">'+[...ready().keys()].filter(name=>!own.decks.has(name)).map(name=>btn(name,'copyDeck','data-name="'+name+'"')).join('')+'</div>',
-  online:()=>pageHead('Online','multi')+'<p class="muted">As salas online ainda não estão ligadas.</p>'
+    }).join('')+'</ul><h3>Copiar um baralho pronto</h3><div class="actions">'+[...ready().keys()].filter(name=>!own.decks.has(name)).map(name=>btn(name,'copyDeck','data-name="'+name+'"')).join('')+'</div>'
 };
 function menuHTML(){return pages[page]();}
 root.addEventListener('change',event=>{
@@ -2857,7 +2858,7 @@ root.addEventListener('change',event=>{
 function menuAct(act,el){
   if(S.phase!=='menu')return false;
   const {to,name,j}=el.dataset;
-  if(act==='go'){page=to;render();scrollTo(0,0);}
+  if(act==='go'){page=to;notice='';render();scrollTo(0,0);}
   else if(act==='npc'){
     const [foe,deck]=npcs[j<0?Math.floor(Math.random()*npcs.length):j],mine=deckOf(0),level=foeLevel||Object.keys(npcLevels)[Math.floor(Math.random()*4)];
     if(!listTrouble(mine.list))startMatch({names:[seatName(0),foe],decks:[mine.name,deck],lists:[mine.list,ready().get(deck)],level,values:npcLevels[level],bot:true});
@@ -2869,6 +2870,7 @@ function menuAct(act,el){
   else if(act==='useDeck'){setActive(name);storeOwn();render();}
   else if(act==='copyDeck'){own.decks.set(name,ready().get(name));storeOwn();render();}
   else if(act==='ownDeck'){openShelf();openEditor('decks',name);}
+  else if(roomActs[act])roomActs[act](el);
   else return false;
   return true;
 }
@@ -2893,9 +2895,220 @@ function coverHTML(){
   const who=escapeCardText(names[actor()]);
   return titleHTML()+'<div class="toss"><div class="coin"></div><strong>'+(S.phase==='play'&&pending?who+' precisa escolher':'Vez de '+who)+'</strong><p class="muted">Passe o aparelho para '+who+'.</p><div class="actions">'+btn('Sou eu, virar a mesa','takeSeat','',false,'gold')+'</div></div>';
 }
+// Voltando a uma partida online em andamento: repete tudo sem animação.
+const calm=()=>!!cfg?.online&&link.replay;
 function takeSeat(){
   S.cover=false;me=actor();sel=null;target=0;shownMatch=null;render();
   if(animated)root.querySelector('.field')?.classList.add('turned');
+}
+// ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
+const server=/*SERVIDOR*/{"url": "", "key": ""}/*FIM*/;
+const gameVersion='8b98c193';
+const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
+const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
+const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
+// session: {token,refresh,until,id,dirty}; spot: {codigo,played}, a sala em que a pessoa está.
+let session=stored(sessionKey),spot=stored(roomKey),room=null,notice='',busy=false,joining=false;
+const wait=ms=>new Promise(done=>setTimeout(done,ms));
+const problems={invalid_credentials:'E-mail ou senha errados.',user_already_exists:'Já existe uma conta com esse e-mail. É só entrar.',email_exists:'Já existe uma conta com esse e-mail. É só entrar.',weak_password:'Senha fraca. Use pelo menos 6 letras ou números.',email_not_confirmed:'Falta confirmar a conta no link que foi para o seu e-mail.',email_address_invalid:'Esse e-mail não é aceito.',validation_failed:'Confira o e-mail e a senha.',over_email_send_rate_limit:'Muitas contas criadas agora. Tente de novo mais tarde.',over_request_rate_limit:'Muitas tentativas. Espere um pouco.'};
+async function raw(path,method,body,token,extra){
+  let res,data=null;
+  try{
+    res=await window.fetch(server.url+path,{method,signal:AbortSignal.timeout(12000),headers:{apikey:server.key,'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token}),...extra},body:body&&JSON.stringify(body)});
+    const text=await res.text();data=text?JSON.parse(text):null;
+  }catch{throw Object.assign(new Error('Sem conexão com o servidor. Confira a internet.'),{status:0});}
+  if(!res.ok)throw Object.assign(new Error(problems[data?.error_code]||data?.code==='P0001'&&data.message||'O servidor recusou o pedido. Tente de novo.'),{status:res.status});
+  return data;
+}
+function openSession(data){
+  joining=false;
+  session={token:data.access_token,refresh:data.refresh_token,until:Date.now()+data.expires_in*1000,id:data.user.id,dirty:session?.dirty};
+  keep(sessionKey,session);
+}
+let renewing=null;
+async function request(path,method='GET',body,extra){
+  if(session.until<Date.now()+60000){
+    renewing||=raw('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh}).then(openSession).finally(()=>{renewing=null;});
+    try{await renewing;}catch(error){if(error.status>=400&&error.status<500&&error.status!==429){session=null;keep(sessionKey,null);}throw error;}
+  }
+  return raw(path,method,body,session.token,extra);
+}
+const call=(name,args)=>request('/rest/v1/rpc/'+name,'POST',args);
+const idle=()=>S.phase==='menu'&&!root.querySelector('.deck-editor');
+// ---- Baralhos na conta ----
+function nameHero(name){const hero=ownHero();own.characters=new Map([[name,hero]]);own.player=name;}
+let saving=0;
+function cloudSave(text){
+  if(!session)return;
+  session.dirty=true;keep(sessionKey,session);
+  clearTimeout(saving);saving=setTimeout(()=>pushDecks(text).catch(()=>{}),800);
+}
+async function pushDecks(text){
+  await request('/rest/v1/perfis?id=eq.'+session.id,'PATCH',{baralhos:text},{Prefer:'return=minimal'});
+  session.dirty=false;keep(sessionKey,session);
+}
+async function pullDecks(entering){
+  const [profile]=await request('/rest/v1/perfis?select=apelido,baralhos');
+  if(!profile)return;
+  closeShelf();
+  const guest=own.decks,cloud=profile.baralhos&&!session.dirty?parseCampaign(profile.baralhos,cleanCampaign(),false):null;
+  if(cloud&&!cloud.errors.length&&cloud.draft.player)own=cloud.draft;
+  nameHero(profile.apelido);
+  // Quem acabou de entrar leva junto os baralhos que montou sem conta.
+  let send=!cloud;
+  if(entering)for(const [name,list] of guest)if(!own.decks.has(name)){own.decks.set(name,list);send=true;}
+  openShelf();try{localStorage.setItem(ownKey,exportCampaign());}catch{}const text=exportCampaign();closeShelf();
+  if(send)await pushDecks(text);
+}
+async function signOut(){
+  clearTimeout(saving);
+  // Sem salvar na conta, sair apagaria os baralhos deste aparelho.
+  if(session.dirty){openShelf();const text=exportCampaign();closeShelf();await pushDecks(text);}
+  raw('/auth/v1/logout?scope=local','POST',null,session.token).catch(()=>{});
+  session=room=spot=null;[sessionKey,roomKey,ownKey].forEach(key=>keep(key,null));
+  seats[0]={name:'',deck:''};loadOwn();
+}
+// ---- Telas ----
+const noticeHTML=()=>'<p class="deck-feedback" role="status">'+escapeCardText(notice)+'</p>';
+const field=(id,label,attrs)=>'<div><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" required '+attrs+'></div>';
+function accountHTML(){
+  if(!server.url)return '<p class="muted center-text">O servidor online ainda não está ligado.</p>';
+  if(session)return '<div class="account duelist"><strong>'+escapeCardText(own.player)+'</strong><p class="muted">Seus baralhos ficam salvos na conta e aparecem em qualquer aparelho.</p>'+noticeHTML()+btn('Sair da conta','signOut','',busy)+'</div>';
+  return '<form class="account duelist" data-form="'+(joining?'signUp':'signIn')+'"><strong>'+(joining?'Criar conta':'Entrar')+'</strong>'
+    +(joining?field('apelido','Apelido','minlength="2" maxlength="20" autocomplete="nickname"'):'')
+    +field('email','E-mail','type="email" autocomplete="email"')+field('senha','Senha','type="password" minlength="6" autocomplete="'+(joining?'new':'current')+'-password"')
+    +noticeHTML()+'<button class="gold"'+(busy?' disabled':'')+'>'+(joining?'Criar conta':'Entrar')+'</button>'
+    +'<button type="button" data-act="accountMode">'+(joining?'Já tenho conta':'Criar conta nova')+'</button></form>';
+}
+function roomHTML(){
+  if(!room)return '<p class="muted center-text">Abrindo a sala…</p>'+noticeHTML()+'<div class="actions center">'+btn('Sair da sala','roomLeave')+'</div>';
+  const host=room.dono===session.id,mineReady=!!(host?room.dono_baralho:room.convidado_baralho),foeReady=!!(host?room.convidado_baralho:room.dono_baralho),foe=host?room.convidado_nome:room.dono_nome;
+  const {key,list}=deckOf(0),trouble=listTrouble(list);
+  return '<div class="room-code"><span class="muted">Código da sala</span><strong>'+escapeCardText(room.codigo)+'</strong>'+btn('Copiar código','roomCopy')+'</div>'
+    +'<ul class="roster pair-seats"><li class="duelist you">'+fanOf(list)+'<strong>'+escapeCardText(own.player)+'</strong><div><label for="seat-deck-0">Baralho</label><select id="seat-deck-0" data-seat="0" data-field="deck"'+(mineReady?' disabled':'')+'>'+deckChoices(key)+'</select></div>'
+    +(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')+btn(mineReady?'Pronto! Clique para mudar':'Pronto','roomReady','',busy||!!trouble||!foe,mineReady?'':'gold')+'</li>'
+    +'<li class="duelist'+(foeReady?' on':'')+'">'+cardBacks+'<strong>'+escapeCardText(foe||'Esperando…')+'</strong><p class="muted">'+(!foe?'Mande o código para o seu amigo.':foeReady?'Pronto!':'Escolhendo o baralho')+'</p></li></ul>'
+    +noticeHTML()+'<div class="actions center">'+btn(host?'Fechar a sala':'Sair da sala','roomLeave')+'</div>';
+}
+pages.account=()=>pageHead('Conta','home')+accountHTML();
+pages.online=()=>pageHead('Online','multi')+(!session?accountHTML():spot?roomHTML()
+  :'<div class="online-doors"><div class="duelist"><strong>Criar sala</strong><p class="muted">Você recebe um código para mandar para o amigo.</p>'+btn('Criar sala','roomNew','',busy,'gold')+'</div>'
+  +'<form class="duelist" data-form="roomJoin"><strong>Entrar em uma sala</strong>'+field('codigo','Código','maxlength="5" minlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"')+'<button class="gold"'+(busy?' disabled':'')+'>Entrar</button></form></div>'+noticeHTML());
+// Um pedido por vez, com o erro escrito na própria tela.
+async function attempt(action){
+  if(busy)return;
+  busy=true;notice='';root.querySelectorAll('form .gold,[data-act=roomNew],[data-act=roomReady]').forEach(x=>{x.disabled=true;});
+  try{await action();}catch(error){notice=error.message;}
+  busy=false;if(idle()&&['account','online'].includes(page))render();
+}
+const forms={
+  signIn:async({email,senha})=>{openSession(await raw('/auth/v1/token?grant_type=password','POST',{email,password:senha}));await pullDecks(true);},
+  signUp:async({email,senha,apelido})=>{
+    const data=await raw('/auth/v1/signup','POST',{email,password:senha,data:{apelido:apelido.trim()}});
+    if(!data.access_token){joining=false;notice='Conta criada. Confirme no link que foi para o seu e-mail e depois entre.';return;}
+    openSession(data);await pullDecks(true);
+  },
+  roomJoin:async({codigo})=>enterRoom(await call('entrar_sala',{p_codigo:codigo,p_versao:gameVersion}))
+};
+root.addEventListener('submit',event=>{
+  const name=event.target.dataset.form;if(!name)return;
+  event.preventDefault();const values=Object.fromEntries(new FormData(event.target));
+  // O texto digitado continua na tela se der erro.
+  attempt(()=>forms[name](values)).then(()=>{const form=root.querySelector('[data-form="'+name+'"]');if(form)for(const [key,value] of Object.entries(values))if(form.elements[key])form.elements[key].value=value;});
+});
+const roomActs={
+  signOut:()=>attempt(signOut),
+  accountMode:()=>{joining=!joining;notice='';render();},
+  roomNew:()=>attempt(async()=>enterRoom(await call('criar_sala',{p_versao:gameVersion}))),
+  roomCopy:el=>{(navigator.clipboard?navigator.clipboard.writeText(room.codigo):Promise.reject()).then(()=>{el.textContent='Copiado!';},()=>{el.textContent=room.codigo;});},
+  roomReady:()=>attempt(async()=>{
+    const ready=!!(room.dono===session.id?room.dono_baralho:room.convidado_baralho),{name,list}=deckOf(0);
+    await call('marcar_pronto',{p_codigo:room.codigo,p_baralho:ready?null:{nome:name,texto:deckCards(list)}});await pollRoom();
+  }),
+  roomLeave:()=>attempt(async()=>{const code=spot.codigo;spot=room=null;keep(roomKey,null);await call('sair_sala',{p_codigo:code});})
+};
+// ---- Sala ----
+async function enterRoom(codigo){spot={codigo,played:0};keep(roomKey,spot);room=null;await pollRoom();}
+async function pollRoom(){
+  const code=spot.codigo,[next]=await request('/rest/v1/salas?select=*&codigo=eq.'+encodeURIComponent(code));
+  if(spot?.codigo!==code)return;
+  if(!next){spot=room=null;keep(roomKey,null);notice='A sala foi fechada.';return;}
+  room=next;
+  // Partida já encerrada quando a pessoa chegou na sala não volta a abrir.
+  if(room.jogo&&room.partida>spot.played&&S.phase==='menu')startOnline();
+}
+let polling=false;
+setInterval(async()=>{
+  if(polling||busy||!session||!spot||page!=='online'||!idle())return;
+  polling=true;const before=JSON.stringify(room);
+  try{await pollRoom();}catch(error){if(!room||!session)notice=error.message;}
+  polling=false;if(idle()&&page==='online'&&!busy&&(before!==JSON.stringify(room)||!room))render();
+},2000);
+// ---- Partida online: os dois aparelhos repetem as mesmas ações numeradas, com a mesma semente ----
+let link=null;
+function startOnline(){
+  const seat=room.dono===session.id?0:1,names=[room.dono_nome,room.convidado_nome||'Amigo'],wrong=[];
+  if(names[0]===names[1])names[1]+=' 2';
+  const lists=room.jogo.map(x=>readCards(String(x.texto).split('\n').map((line,i)=>[i+1,line]),wrong));
+  if(wrong.length||lists.some(list=>deckErrors(list).length)){spot.played=room.partida;keep(roomKey,spot);notice='Um dos baralhos não é válido. Escolham de novo.';return;}
+  link={codigo:room.codigo,partida:room.partida,next:0,inbox:new Map(),outbox:[],sending:false,trouble:'',armed:false,replay:true};
+  startMatch({names,decks:room.jogo.map(x=>String(x.nome).slice(0,80)),lists,level:'Sala '+room.codigo,online:true,seat,seed:room.semente});
+  listen(link);
+}
+const linkTrouble=text=>{link.trouble=text;const el=document.getElementById('link-status');if(el)el.textContent=text;};
+async function listen(l){
+  while(link===l&&S.phase!=='end'){
+    try{
+      const got=await request('/rest/v1/jogadas?select=n,lado,acao&order=n&limit=500&sala=eq.'+l.codigo+'&partida=eq.'+l.partida+'&or=(n.gte.'+l.next+',n.lt.0)');
+      if(link!==l)return;
+      for(const x of got)if(x.n<0||x.n>=l.next)l.inbox.set(x.n,x);
+      if(!l.inbox.size)l.replay=false;
+      if(!l.outbox.length)linkTrouble('');
+    }catch(error){if(link!==l)return;linkTrouble(error.message);if(!session)return;}
+    pump();
+    // shortcut: pergunta de tempo em tempo; trocar por Realtime se as jogadas precisarem chegar em menos de 1 segundo.
+    for(let k=0;k<(actor()===me?30:8)&&link===l;k++){await wait(l.replay?20:130);pump();}
+  }
+}
+function pump(){
+  const l=link;if(!l||S.phase==='menu')return;
+  for(const lado of [0,1])if(l.inbox.has(-1-lado)&&S.phase!=='end'){win(1-lado,names[lado]+' desistiu');render();}
+  while(!locked&&S.phase!=='end'&&l.inbox.has(l.next)){
+    const {lado,acao}=l.inbox.get(l.next);l.inbox.delete(l.next++);
+    if(acao.d!==dice||actor()!==lado){win('draw','As duas telas ficaram diferentes e a partida parou');render();break;}
+    me=lado;sel=acao.sel;target=acao.target;
+    try{choiceHTML();doAct(acao);}finally{me=cfg.seat;sel=null;target=0;}
+  }
+  if(S.phase==='end'&&spot&&spot.played!==l.partida){spot.played=l.partida;keep(roomKey,spot);}
+}
+function sendMove(n,acao){link.outbox.push({sala:link.codigo,partida:link.partida,n,lado:cfg.seat,acao});flushOutbox(link);}
+async function flushOutbox(l){
+  if(l.sending)return;l.sending=true;
+  while(l.outbox.length){
+    try{await request('/rest/v1/jogadas','POST',l.outbox[0],{Prefer:'return=minimal'});l.outbox.shift();}
+    catch(error){
+      // Já estava gravada: a resposta da tentativa anterior é que se perdeu.
+      if(error.status===409){l.outbox.shift();continue;}
+      if(link===l)linkTrouble(error.status===401||error.status===403?'A sala foi fechada.':error.message+' Tentando de novo…');
+      if(!session||link!==l&&S.phase!=='end'||error.status===403)break;
+      await wait(1500);
+    }
+  }
+  l.sending=false;
+}
+// Só mexem na tela de quem clicou; o resto é jogada e vai para o outro aparelho.
+const viewOnly=['hand','takeSeat','menu','reset','animations','copyResult','saveResult'];
+function input(a){
+  if(a.act==='quit'){
+    if(!link.armed){link.armed=true;render();setTimeout(()=>{if(link?.armed&&S.phase!=='end'){link.armed=false;render();}},4000);return;}
+    if(S.phase!=='end'){sendMove(-1-me,{});win(1-me,names[me]+' desistiu');render();pump();}
+    return;
+  }
+  if(cfg?.online&&S.phase!=='menu'&&S.phase!=='end'&&!viewOnly.includes(a.act)&&!(a.act==='target'&&!pending)){
+    if(locked||actor()!==me||link.replay)return;
+    a.d=dice;sendMove(link.next++,a);
+  }
+  doAct(a);pump();
 }
 function makeDeck(i){return shuffle(Object.entries(deckList(i)).flatMap(([n,q])=>Array.from({length:q},()=>mk(n))))}
 function player(i){let d=makeDeck(i),h=d.splice(0,7),m=0;while(!h.some(c=>c.k==='P'&&!c.stage)){d=shuffle(d.concat(h));h=d.splice(0,7);m++}return {d,h,pr:d.splice(0,6),discard:[],b:Array(6).fill(null),turn:0,attached:false,support:false,retreated:false,items:false,m,ko:0,damage:0}}
@@ -3619,7 +3832,7 @@ function evolveInto(unit,x,old,before,start,now){
 }
 function before(){
   const hand=new Map(),units=new Map();
-  if(shownMatch!==S||!animated)return null;
+  if(shownMatch!==S||!animated||calm())return null;
   root.querySelectorAll('[data-act=hand]').forEach(x=>hand.set(Number(x.dataset.id),boxOf(x)));
   for(const [unit,old] of shown){const node=nodeAt(old.i,old.j);if(node)units.set(unit,{...old,node,box:boxOf(node)});}
   return {hand,units};
@@ -3651,7 +3864,12 @@ function animate(past){
   quietAt=Math.max(quietAt,end);
   root.style.setProperty('--end-wait',Math.max(0,quietAt-now)+'ms');
 }
-function render(){const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);}
+function render(){
+  // Enquanto a jogada do outro aparelho é repetida, a tela continua sendo a desta pessoa.
+  const hold=[me,sel,target];if(cfg?.online&&S.phase!=='menu'&&me!==cfg.seat){me=cfg.seat;sel=null;target=0;}
+  const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);
+  [me,sel,target]=hold;
+}
 // Histórico: fechado até a pessoa abrir; clicar fora fecha.
 let logOpen=false;
 document.addEventListener('click',event=>{
@@ -3698,7 +3916,7 @@ root.innerHTML=`${titleHTML()}
 <section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${p.b.slice(1).map((b,j)=>pokeHTML(b,j+1,me)).join('')}</div></section>${fx?'<div class="burn"></div>':''}</div></div>
 <div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&actor()===me?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?'Selecione um Pokémon básico da mão':actor()!==me?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}${S.stadium?' · Estádio: '+show(S.stadium):''}</div>
 <div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${choiceHTML()}</div>
-${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${btn('Gerar relatório para o GPT','copyResult','','', 'gold')} ${btn('Baixar relatório','saveResult')} ${btn('Nova partida','reset')}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
+${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${btn('Gerar relatório para o GPT','copyResult','','', 'gold')} ${btn('Baixar relatório','saveResult')} ${cfg.online?btn('Voltar para a sala','menu'):btn('Nova partida','reset')}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
 }
 function err(m){let el=document.getElementById('err');if(el)el.textContent=m}
 root.addEventListener('change',e=>{
@@ -3710,7 +3928,7 @@ root.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
   const act=el.dataset.act,number=x=>x===undefined?null:Number(x);
   if(menuAct(act,el))return;
-  doAct({act,j:number(el.dataset.j),id:number(el.dataset.id),i:number(el.dataset.i),sel,target,
+  input({act,j:number(el.dataset.j),id:number(el.dataset.id),i:number(el.dataset.i),sel,target,
     picks:[...root.querySelectorAll('.askpick:checked,.costpick:checked,.searchpick:checked,.recpick:checked')].map(x=>+x.value),
     counts:[...root.querySelectorAll('.inferno-count')].map(x=>[+x.dataset.j,+x.value]),n:Number(document.getElementById('mulligan-count')?.value)||0});
 });
@@ -3726,7 +3944,7 @@ if(act==='opponent'&&S.phase==='menu'){rival=[...campaign.characters.keys()].fil
   const pair=[campaign.player,rival],decks=pair.map(x=>campaign.characters.get(x).deck),level=campaign.characters.get(rival).level;
   startMatch({names:pair,decks,lists:decks.map(x=>campaign.decks.get(x)),level,values:campaign.levels.get(level),bot:true});return}
 if(act==='mulligan'&&S.phase==='mulligan'){draw(me,Math.min(pending.max,a.n));pending=null;openingDraws();return}
-if(act==='coin'){if(locked)return;let flip=rnd()<.5?0:1;const caller=me,landed=()=>{locked=false;if(flip===j||!cfg.bot){S.phase='chooseFirst';S.seat=flip===j?caller:1-caller;if(cfg.local)me=S.seat;render()}else{S.first=rnd()<.75?1:0;log(`${names[1]} ganhou a moeda e escolheu ${S.first?'começar':'jogar em segundo'}.`);S.phase='setup';render()}};if(!animated){landed();return}locked=true;later(landed,tossCoins([!flip]));return}
+if(act==='coin'){if(locked)return;let flip=rnd()<.5?0:1;const caller=me,landed=()=>{locked=false;if(flip===j||!cfg.bot){S.phase='chooseFirst';S.seat=flip===j?caller:1-caller;if(cfg.local)me=S.seat;render()}else{S.first=rnd()<.75?1:0;log(`${names[1]} ganhou a moeda e escolheu ${S.first?'começar':'jogar em segundo'}.`);S.phase='setup';render()}};if(!animated||calm()){landed();return}locked=true;later(landed,tossCoins([!flip]));return}
 if(act==='first'){S.first=j?1-me:me;S.phase='setup';S.seat=0;S.cover=!!cfg.local;log(`${names[me]} ganhou a moeda e escolheu ${j?'jogar em segundo':'começar'}.`);render();return}
 if(act==='copyResult'&&S.phase==='end'){
   const box=document.getElementById('resulttext'),status=document.getElementById('report-status');
@@ -3816,4 +4034,5 @@ root.addEventListener('keydown',event=>{
 loadCampaign();
 loadOwn();
 showMenu();
+if(server.url&&session)pullDecks().then(()=>{if(idle()&&page!=='online')render();},()=>{});
 })();
