@@ -340,6 +340,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #tcg .link-status{position:fixed;inset:auto 12px 12px;z-index:30;width:fit-content;max-width:calc(100% - 24px);margin:0 auto;padding:10px 18px;border-radius:12px;background:#5a2a12;font-weight:600}
 #tcg .link-status:empty{display:none}
 #tcg .top-bar{display:flex;justify-content:flex-end}
+#tcg .deck-chip{flex:none;display:grid;place-items:center;width:60px;height:60px;padding:0;border-radius:50%;color:var(--gold)}
 #tcg .me-chip{display:flex;align-items:center;gap:12px;max-width:100%;padding:6px 20px 6px 6px;border-radius:999px;font-size:17px;font-weight:700}
 #tcg .me-chip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tcg .avatar{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;background:radial-gradient(circle,#f3efe4 0 13%,#161616 14% 22%,#0000 23%),linear-gradient(#cf4530 0 45%,#161616 45% 55%,#efe9da 55%)}
@@ -465,7 +466,7 @@ html{overflow-x:clip}
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=46333b8845';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=d9d240d871';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     tela.classList.add('pronto');
