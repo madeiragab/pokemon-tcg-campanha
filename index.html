@@ -421,6 +421,9 @@ html{overflow-x:clip}
 #tcg .pile-cards button{position:relative;min-height:0;padding:0;border-radius:8px;background:none}
 @media(max-width:600px){#tcg .pile .card-art-frame{display:none}#tcg .pile{padding:2px 7px}}
 #tcg .top-bar{gap:10px}
+#tcg .sound,#tcg .actions .sound{flex:none;display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%}
+#tcg .top-bar{align-items:center}
+#tcg .top-bar .me-chip{min-width:0}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -466,7 +469,7 @@ html{overflow-x:clip}
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=d9d240d871';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=576a1741ed';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     tela.classList.add('pronto');
