@@ -751,7 +751,7 @@ function conditionNotes(b){
   if(m.vanish>=S.round)add('Marcado para sair','Será descartado com todas as cartas ligadas no fim do turno de '+names[(m.vanish-S.round)%2?1-S.t:S.t]+'.');
   if(live(m.extra))add('Prêmio a mais',turnOf(m.extra[1])+', se ele for nocauteado, são '+m.extra[0]+' prêmio(s) a mais.');
   if(live(m.shaky))add('Ataque incerto',turnOf(m.shaky[1])+', ao atacar joga '+(m.shaky[0]>1?'2 moedas: o ataque só sai com duas caras.':'uma moeda: se der coroa, o ataque não sai.'));
-  for(const e of S.timed||[])if(e.by&&e.test&&e.round>=S.round&&(!e.b||sideOf(e.b)>=0)&&e.test(u,contextOf(e.i,e.self||e.b||S.ps[e.i].b[0],{from:'timed'})))add('Efeito de '+show(e.by.n),pt(e.by.text)||'');
+  for(const e of S.timed||[])if(e.cause&&e.test&&e.round>=S.round&&(!e.b||sideOf(e.b)>=0)&&e.test(u,contextOf(e.i,e.self||e.b||S.ps[e.i].b[0],{from:'timed'})))add('Efeito de '+show(e.cause.n),pt(e.cause.text)||'');
   for(const type in standing)for(const {e,x} of auras(type))if(x.from!=='timed'&&e.test(u,x))add(standing[type],'Enquanto '+show(x.from==='ability'?x.b.c.ability:x.from==='stadium'?S.stadium:x.card.n)+' estiver valendo.');
   return out;
 }
@@ -1302,7 +1302,7 @@ function devolve(x,u,to,all){
 const draws=(x,n,side=x.i)=>{if(n>0)draw(side,n);};
 function mill(x,side,n,bottom){const q=S.ps[side];if(side!==x.i&&auras('noMill').some(({x:o})=>o.i===side)){log('O baralho de '+names[side]+' está protegido.');finish(x,0);return;}const gone=bottom?q.d.splice(Math.max(0,q.d.length-n)):q.d.splice(0,n);q.discard.push(...gone);x.got=gone;x.seen=gone;x.zone=side===x.i?'p.discard':'q.discard';finish(x,gone.length);log(names[side]+' descartou do baralho: '+listed(gone)+'.');}
 function kill(x,u){if(blocked(u.b,x)){log(show(u.b.c.n)+' está protegido desse efeito.');return 0;}u.b.dmg=Math.max(u.b.dmg,hpOf(u.b));u.b.effectKO=true;log(show(u.b.c.n)+' foi Nocauteado pelo efeito.');return 1;}
-const timedAura=(x,e,round,b)=>(S.timed||=[]).push({...e,i:x.i,b,round,by:sourceOf(x)});
+const timedAura=(x,e,round,b)=>(S.timed||=[]).push({...e,i:x.i,b,round,cause:sourceOf(x)});
 // ---- Frases viram operações ----
 // Operação: {dmg} muda o dano do ataque; {run} age; {flip} joga moedas; {when,then,else} condição; {may} opcional; {times} repete; {flags} marca o ataque.
 const op=(run,o={})=>({run,...o}),act=(f,o)=>op(function*(x){f(x);},o);
@@ -3097,7 +3097,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='0b11eab3';
+const gameVersion='3a7dd78a';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
