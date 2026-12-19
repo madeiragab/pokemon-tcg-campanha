@@ -2687,7 +2687,7 @@ function parseCampaign(text,base,strict=true){
     }else if(kinds[b.type]==='characters'){
       const name=nameOf(b),old=draft.characters.get(name);
       draft.characters.set(name,{deck:b.fields.get('baralho')??old?.deck??'',level:b.fields.get('dificuldade')||old?.level||[...draft.levels.keys()][0]});
-      if(/^s/i.test(b.fields.get('jogador')||''))draft.player=name;
+      const hero=b.fields.get('jogador')||'';if(/^s/i.test(hero))draft.player=name;else if(hero&&draft.player===name)draft.player='';
       added.push('personagem '+name);
     }
   }
@@ -2700,7 +2700,7 @@ function parseCampaign(text,base,strict=true){
 }
 function useCampaign(next){
   campaign=next;
-  if(!campaign.characters.has(campaign.player))campaign.player=[...campaign.characters.keys()][0]||'';
+  if(!campaign.characters.has(campaign.player))campaign.player='';
   if(!campaign.characters.has(rival)||rival===campaign.player)rival=[...campaign.characters.keys()].find(x=>x!==campaign.player)||'';
 }
 function storeCampaign(){
@@ -2760,7 +2760,7 @@ function openEditor(tab='decks',chosen,message=''){
     const name=$('entry-name').value.trim();
     const text=tab==='decks'?'Tipo: Baralho\nNome: '+name+'\n'+$('deck-block').value
       :tab==='levels'?levelBlock(name,traits.map((_,i)=>$('trait-'+i).value))
-      :characterBlock(name,{deck:$('character-deck').value,level:$('character-level').value},$('character-player').checked);
+      :characterBlock(name,{deck:$('character-deck').value,level:$('character-level').value},$('character-player').checked)+($('character-player').checked?'':'\nJogador: não');
     const errors=saveEntry(tab,chosen,name,text);
     if(kept&&!errors.length&&!campaign.characters.get(campaign.player).deck){campaign.characters.set(campaign.player,{...campaign.characters.get(campaign.player),deck:name});storeCampaign();}
     if(errors.length)say(errors.join('\n'));else openEditor(tab,name,storageMessage);
@@ -2791,7 +2791,7 @@ function characterForm(chosen){
   return pickerHTML('characters','Personagem','Novo personagem',chosen)
     +'<div class="pair"><div><label for="character-deck">Baralho</label><select id="character-deck"><option value="">Sem baralho</option>'+optionList(campaign.decks.keys(),x.deck)+'</select></div>'
     +'<div><label for="character-level">Dificuldade, quando ele é o adversário</label><select id="character-level">'+optionList(campaign.levels.keys(),x.level)+'</select></div></div>'
-    +'<label class="check"><input type="checkbox" id="character-player"'+(chosen&&chosen===campaign.player?' checked disabled':'')+'> Eu jogo com este personagem</label>'+formActions(chosen)+'</div>';
+    +'<label class="check"><input type="checkbox" id="character-player"'+(chosen&&chosen===campaign.player?' checked':'')+'> Este personagem sou eu (não aparece como adversário)</label>'+formActions(chosen)+'</div>';
 }
 function levelForm(chosen){
   const values=campaign.levels.get(chosen)||traits.map(()=>50);
@@ -2854,17 +2854,17 @@ function fanOf(list={}){
 }
 function campaignHTML(){
   const foot='<p class="deck-feedback" role="status">'+escapeCardText(storageMessage)+'</p>';
-  if(!campaign.player)return '<div class="welcome">'+cardBacks+'<h2>Campanha</h2><p class="muted">Importe o arquivo da sua campanha ou crie os personagens e baralhos aqui.</p><div class="actions">'+btn('Importar campanha','shareOpen','',false,'gold')+btn('Criar campanha','deckEditor')+go('Voltar','solo')+'</div>'+foot+'</div>';
+  if(!campaign.characters.size)return '<div class="welcome">'+cardBacks+'<h2>Campanha</h2><p class="muted">Importe o arquivo da sua campanha ou crie os personagens e baralhos aqui.</p><div class="actions">'+btn('Importar campanha','shareOpen','',false,'gold')+btn('Criar campanha','deckEditor')+go('Voltar','solo')+'</div>'+foot+'</div>';
   const others=[...campaign.characters.keys()].filter(x=>x!==campaign.player);
   const pick=(name,i,set,label,options)=>'<div><label for="menu-'+set+'-'+i+'">'+label+'</label><select id="menu-'+set+'-'+i+'" data-set="'+set+'" data-name="'+escapeCardText(name)+'">'+options+'</select></div>';
   const duelist=(name,i)=>{
     const x=campaign.characters.get(name),trouble=deckTrouble(name);
     return '<li class="duelist'+(i?'':' you')+'">'+fanHTML(name)+'<strong>'+escapeCardText(name)+'</strong>'+pick(name,i,'deck','Baralho','<option value="">Sem baralho</option>'+optionList(campaign.decks.keys(),x.deck))
       +(i?pick(name,i,'level','Dificuldade',optionList(campaign.levels.keys(),x.level)):'')+(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')
-      +(i?btn('Jogar','opponent','data-j="'+(i-1)+'" aria-label="Jogar contra '+escapeCardText(name)+'"',!!trouble||!!deckTrouble(campaign.player),'gold'):'')+'</li>';
+      +(i?btn('Jogar','opponent','data-j="'+(i-1)+'" aria-label="Jogar contra '+escapeCardText(name)+'"',!!trouble||!!listTrouble(deckOf(0).list),'gold'):'')+'</li>';
   };
   return pageHead('Campanha','solo',btn('Importar campanha','shareOpen')+btn('Editar campanha','deckEditor'))
-    +'<div class="lobby"><section><h3>Você</h3><ul class="roster">'+duelist(campaign.player,0)+'</ul></section><section><h3>Escolha o adversário</h3><ul class="roster">'+others.map((name,i)=>duelist(name,i+1)).join('')+'</ul></section></div>'
+    +'<div class="lobby"><section><h3>Você</h3><ul class="roster">'+seatHTML(0)+'</ul></section><section><h3>Escolha o adversário</h3><ul class="roster">'+others.map((name,i)=>duelist(name,i+1)).join('')+'</ul></section></div>'
     +(storageMessage==='Salvo neste navegador.'?'':foot)+deckDetails();
 }
 root.addEventListener('change',event=>{
@@ -3066,7 +3066,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='f7e98e5a';
+const gameVersion='3127110e';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4271,9 +4271,8 @@ if(act==='menu'){showMenu();return}
 if(act==='deckEditor'&&S.phase==='menu'){openEditor();return}
 if(act==='animations'){toggleAnimations();return}
 if(act==='shareOpen'){pickFile();return}
-if(act==='opponent'&&S.phase==='menu'){rival=[...campaign.characters.keys()].filter(x=>x!==campaign.player)[j];if(deckTrouble(campaign.player)||deckTrouble(rival)){render();return}
-  const pair=[campaign.player,rival],decks=pair.map(x=>campaign.characters.get(x).deck),level=campaign.characters.get(rival).level;
-  startMatch({names:pair,decks,lists:decks.map(x=>campaign.decks.get(x)),level,values:campaign.levels.get(level),bot:true});return}
+if(act==='opponent'&&S.phase==='menu'){rival=[...campaign.characters.keys()].filter(x=>x!==campaign.player)[j];const mine=deckOf(0),foe=campaign.characters.get(rival),level=foe.level;if(listTrouble(mine.list)||deckTrouble(rival)){render();return}
+  startMatch({names:[seatName(0),rival===seatName(0)?rival+' 2':rival],decks:[mine.name,foe.deck],lists:[mine.list,campaign.decks.get(foe.deck)],level,values:campaign.levels.get(level),bot:true});return}
 if(act==='mulligan'&&S.phase==='mulligan'){draw(me,Math.min(pending.max,a.n));pending=null;openingDraws();return}
 if(act==='coin'){if(locked)return;let flip=rnd()<.5?0:1;const caller=me,landed=()=>{locked=false;if(flip===j||!cfg.bot){S.phase='chooseFirst';S.seat=flip===j?caller:1-caller;if(cfg.local)me=S.seat;render()}else{S.first=rnd()<.75?1:0;log(`${names[1]} ganhou a moeda e escolheu ${S.first?'começar':'jogar em segundo'}.`);S.phase='setup';render()}};if(!animated||calm()){landed();return}locked=true;later(landed,tossCoins([!flip]));return}
 if(act==='first'){S.first=j?1-me:me;S.phase='setup';S.seat=0;S.cover=!!cfg.local;log(`${names[me]} ganhou a moeda e escolheu ${j?'jogar em segundo':'começar'}.`);render();return}
