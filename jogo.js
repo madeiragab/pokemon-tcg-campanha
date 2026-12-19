@@ -1903,7 +1903,7 @@ function parseAbility(text,name=''){
   const stops=[];
   if(!/^(?:Once|As often|When you play|You must)/i.test(list[0]))list=list.filter(s=>{const z=s.match(/^This power (?:can't be used|doesn't work|stops working) (?:if|while) (.+)\.$/i),f=z&&conditionOf(z[1]);if(f)stops.push(f);return !f;});
   let extraIf='';
-  let cost=[],often=false,can=[],m=list[0].match(/^You must (.+?) in order to use this (?:Ability|Poké-Power)\.$/i);
+  let moment='',cost=[],often=false,can=[],m=list[0].match(/^You must (.+?) in order to use this (?:Ability|Poké-Power)\.$/i);
   if(m){const c=readSeq(m[1]);if(!c)return null;cost=c;list.shift();}
   if(list[0]&&(m=list[0].match(/^(When|Once during your turn, when) (you play .+?|this Pokémon moves .+?)(?: during your turn)?, (?:if (.+?), )?you may (.+)$/i))&&(extraIf=m[3],m=[m[0],'Once','when',m[2],m[4]])||list[0]&&(m=list[0].match(/^(Once|As often as you like|) ?during your turn,? (?:(if|when) (.+?), )?you may (.+)$/i))){
     often=/^As/i.test(m[1]);
@@ -1912,7 +1912,7 @@ function parseAbility(text,name=''){
     const head=m[0],start=head.match(/ during your turn,? (?:if|when) /i)||head.match(/^When /i);let rest=m[4],cond=m[3]||'';
     if(m[2]){
       const w=/^when$/i.test(m[2]);
-      if(w){const k=/to evolve/i.test(cond)?'evolve':/onto your Bench/i.test(cond)?'bench':/moves? from (?:your|the) Bench to the Active Spot/i.test(cond)?'arrive':/moves? from the Active Spot to (?:your|the) Bench/i.test(cond)?'retreat':'';if(!k)return null;can.push(CAN[k]);const extra=cond.match(/to evolve (?:1 of )?your (.+)$/i);if(extra&&!/^Pokémon(?: during your turn)?$/i.test(extra[1]))return null;}
+      if(w){const k=/to evolve/i.test(cond)?'evolve':/onto your Bench/i.test(cond)?'bench':/moves? from (?:your|the) Bench to (?:the Active Spot|become your Active Pokémon)/i.test(cond)?'arrive':/moves? from the Active Spot to (?:your|the) Bench/i.test(cond)?'retreat':'';if(!k)return null;moment=k;can.push(CAN[k]);const extra=cond.match(/to evolve (?:1 of )?your (.+)$/i);if(extra&&!/^Pokémon(?: during your turn)?$/i.test(extra[1]))return null;}
       else{const f=conditionOf(cond);if(!f)return null;can.push(f);}
     }
     if(/^During your turn/i.test(head))limit='VSTAR';
@@ -1921,7 +1921,7 @@ function parseAbility(text,name=''){
     const ops=readOps([...(use?[]:[cap(rest)]),...tail]);if(!ops)return null;
     // "Pode" já foi respondido ao apertar o botão.
     const all=[...cost.map(o=>({...o,cost:true})),...ops.map((o,k)=>k===0&&!cost.length&&o.may?{...o,sure:false}:o)];
-    return {many:often,limit,game:/^During your turn/i.test(head),ops:all,can:x=>can.every(f=>f(x))&&cost.every(o=>!o.can||o.can(x)&&(!o.need||!o.guess||o.guess(x)>=o.need))&&usable(ops,x),want:x=>valueOf(all,x)>4,run:x=>exec(all,x),label:text};
+    return {many:often,moment,limit,game:/^During your turn/i.test(head),ops:all,can:x=>can.every(f=>f(x))&&cost.every(o=>!o.can||o.can(x)&&(!o.need||!o.guess||o.guess(x)>=o.need))&&usable(ops,x),want:x=>valueOf(all,x)>4,run:x=>exec(all,x),label:text};
   }
   const auras=chain(list);
   return auras?.length?{auras:(stops.length?withCond(auras,x=>!stops.some(f=>f(x))):auras).map(e=>once?{...e,once}:e)}:null;
@@ -2921,16 +2921,28 @@ function takeSeat(){
   S.cover=false;me=actor();sel=null;target=0;shownMatch=null;render();
   if(animated)root.querySelector('.field')?.classList.add('turned');
 }
-// Faixa dourada "Sua vez": uma vez por rodada, depois da animação em curso, e some sozinha.
+// Faixa dourada "Sua vez": uma vez por rodada, depois da animação em curso, na frente de tudo, e some sozinha.
 let called=null,calledRound=0;
 function callTurn(){
-  if(S.phase!=='play'||S.t!==me||covered()||calm()||called===S&&calledRound===S.round)return;
+  if(S.phase!=='play')table.querySelector('.fx-turn')?.remove();
+  // Com a aba escondida ninguém veria: espera a pessoa voltar.
+  if(document.hidden||S.phase!=='play'||S.t!==me||covered()||calm()||called===S&&calledRound===S.round)return;
   called=S;calledRound=S.round;
-  layer.querySelector('.fx-turn')?.remove();
-  const el=document.createElement('div'),h=Math.min(170,table.clientWidth*.3),still=!animated||matchMedia('(prefers-reduced-motion:reduce)').matches;
-  el.className='fx-turn';el.textContent='Sua vez';
-  const step=(opacity,scale,offset)=>({opacity,offset,...(!still&&{transform:'scale('+scale+')'})});
-  spark(el,{x:0,y:stagePoint().y-h/2,w:table.clientWidth,h},settle(0),1700,[step(0,1.35,0),step(1,1,.16),step(1,1,.7),step(0,.92,1)]);
+  table.querySelector('.fx-turn')?.remove();
+  const el=document.createElement('div'),wait=settle(0);
+  el.className='fx-turn'+(animated?'':' still');el.innerHTML='<b>Sua vez</b>';el.setAttribute('aria-hidden','true');
+  el.style.setProperty('--wait',wait+'ms');
+  table.append(el);setTimeout(()=>el.remove(),wait+2300);
+}
+document.addEventListener('visibilitychange',callTurn);
+// Habilidade de momento pronta para usar: pergunta na hora, em vez de só mostrar o botão.
+const declined=new WeakMap();
+function momentHTML(){
+  if(pending||locked||S.phase!=='play'||S.t!==me||covered())return '';
+  const p=mine(),j=p.b.findIndex((b,k)=>b&&spellOf(b)?.moment&&declined.get(b)!==p.turn&&canPower(me,k));
+  if(j<0)return '';
+  const c=p.b[j].c,tag='data-j="'+j+'"';
+  return '<div class="choice"><strong>'+escapeCardText(show(c.ability))+' · '+escapeCardText(show(c.n))+'</strong><p>'+escapeCardText(pt(c.abilityText)||abilityText[c.ability]||'')+'</p><div class="actions">'+btn('Usar agora','power',tag,false,'gold')+btn('Agora não','skipPower',tag)+'</div></div>';
 }
 // Botão direito (ou toque longo) numa carta da mão: só abre para ler, sem selecionar.
 root.addEventListener('contextmenu',event=>{
@@ -2941,9 +2953,28 @@ root.addEventListener('contextmenu',event=>{
 });
 // Lugar do Estádio, entre os ativos. Com carta, o clique abre a ficha (data-catalog).
 const stadiumHTML=()=>S.stadium?'<button type="button" class="stadium" data-catalog="'+escapeCardText(S.stadium)+'" aria-label="Estádio em jogo: '+escapeCardText(show(S.stadium))+'">'+cardArt(catalogCard(S.stadium))+'</button>':'<div class="stadium empty">Estádio</div>';
+// Entrada "um contra o outro": uma vez por partida, antes da moeda. Clique ou tecla pula.
+let presented=null;
+function presentMatch(){
+  if(S.phase!=='coin'||locked)return table.querySelector('.clash')?.remove();
+  if(presented===S)return;
+  // Online, as primeiras jogadas ainda estão chegando: espera terminar para não perder a entrada.
+  if(calm())return;
+  presented=S;table.querySelector('.clash')?.remove();
+  if(!animated)return;
+  const el=document.createElement('div'),end=()=>{el.remove();removeEventListener('keydown',end);};
+  const side=(i,cl)=>{
+    const list=cfg.lists[i],lead=Object.keys(list).map(catalogCard).filter(c=>c.k==='P').sort((x,y)=>y.prize-x.prize||y.h-x.h)[0];
+    return '<div class="clash-side '+cl+'" style="--pc:'+(color[lead?.t]||'#555')+'"><div>'+fanOf(list).replaceAll(' loading="lazy"','')+'<strong>'+escapeCardText(names[i])+'</strong><span>'+escapeCardText(deckName(i))+'</span></div></div>';
+  };
+  el.className='clash';el.setAttribute('aria-hidden','true');
+  el.innerHTML=side(me,'mine')+side(1-me,'theirs')+'<b>VS</b>';
+  el.addEventListener('click',end);addEventListener('keydown',end);setTimeout(end,3000);
+  table.append(el);
+}
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='feda3320';
+const gameVersion='14b0e287';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3144,7 +3175,7 @@ async function listen(l){
       const got=await request('/rest/v1/jogadas?select=n,lado,acao&order=n&limit=500&sala=eq.'+l.codigo+'&partida=eq.'+l.partida+'&or=(n.gte.'+l.next+',n.lt.0)');
       if(link!==l)return;
       for(const x of got)if(x.n<0||x.n>=l.next)l.inbox.set(x.n,x);
-      if(!l.inbox.size)l.replay=false;
+      if(l.replay&&!l.inbox.size){l.replay=false;presentMatch();callTurn();}
       if(!l.outbox.length)linkTrouble('');
     }catch(error){if(link!==l)return;linkTrouble(error.message);if(!session)return;}
     pump();
@@ -3179,7 +3210,7 @@ async function flushOutbox(l){
   l.sending=false;
 }
 // Só mexem na tela de quem clicou; o resto é jogada e vai para o outro aparelho.
-const viewOnly=['hand','takeSeat','menu','reset','animations','copyResult','saveResult'];
+const viewOnly=['hand','skipPower','takeSeat','menu','reset','animations','copyResult','saveResult'];
 function input(a){
   if(a.act==='quit'){
     if(!link.armed){link.armed=true;render();setTimeout(()=>{if(link?.armed&&S.phase!=='end'){link.armed=false;render();}},4000);return;}
@@ -3951,7 +3982,7 @@ function animate(past){
 function render(){
   // Enquanto a jogada do outro aparelho é repetida, a tela continua sendo a desta pessoa.
   const hold=[me,sel,target];if(cfg?.online&&S.phase!=='menu'&&me!==cfg.seat){me=cfg.seat;sel=null;target=0;}
-  const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);callTurn();
+  const past=before();painting=true;try{paint();}finally{painting=false;}animate(past);callTurn();presentMatch();
   [me,sel,target]=hold;
 }
 // Histórico: fechado até a pessoa abrir; clicar fora fecha.
@@ -3999,7 +4030,7 @@ root.innerHTML=`${titleHTML()}
 <section class="duel" aria-label="Pokémon ativos"><div class="active">${pokeHTML(opp().b[0],0,1-me)}</div>${stadiumHTML()}<div class="active">${pokeHTML(active,0,me)}</div>${fx?`<div class="damage ${fx.i===me?'on-opp':'on-me'}">−${fx.d}</div>`:''}</section>
 <section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${p.b.slice(1).map((b,j)=>pokeHTML(b,j+1,me)).join('')}</div></section>${fx?'<div class="burn"></div>':''}</div></div>
 <div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&actor()===me?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?'Selecione um Pokémon básico da mão':actor()!==me?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}</div>
-<div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${choiceHTML()}</div>
+<div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${choiceHTML()||momentHTML()}</div>
 ${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${btn('Gerar relatório para o GPT','copyResult','','', 'gold')} ${btn('Baixar relatório','saveResult')} ${cfg.online?btn('Voltar para a sala','menu'):btn('Nova partida','reset')}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
 }
 function err(m){let el=document.getElementById('err');if(el)el.textContent=m}
@@ -4055,6 +4086,7 @@ if(S.t===me&&S.phase==='play'&&!pending){
   if(act==='stadium'){if(canStadium(me))useStadium(me);return}
   if(act==='dropFossil'){if(p.b[j]?.c.fossil)play(me,(function*(){const x=contextOf(me,p.b[j],{used:true});leave(x,unitOf(p.b[j]),'discard');yield* fillActive(x);})(),()=>settled(me));return}
 }
+if(act==='skipPower'){declined.set(p.b[j],p.turn);render();return}
 if(act==='hand'){if(!pending){sel=sel===id?null:id;render()}return}
 if(act==='target'){let i=a.i;if(pending?.kind==='promote'&&i===me&&j>0&&p.b[j]){p.b[0]=p.b[j];p.b[j]=null;if(S.t===me)p.b[0].arrived=p.turn;const end=pending.endAfter,next=S.ps.findIndex(x=>!x.b[0]);if(next>=0){pending={...pending,who:next};render();return}pending=null;S.phase='play';if(end)endTurn(S.t);else{render();if(isBot(S.t))later(ai,settle(300));}return}
 if(pending?.kind==='reign'&&i===me&&p.b[j]){let cs=searchTake(p,x=>x.k==='E'&&x.t==='Fogo',1,p.b[j].en);if(cs.length){pending.left--;log(`Reino Infernal: energia ligada a ${show(p.b[j].c.n)}.`)}if(!pending.left||!cs.length)pending=null;render();return}

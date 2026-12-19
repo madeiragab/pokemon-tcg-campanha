@@ -354,9 +354,13 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #tcg .duelist.wide{grid-column:1/-1}
 #tcg .duelist .deck-cards{margin-top:6px;padding:0 4px 4px 0}
 #tcg .duelist .actions{gap:8px}
-#tcg .fx-turn{position:absolute;z-index:6;display:grid;place-items:center;background:linear-gradient(90deg,#0000,#000d 22% 78%,#0000);color:var(--gold);font-size:clamp(46px,9vw,104px);font-weight:800;line-height:1;letter-spacing:-.02em;text-shadow:0 0 34px #ffb80099,0 3px 0 #6b4300}
-#tcg .fx-turn::before,#tcg .fx-turn::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#0000,var(--gold) 30% 70%,#0000)}
-#tcg .fx-turn::after{inset:auto 0 0}
+#tcg .fx-turn{position:fixed;inset:0;z-index:35;display:grid;align-items:center;pointer-events:none;background:radial-gradient(#0006,#000b);animation:turn-fade 2.2s var(--wait,0ms) both}
+#tcg .fx-turn b{display:grid;place-items:center;height:min(34dvh,32vw);border-block:4px solid var(--gold);background:linear-gradient(90deg,#000a,#000 25% 75%,#000a);color:var(--gold);font-size:min(17vw,26dvh);font-weight:900;line-height:1;letter-spacing:-.03em;white-space:nowrap;text-shadow:0 0 44px #ffb800aa,0 4px 0 #6b4300;animation:turn-hit .45s var(--wait,0ms) cubic-bezier(.2,1.3,.4,1) both}
+#tcg .fx-turn.still b{animation:none}
+@keyframes turn-fade{0%,100%{opacity:0}12%,80%{opacity:1}}
+@keyframes turn-hit{from{transform:scale(1.6)}}
+@media(prefers-reduced-motion:reduce){#tcg .fx-turn b{animation:none}}
+#tcg .choice p{margin:8px 0 14px}
 /* O tremor da mesa passa 2px da tela: sem isto pisca uma barra de rolagem. */
 html{overflow-x:clip}
 /* Relativa, e não estática: a imagem é absoluta e se mede por esta moldura. */
@@ -374,6 +378,31 @@ html{overflow-x:clip}
 #tcg .stadium .card-art-frame{position:absolute;inset:0;width:100%;height:100%}
 #tcg .stadium.empty{display:grid;place-items:center;border:2px dashed #ffffff3d;color:#ffffff80;font-size:clamp(10px,1cqw,16px);font-weight:700}
 @media(max-aspect-ratio:11/10){#tcg .field{--a:min(100cqh - 2*var(--b) - 64px,51cqw)}#tcg .stadium{height:min(var(--b) - 4px,25cqw)}}
+/* Entrada da partida: cada lado vem de um canto, o VS bate no meio e tudo se abre. Em pé, eu embaixo. */
+#tcg .clash{position:fixed;inset:0;z-index:40;overflow:hidden;cursor:pointer;animation:clash-out .3s 2.7s both}
+#tcg .clash-side{--x:-100%;--y:0;--cut:polygon(0 0,57% 0,43% 100%,0 100%);position:absolute;inset:0;display:grid;background:radial-gradient(circle at 25% 45%,color-mix(in srgb,var(--pc) 62%,#000),#0b0b0b 62%);clip-path:var(--cut);animation:clash-in .5s cubic-bezier(.2,.9,.25,1) both,clash-open .35s 2.6s cubic-bezier(.6,0,.9,.4) forwards}
+#tcg .clash-side.theirs{--x:100%;--cut:polygon(57% 0,100% 0,100% 100%,43% 100%);background-image:radial-gradient(circle at 75% 55%,color-mix(in srgb,var(--pc) 62%,#000),#0b0b0b 62%)}
+#tcg .clash-side>div{width:44%;place-self:center start;display:grid;justify-items:center;gap:6px;padding:0 3vw;text-align:center;animation:clash-rise .5s .25s both}
+#tcg .clash-side.theirs>div{place-self:center end}
+#tcg .clash .fan{width:min(100%,62dvh);padding:0 0 10px}
+#tcg .clash strong{max-width:100%;font-size:clamp(26px,5.4vw,96px);font-weight:800;line-height:1.02;letter-spacing:-.02em;overflow-wrap:anywhere;text-shadow:0 4px 24px #000}
+#tcg .clash span{font-size:clamp(14px,1.5vw,24px)}
+#tcg .clash-side>div>span{color:#ffffffc7}
+#tcg .clash>b{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);font-size:clamp(64px,13vw,220px);font-weight:900;font-style:italic;line-height:1;letter-spacing:-.06em;text-shadow:0 0 50px #ffb800aa,0 5px 0 #6b4300,0 0 6px #000;animation:clash-hit .45s .5s cubic-bezier(.2,1.4,.4,1) both,clash-out .25s 2.5s forwards}
+@media(max-aspect-ratio:1/1){
+  #tcg .clash-side{--x:0;--y:100%;--cut:polygon(0 56%,100% 44%,100% 100%,0 100%)}
+  #tcg .clash-side.theirs{--x:0;--y:-100%;--cut:polygon(0 0,100% 0,100% 44%,0 56%)}
+  #tcg .clash-side>div,#tcg .clash-side.theirs>div{width:100%;height:42%;align-content:center;place-self:end center}
+  #tcg .clash-side.theirs>div{place-self:start center}
+  #tcg .clash .fan{width:min(64%,27dvh)}
+  #tcg .clash strong{font-size:clamp(26px,9vw,72px)}
+}
+@keyframes clash-in{from{transform:translate(var(--x),var(--y))}}
+@keyframes clash-open{to{transform:translate(var(--x),var(--y))}}
+@keyframes clash-rise{from{opacity:0;transform:scale(.8)}}
+@keyframes clash-hit{from{opacity:0;transform:scale(3.2)}}
+@keyframes clash-out{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#tcg .clash *{animation:none}}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -419,7 +448,7 @@ html{overflow-x:clip}
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=3d0e927f86';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=2264269f15';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     tela.classList.add('pronto');
