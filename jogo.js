@@ -3046,6 +3046,15 @@ function takeSeat(){
 }
 // Faixa dourada "Sua vez": uma vez por rodada, depois da animação em curso, na frente de tudo, e some sozinha.
 let called=null,calledRound=0;
+// Resultado da moeda do início, para todo mundo: sem isso, perder contra o NPC passava despercebido.
+function coinCall(face,winner){
+  if(calm())return;
+  table.querySelector('.fx-toss')?.remove();
+  const who=cfg.local||cfg.watch?names[winner]+' ganhou a moeda':winner===(cfg.seat||0)?'Você ganhou a moeda':'Você perdeu a moeda. '+names[winner]+' decide quem começa.';
+  const el=document.createElement('div');el.className='fx-toss'+(animated?'':' still');el.setAttribute('role','status');
+  el.innerHTML='<b>Deu '+(face?'coroa':'cara')+'!</b><span>'+escapeCardText(who)+'</span>';
+  table.append(el);setTimeout(()=>el.remove(),2600);
+}
 function callTurn(){
   if(S.phase!=='play')table.querySelector('.fx-turn')?.remove();
   // Com a aba escondida ninguém veria: espera a pessoa voltar.
@@ -3097,7 +3106,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='6a5298ba';
+const gameVersion='ff79d656';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4265,9 +4274,9 @@ function soundAfter(past){
 // ---- Enfeites do menu: pokébolas caindo no fundo, entrada das telas e resposta ao clique. Seguem o botão Animações. ----
 const sky=document.createElement('div');sky.className='sky';sky.setAttribute('aria-hidden','true');
 sky.innerHTML=Array.from({length:18},(_,k)=>{
-  // Perto: grande, nítida e rápida. Longe: pequena, apagada e lenta.
+  // Perto: grande, forte e rápida. Longe: pequena, apagada e lenta.
   const near=(k*7%18)/17,vary=Math.random(),time=30-near*15+vary*4;
-  return '<i style="--x:'+(k*61.8%100).toFixed(1)+'%;--s:'+Math.round(20+near*near*74)+'px;--d:'+time.toFixed(1)+'s;--w:-'+(time*((k*38.2%100)/100)).toFixed(1)+'s;--o:'+(.16+near*.34).toFixed(2)+';--z:'+Math.round((vary-.5)*160)+'px;--r:'+(k%2?'':'-')+Math.round(300+vary*420)+'deg;--c:'+['#e2382d','#e2382d','#2f7be0','#e0b02c','#8a4fd0'][k%5]+';--f:'+(1.6-near*1.6).toFixed(1)+'px"><b></b></i>';
+  return '<i style="--x:'+(k*61.8%100).toFixed(1)+'%;--s:'+Math.round(20+near*near*74)+'px;--d:'+time.toFixed(1)+'s;--w:-'+(time*((k*38.2%100)/100)).toFixed(1)+'s;--o:'+(.16+near*.34).toFixed(2)+';--z:'+Math.round((vary-.5)*160)+'px;--r:'+(k%2?'':'-')+Math.round(300+vary*420)+'deg;--c:'+['#e2382d','#e2382d','#2f7be0','#e0b02c','#8a4fd0'][k%5]+'"><b></b></i>';
 }).join('');
 table.prepend(sky);
 let enteredPage='';
@@ -4393,7 +4402,7 @@ if(act==='shareOpen'){pickFile();return}
 if(act==='opponent'&&S.phase==='menu'){rival=[...campaign.characters.keys()].filter(x=>x!==campaign.player)[j];const mine=deckOf(0),foe=campaign.characters.get(rival),level=foe.level;if(listTrouble(mine.list)||deckTrouble(rival)){render();return}
   startMatch({names:[seatName(0),rival===seatName(0)?rival+' 2':rival],decks:[mine.name,foe.deck],lists:[mine.list,campaign.decks.get(foe.deck)],level,values:campaign.levels.get(level),bot:true});return}
 if(act==='mulligan'&&S.phase==='mulligan'){draw(me,Math.min(pending.max,a.n));pending=null;openingDraws();return}
-if(act==='coin'){if(locked)return;let flip=rnd()<.5?0:1;const caller=me,landed=()=>{locked=false;if(flip===j||!cfg.bot){S.phase='chooseFirst';S.seat=flip===j?caller:1-caller;if(cfg.local)me=S.seat;render()}else{S.first=rnd()<.75?1:0;log(`${names[1]} ganhou a moeda e escolheu ${S.first?'começar':'jogar em segundo'}.`);S.phase='setup';render()}};if(!animated||calm()){landed();return}locked=true;later(landed,tossCoins([!flip]));return}
+if(act==='coin'){if(locked)return;let flip=rnd()<.5?0:1;const caller=me,landed=()=>{locked=false;coinCall(flip,flip===j?caller:1-caller);if(flip===j||!cfg.bot){S.phase='chooseFirst';S.seat=flip===j?caller:1-caller;if(cfg.local)me=S.seat;render()}else{S.first=rnd()<.75?1:0;log(`${names[1]} ganhou a moeda e escolheu ${S.first?'começar':'jogar em segundo'}.`);S.phase='setup';render()}};if(!animated||calm()){landed();return}locked=true;later(landed,tossCoins([!flip]));return}
 if(act==='first'){S.first=j?1-me:me;S.phase='setup';S.seat=0;S.cover=!!cfg.local;log(`${names[me]} ganhou a moeda e escolheu ${j?'jogar em segundo':'começar'}.`);render();return}
 if(act==='copyResult'&&S.phase==='end'){
   const box=document.getElementById('resulttext'),status=document.getElementById('report-status');
