@@ -309,6 +309,27 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 @keyframes hit{25%,75%{transform:translateX(7px)}50%{transform:translateX(-7px)}}
 @keyframes strike{50%{transform:scale(1.09)}}
 @keyframes flash{to{opacity:0}}
+/* ---------- Início e modos ---------- */
+#tcg .home{display:grid;justify-items:center;align-content:center;gap:clamp(20px,4vh,44px);margin:auto;width:100%;text-align:center}
+#tcg .home>h2{font-size:clamp(36px,6vw,72px)}
+#tcg .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:clamp(14px,2vw,28px);width:min(860px,100%);margin:auto}
+#tcg .door{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 20px 26px;border-radius:24px;background:linear-gradient(#262626,#121212);text-align:center;font-weight:500}
+#tcg .door:hover:not(:disabled){background:linear-gradient(#4a3410,#141414 70%)}
+#tcg .door .fan{width:min(300px,100%)}
+#tcg .door strong{font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.1}
+@media(hover:hover){#tcg .door:hover .fan>:nth-child(1):not(:only-child){transform:translateX(14%) rotate(-13deg)}#tcg .door:hover .fan>:nth-child(2){transform:translateY(-12px)}#tcg .door:hover .fan>:nth-child(3){transform:translateX(-14%) rotate(13deg)}}
+#tcg .foe-bar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:18px}
+#tcg .foe-bar>div{flex:0 1 220px}
+#tcg .duelist.on{background:linear-gradient(#4a3410,#141414 62%)}
+#tcg .duelist .actions{margin-top:auto}
+#tcg .pair-seats{width:min(860px,100%);margin-inline:auto}
+#tcg .actions.center{justify-content:center}
+#tcg .actions.center button{min-width:min(320px,100%);min-height:52px;font-size:19px}
+#tcg .active-mark{display:inline-flex;align-items:center;min-height:42px;color:var(--gold);font-weight:700}
+@media(max-width:600px){#tcg .door{padding:14px 14px 18px}#tcg .door .fan{width:min(190px,56vw)}}
+#tcg .field.turned{animation:virar .7s cubic-bezier(.3,.8,.3,1)}
+@keyframes virar{from{transform:rotate(180deg) scale(.72);opacity:.25}}
+@media(prefers-reduced-motion:reduce){#tcg .field.turned{animation:none}}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -354,7 +375,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=59c4828a0c';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=58859da2f7';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     tela.classList.add('pronto');
@@ -378,6 +399,164 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
   <div id="card-detail-body"></div>
   <div id="card-pick" class="card-pick"></div>
 </dialog>
+<script type="text/plain" id="ready-decks">Tipo: Baralho
+Nome: Chamas do Charizard
+3 Charmander
+2 Charmeleon
+3 Charizard ex
+2 Pidgey
+1 Pidgeotto
+2 Pidgeot ex
+2 Moltres
+2 Reshiram ex
+4 Nest Ball
+4 Ultra Ball
+4 Rare Candy
+4 Professor's Research
+4 Nemona
+3 Boss's Orders
+2 Switch
+2 Super Rod (sv02-188)
+2 Energy Retrieval
+14 Energia de Fogo
+
+Tipo: Baralho
+Nome: Tempestade Elétrica
+3 Miraidon ex
+2 Iron Hands ex
+2 Raichu
+3 Pikachu
+2 Zapdos
+2 Raikou
+4 Nest Ball
+4 Ultra Ball
+3 Switch
+4 Professor's Research
+4 Nemona
+4 Boss's Orders
+3 Earthen Vessel
+2 Energy Retrieval
+2 Super Rod (sv02-188)
+16 Energia de Elétrica
+
+Tipo: Baralho
+Nome: Sonho Psíquico
+4 Ralts
+3 Kirlia
+3 Gardevoir ex
+2 Mimikyu (sv02-097)
+2 Iron Valiant ex
+2 Flutter Mane (sv05-078)
+1 Mew ex
+4 Nest Ball
+4 Ultra Ball
+4 Rare Candy
+4 Professor's Research
+4 Nemona
+3 Boss's Orders
+2 Switch
+2 Super Rod (sv02-188)
+2 Energy Retrieval
+14 Energia de Psíquica
+
+Tipo: Baralho
+Nome: Fantasmas do Dragapult
+4 Dreepy
+4 Drakloak
+3 Dragapult ex
+2 Duskull
+1 Dusclops
+1 Dusknoir
+1 Fezandipiti ex
+4 Nest Ball
+4 Ultra Ball
+3 Rare Candy
+4 Professor's Research
+4 Nemona
+3 Boss's Orders
+3 Earthen Vessel
+2 Switch
+2 Super Rod (sv02-188)
+8 Energia de Psíquica
+7 Energia de Fogo
+
+Tipo: Baralho
+Nome: Maré Congelada
+3 Frigibax
+2 Arctibax
+3 Baxcalibur
+3 Chien-Pao ex
+2 Articuno
+2 Lapras
+4 Nest Ball
+4 Ultra Ball
+3 Rare Candy
+4 Professor's Research
+4 Nemona
+3 Boss's Orders
+3 Superior Energy Retrieval
+2 Switch
+2 Super Rod (sv02-188)
+16 Energia de Água
+
+Tipo: Baralho
+Nome: Floresta Antiga
+3 Applin
+2 Dipplin
+3 Hydrapple ex
+3 Teal Mask Ogerpon ex
+2 Bulbasaur
+1 Ivysaur
+2 Venusaur
+4 Nest Ball
+4 Ultra Ball
+3 Rare Candy
+4 Professor's Research
+4 Nemona
+3 Boss's Orders
+2 Super Potion
+2 Switch
+2 Super Rod (sv02-188)
+16 Energia de Planta
+
+Tipo: Baralho
+Nome: Punhos de Aço
+4 Riolu
+4 Mega Lucario ex
+2 Machop
+1 Machoke
+2 Machamp
+2 Hitmonlee
+1 Solrock
+4 Nest Ball
+4 Ultra Ball
+2 Rare Candy
+4 Professor's Research
+4 Nemona
+3 Boss's Orders
+3 Switch
+2 Super Rod (sv02-188)
+2 Energy Retrieval
+16 Energia de Luta
+
+Tipo: Baralho
+Nome: Noite Sombria
+4 Zorua
+3 Zoroark
+2 Roaring Moon ex
+2 Darkrai
+3 Sableye
+2 Yveltal
+4 Nest Ball
+4 Ultra Ball
+3 Switch
+4 Professor's Research
+4 Nemona
+4 Boss's Orders
+3 Earthen Vessel
+2 Super Rod (sv02-188)
+16 Energia de Sombrio
+</script>
 
 </div></main>
 </body>
