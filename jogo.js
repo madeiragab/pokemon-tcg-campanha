@@ -3106,7 +3106,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='31382796';
+const gameVersion='6c35720f';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4283,9 +4283,11 @@ const balls3d=[
   [(x,y,z)=>Math.hypot(Math.abs(x)-.62,y-.55)<.23?[255,116,190]:[118,58,196]],
   [(x,y)=>Math.abs(y-.42)<.07?[226,46,52]:[40,38,44],[255,203,32]]
 ];
+// Na memória comum: na de vídeo, o navegador apaga estes desenhos quando ela aperta e as bolas somem.
+const inRAM={willReadFrequently:true};
 const sheets=[],shade=document.createElement('canvas');
 function bake([top,belt=ink]){
-  const sheet=document.createElement('canvas'),D=ballSize,R=D/2-1,g=sheet.getContext('2d');sheet.width=D*turns;sheet.height=D;
+  const sheet=document.createElement('canvas'),D=ballSize,R=D/2-1,g=sheet.getContext('2d',inRAM);sheet.width=D*turns;sheet.height=D;
   const soft=(v,at)=>Math.min(1,Math.max(0,(at-v)*R/1.3+.5)),blend=(a,b,k)=>[0,1,2].map(i=>a[i]+(b[i]-a[i])*k);
   for(let f=0;f<turns;f++){
     const img=g.createImageData(D,D),lean=(f/(turns-1)-.5)*2.1,c=Math.cos(lean),s=Math.sin(lean);
@@ -4302,7 +4304,7 @@ function bake([top,belt=ink]){
   return sheet;
 }
 function bakeShade(){
-  const D=ballSize,R=D/2,g=shade.getContext('2d');shade.width=shade.height=D;g.beginPath();g.arc(R,R,R-.6,0,7);g.clip();
+  const D=ballSize,R=D/2,g=shade.getContext('2d',inRAM);shade.width=shade.height=D;g.beginPath();g.arc(R,R,R-.6,0,7);g.clip();
   const glow=(x,y,r,stops)=>{const k=g.createRadialGradient(x,y,0,x,y,r);stops.forEach(([at,tone])=>k.addColorStop(at,tone));g.fillStyle=k;g.fillRect(0,0,D,D);};
   glow(D*.36,D*.3,D*.8,[[0,'#0000'],[.42,'#0000'],[.78,'#05051088'],[1,'#030308ee']]);
   glow(D*.78,D*.86,D*.3,[[0,'#ffd98a55'],[1,'#ffd98a00']]);
@@ -4312,14 +4314,14 @@ function bakeShade(){
 let flock=[],dust=[],bits=[],ledges=[],words=[],wide=0,tall=0,lastTick=0,ledgeAt=0,nextPop=0,wordsAt=0,running=false;
 const mouse={x:-999,y:-999};
 function drop(b={},anywhere=false){
-  const near=b.near??false,r=near?24+Math.random()*Math.min(26,wide*.03+6):9+Math.random()*10,side=Math.random();
+  const near=b.near??false,r=near?16+Math.min(10,tall*.014)+Math.random()*Math.min(26,tall*.04):9+Math.random()*10,side=Math.random();
   // Na tela larga a maioria cai pelos lados, para não brigar com o texto do meio.
   const x=wide>900&&side<.6?(side<.3?Math.random()*.2:1-Math.random()*.2)*wide:Math.random()*wide;
   return Object.assign(b,{near,r,x,y:anywhere?Math.random()*tall:-r-Math.random()*tall*(near?.9:.3),vx:(Math.random()-.5)*(near?70:16),vy:near?60:24+r*2.4,turn:Math.random()*6.3,spin:(Math.random()<.5?-1:1)*(near?.7+Math.random()*1.3:.3+Math.random()*.5),tilt:Math.random()*6.3,fade:1,kind:Math.floor(Math.random()*balls3d.length),dim:near?0:.62-r*.015});
 }
 function fit(){
   const ratio=Math.min(1.5,devicePixelRatio||1);wide=innerWidth;tall=innerHeight;sky.width=wide*ratio;sky.height=tall*ratio;pen.setTransform(ratio,0,0,ratio,0,0);pen.imageSmoothingQuality='high';
-  const front=wide<700?5:9,back=wide<700?8:16;
+  const front=Math.round(Math.min(12,Math.max(4,wide*tall/95000))),back=Math.round(front*1.8);
   flock=Array.from({length:back+front},(_,k)=>drop({near:k>=back},true));
   dust=Array.from({length:wide<700?14:30},()=>({x:Math.random()*wide,y:Math.random()*tall,v:8+Math.random()*16,p:Math.random()*6.3,r:.8+Math.random()*1.5}));
 }
@@ -4376,6 +4378,7 @@ function tick(now){
   pen.globalAlpha=1;
 }
 addEventListener('resize',()=>{if(running)fit();});
+sky.addEventListener('contextrestored',fit);
 addEventListener('pointermove',event=>{mouse.x=event.pointerType==='mouse'?event.clientX:-999;mouse.y=event.clientY;},{passive:true});
 let enteredPage='';
 function decorate(){
