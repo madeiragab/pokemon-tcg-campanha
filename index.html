@@ -339,6 +339,21 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #tcg .pair-seats .duelist p{font-size:16px}
 #tcg .link-status{position:fixed;inset:auto 12px 12px;z-index:30;width:fit-content;max-width:calc(100% - 24px);margin:0 auto;padding:10px 18px;border-radius:12px;background:#5a2a12;font-weight:600}
 #tcg .link-status:empty{display:none}
+#tcg .top-bar{display:flex;justify-content:flex-end}
+#tcg .me-chip{display:flex;align-items:center;gap:12px;max-width:100%;padding:6px 20px 6px 6px;border-radius:999px;font-size:17px;font-weight:700}
+#tcg .me-chip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tcg .avatar{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;background:radial-gradient(circle,#f3efe4 0 13%,#161616 14% 22%,#0000 23%),linear-gradient(#cf4530 0 45%,#161616 45% 55%,#efe9da 55%)}
+#tcg .photo{display:grid;justify-items:center;gap:10px;margin:0 auto;font-size:16px;font-weight:600;cursor:pointer}
+#tcg .photo .avatar{width:120px;height:120px}
+#tcg .photo input{position:absolute;opacity:0;width:1px;height:1px}
+#tcg .photo:focus-within .avatar{outline:3px solid var(--gold);outline-offset:3px}
+#tcg div.account{text-align:center}
+#tcg .form-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px}
+#tcg button.link{width:auto;min-height:44px;margin:0 auto;padding:0 4px;background:none;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#tcg .form-links button.link:not(:only-child){margin:0}
+#tcg .duelist.wide{grid-column:1/-1}
+#tcg .duelist .deck-cards{margin-top:6px;padding:0 4px 4px 0}
+#tcg .duelist .actions{gap:8px}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -384,7 +399,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=188ca86d9c';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=9fba9043d1';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     tela.classList.add('pronto');

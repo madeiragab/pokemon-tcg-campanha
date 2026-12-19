@@ -2781,7 +2781,8 @@ root.addEventListener('change',event=>{
 });
 
 // ---- Telas do início: modos de jogo, baralhos da pessoa e NPCs prontos ----
-let page='home',foeLevel='';
+// after: tela que a pessoa pediu antes de entrar na conta. peek: baralho aberto na lista.
+let page='home',foeLevel='',after='',guest=false,deckBack='home',peek='';
 const ownKey='pokemon-tcg-meus-baralhos-v1';
 const npcLevels={'Fácil':[40,50,30,30,40,35],'Normal':[60,60,60,60,50,60],'Difícil':[80,70,90,80,55,80],'Mestre':[85,95,95,95,25,90]};
 const npcs=[['Bruna Brasa','Chamas do Charizard'],['Téo Trovão','Tempestade Elétrica'],['Íris Luar','Sonho Psíquico'],['Caio Drago','Fantasmas do Dragapult'],['Marina Maré','Maré Congelada'],['Flora Folha','Floresta Antiga'],['Rocco Punho','Punhos de Aço'],['Nina Noite','Noite Sombria']];
@@ -2824,25 +2825,27 @@ function seatHTML(k,named){
 const go=(s,to,cl='')=>btn(s,'go','data-to="'+to+'"',false,cl);
 const pageHead=(title,back,extra='')=>'<div class="head"><h2>'+title+'</h2><div class="actions">'+extra+go('Voltar',back)+'</div></div>';
 const door=(to,title,text,deck)=>'<button type="button" class="door" data-act="go" data-to="'+to+'">'+fanOf(ready().get(deck))+'<strong>'+title+'</strong><span class="muted">'+text+'</span></button>';
+// Baralho aberto: todas as cartas com a quantidade; tocar numa carta abre a ficha dela.
+const peekButton=key=>btn(peek===key?'Fechar':'Ver baralho','peekDeck','data-name="'+escapeCardText(key)+'" aria-expanded="'+(peek===key)+'"');
+const peekHTML=(key,list)=>peek!==key?'':'<ul class="deck-cards">'+Object.entries(list).map(([n,q])=>{const c=catalogCard(n),name=escapeCardText(cardName(c));return '<li><button type="button" data-catalog="'+escapeCardText(n)+'" aria-label="Ver '+name+', '+q+' no baralho" title="'+name+'">'+cardArt(c)+'<b>'+q+'</b></button></li>';}).join('')+'</ul>';
 const pages={
-  home:()=>'<div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+'</div>'
-    +'<div class="actions">'+go('Meus baralhos','decks')+go(session?escapeCardText(own.player):'Entrar ou criar conta','account')+'</div></div>',
+  home:()=>'<div class="top-bar"><button type="button" class="me-chip" data-act="go" data-to="account">'+avatarHTML()+'<span>'+(session?escapeCardText(own.player):'Entrar ou criar conta')+'</span></button></div><div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+'</div></div>',
   solo:()=>{
     const off=!!listTrouble(deckOf(0).list);
-    return pageHead('Singleplayer','home',go('Campanha','campaign','gold'))
+    return pageHead('Singleplayer','home',go('Campanha','campaign','gold')+go('Meus baralhos','decks'))
       +'<div class="lobby"><section><h3>Você</h3><ul class="roster">'+seatHTML(0)+'</ul></section><section><h3>Escolha o adversário</h3>'
       +'<div class="foe-bar"><div><label for="foe-level">Dificuldade</label><select id="foe-level"><option value="">Aleatória</option>'+optionList(Object.keys(npcLevels),foeLevel)+'</select></div>'+btn('Adversário aleatório','npc','data-j="-1"',off,'gold')+'</div>'
       +'<ul class="roster">'+npcs.map(([name,deck],j)=>'<li class="duelist">'+fanOf(ready().get(deck))+'<strong>'+name+'</strong><span class="muted">'+deck+'</span>'+btn('Jogar','npc','data-j="'+j+'" aria-label="Jogar contra '+name+'"',off,'gold')+'</li>').join('')+'</ul></section></div>';
   },
   campaign:()=>campaignHTML(),
   multi:()=>pageHead('Multiplayer','home')+'<div class="doors">'+door('local','Local','No mesmo aparelho: a mesa vira na vez de cada um',npcs[4][1])+door('online','Online','Crie uma sala e mande o código',npcs[2][1])+'</div>',
-  local:()=>pageHead('Multiplayer local','multi')+'<ul class="roster pair-seats">'+seatHTML(0,true)+seatHTML(1,true)+'</ul><div class="actions center">'+btn('Começar','localStart','',[0,1].some(k=>listTrouble(deckOf(k).list)),'gold')+'</div>',
-  decks:()=>pageHead('Meus baralhos','home',btn('Novo baralho','ownDeck','data-name=""',false,'gold'))
+  local:()=>pageHead('Multiplayer local','multi',go('Meus baralhos','decks'))+'<ul class="roster pair-seats">'+seatHTML(0,true)+seatHTML(1,true)+'</ul><div class="actions center">'+btn('Começar','localStart','',[0,1].some(k=>listTrouble(deckOf(k).list)),'gold')+'</div>',
+  decks:()=>pageHead('Meus baralhos',deckBack,btn('Novo baralho','ownDeck','data-name=""',false,'gold'))
     +'<ul class="roster">'+[...own.decks].map(([name,list])=>{
       const on=ownHero().deck===name,trouble=listTrouble(list),tag='data-name="'+escapeCardText(name)+'"';
-      return '<li class="duelist'+(on?' on':'')+'">'+fanOf(list)+'<strong>'+escapeCardText(name)+'</strong>'+(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')
-        +'<div class="actions">'+(on?'<span class="active-mark">Baralho ativo</span>':btn('Usar este','useDeck',tag,false,'gold'))+btn('Editar','ownDeck',tag)+'</div></li>';
-    }).join('')+'</ul><h3>Copiar um baralho pronto</h3><div class="actions">'+[...ready().keys()].filter(name=>!own.decks.has(name)).map(name=>btn(name,'copyDeck','data-name="'+name+'"')).join('')+'</div>'
+      return '<li class="duelist'+(on?' on':'')+(peek==='0:'+name?' wide':'')+'">'+fanOf(list)+'<strong>'+escapeCardText(name)+'</strong>'+(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')
+        +'<div class="actions">'+(on?'<span class="active-mark">Baralho ativo</span>':btn('Usar este','useDeck',tag,false,'gold'))+btn('Editar','ownDeck',tag)+peekButton('0:'+name)+'</div>'+peekHTML('0:'+name,list)+'</li>';
+    }).join('')+'</ul><h3>Baralhos prontos</h3><ul class="roster">'+[...ready()].filter(([name])=>!own.decks.has(name)).map(([name,list])=>'<li class="duelist'+(peek==='2:'+name?' wide':'')+'">'+fanOf(list)+'<strong>'+name+'</strong><div class="actions">'+btn('Copiar para os meus','copyDeck','data-name="'+name+'"',false,'gold')+peekButton('2:'+name)+'</div>'+peekHTML('2:'+name,list)+'</li>').join('')+'</ul>'
 };
 function menuHTML(){return pages[page]();}
 root.addEventListener('change',event=>{
@@ -2854,11 +2857,21 @@ root.addEventListener('change',event=>{
   if(seat==='0'&&value.startsWith('0:')){setActive(value.slice(2));storeOwn();}
   render();
 });
+function openPage(to){
+  // Sem conta, jogar passa primeiro pela tela de entrar.
+  if((to==='solo'||to==='multi')&&server.url&&!session&&!guest){after=to;to='account';}
+  else after='';
+  if(to==='account'&&!session)authMode='signIn';
+  if(to==='decks')deckBack=page;
+  page=to;notice='';peek='';render();scrollTo(0,0);
+}
 // Cliques das telas do início. Devolve verdadeiro quando o clique era daqui.
 function menuAct(act,el){
   if(S.phase!=='menu')return false;
   const {to,name,j}=el.dataset;
-  if(act==='go'){page=to;notice='';render();scrollTo(0,0);}
+  if(act==='go')openPage(to);
+  else if(act==='guest'){guest=true;openPage(after);}
+  else if(act==='peekDeck'){peek=peek===name?'':name;render();}
   else if(act==='npc'){
     const [foe,deck]=npcs[j<0?Math.floor(Math.random()*npcs.length):j],mine=deckOf(0),level=foeLevel||Object.keys(npcLevels)[Math.floor(Math.random()*4)];
     if(!listTrouble(mine.list))startMatch({names:[seatName(0),foe],decks:[mine.name,deck],lists:[mine.list,ready().get(deck)],level,values:npcLevels[level],bot:true});
@@ -2903,26 +2916,27 @@ function takeSeat(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='6e89125f';
+const gameVersion='dab83f86';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
 // session: {token,refresh,until,id,dirty}; spot: {codigo,played}, a sala em que a pessoa está.
-let session=stored(sessionKey),spot=stored(roomKey),room=null,notice='',busy=false,joining=false;
+let session=stored(sessionKey),spot=stored(roomKey),room=null,notice='',busy=false;
+// authMode: signIn, signUp, forgot ou code. proof: código de recuperação já aceito, esperando a senha nova.
+let authMode='signIn',mail='',codeFor='',proof=null;
 const wait=ms=>new Promise(done=>setTimeout(done,ms));
-const problems={invalid_credentials:'E-mail ou senha errados.',user_already_exists:'Já existe uma conta com esse e-mail. É só entrar.',email_exists:'Já existe uma conta com esse e-mail. É só entrar.',weak_password:'Senha fraca. Use pelo menos 6 letras ou números.',email_not_confirmed:'Falta confirmar a conta no link que foi para o seu e-mail.',email_address_invalid:'Esse e-mail não é aceito.',validation_failed:'Confira o e-mail e a senha.',over_email_send_rate_limit:'Muitas contas criadas agora. Tente de novo mais tarde.',over_request_rate_limit:'Muitas tentativas. Espere um pouco.'};
+const problems={invalid_credentials:'E-mail ou senha errados.',user_already_exists:'Já existe uma conta com esse e-mail. É só entrar.',email_exists:'Já existe uma conta com esse e-mail. É só entrar.',weak_password:'Senha fraca. Use pelo menos 6 letras ou números.',email_not_confirmed:'Falta confirmar a conta no link que foi para o seu e-mail.',email_address_invalid:'Esse e-mail não é aceito.',validation_failed:'Confira o e-mail e a senha.',over_email_send_rate_limit:'Muitos e-mails pedidos agora. Espere um pouco e tente de novo.',otp_expired:'Código errado ou vencido.',same_password:'A senha nova precisa ser diferente da antiga.',email_address_not_authorized:'O envio de e-mails do jogo ainda não está ligado.',over_request_rate_limit:'Muitas tentativas. Espere um pouco.'};
 async function raw(path,method,body,token,extra){
   let res,data=null;
   try{
     res=await window.fetch(server.url+path,{method,signal:AbortSignal.timeout(12000),headers:{apikey:server.key,'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token}),...extra},body:body&&JSON.stringify(body)});
     const text=await res.text();data=text?JSON.parse(text):null;
   }catch{throw Object.assign(new Error('Sem conexão com o servidor. Confira a internet.'),{status:0});}
-  if(!res.ok)throw Object.assign(new Error(problems[data?.error_code]||data?.code==='P0001'&&data.message||'O servidor recusou o pedido. Tente de novo.'),{status:res.status});
+  if(!res.ok)throw Object.assign(new Error(problems[data?.error_code]||data?.code==='P0001'&&data.message||'O servidor recusou o pedido. Tente de novo.'),{status:res.status,code:data?.error_code});
   return data;
 }
 function openSession(data){
-  joining=false;
-  session={token:data.access_token,refresh:data.refresh_token,until:Date.now()+data.expires_in*1000,id:data.user.id,dirty:session?.dirty};
+  session={token:data.access_token,refresh:data.refresh_token,until:Date.now()+data.expires_in*1000,id:data.user.id,dirty:session?.dirty,foto:session?.foto};
   keep(sessionKey,session);
 }
 let renewing=null;
@@ -2948,15 +2962,16 @@ async function pushDecks(text){
   session.dirty=false;keep(sessionKey,session);
 }
 async function pullDecks(entering){
-  const [profile]=await request('/rest/v1/perfis?select=apelido,baralhos');
+  const [profile]=await request('/rest/v1/perfis?select=apelido,baralhos,foto');
   if(!profile)return;
+  session.foto=profile.foto;keep(sessionKey,session);
   closeShelf();
-  const guest=own.decks,cloud=profile.baralhos&&!session.dirty?parseCampaign(profile.baralhos,cleanCampaign(),false):null;
+  const local=own.decks,cloud=profile.baralhos&&!session.dirty?parseCampaign(profile.baralhos,cleanCampaign(),false):null;
   if(cloud&&!cloud.errors.length&&cloud.draft.player)own=cloud.draft;
   nameHero(profile.apelido);
   // Quem acabou de entrar leva junto os baralhos que montou sem conta.
   let send=!cloud;
-  if(entering)for(const [name,list] of guest)if(!own.decks.has(name)){own.decks.set(name,list);send=true;}
+  if(entering)for(const [name,list] of local)if(!own.decks.has(name)){own.decks.set(name,list);send=true;}
   openShelf();try{localStorage.setItem(ownKey,exportCampaign());}catch{}const text=exportCampaign();closeShelf();
   if(send)await pushDecks(text);
 }
@@ -2971,14 +2986,22 @@ async function signOut(){
 // ---- Telas ----
 const noticeHTML=()=>'<p class="deck-feedback" role="status">'+escapeCardText(notice)+'</p>';
 const field=(id,label,attrs)=>'<div><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" required '+attrs+'></div>';
+const avatarHTML=()=>session?.foto?'<img class="avatar" src="'+escapeCardText(session.foto)+'" alt="">':'<span class="avatar" aria-hidden="true"></span>';
+const modeButton=(label,to)=>'<button type="button" class="link" data-act="accountMode" data-to="'+to+'">'+label+'</button>';
 function accountHTML(){
   if(!server.url)return '<p class="muted center-text">O servidor online ainda não está ligado.</p>';
-  if(session)return '<div class="account duelist"><strong>'+escapeCardText(own.player)+'</strong><p class="muted">Seus baralhos ficam salvos na conta e aparecem em qualquer aparelho.</p>'+noticeHTML()+btn('Sair da conta','signOut','',busy)+'</div>';
-  return '<form class="account duelist" data-form="'+(joining?'signUp':'signIn')+'"><strong>'+(joining?'Criar conta':'Entrar')+'</strong>'
-    +(joining?field('apelido','Apelido','minlength="2" maxlength="20" autocomplete="nickname"'):'')
-    +field('email','E-mail','type="email" autocomplete="email"')+field('senha','Senha','type="password" minlength="6" autocomplete="'+(joining?'new':'current')+'-password"')
-    +noticeHTML()+'<button class="gold"'+(busy?' disabled':'')+'>'+(joining?'Criar conta':'Entrar')+'</button>'
-    +'<button type="button" data-act="accountMode">'+(joining?'Já tenho conta':'Criar conta nova')+'</button></form>';
+  if(session)return '<div class="account duelist"><label class="photo">'+avatarHTML()+'<span>Trocar foto</span><input type="file" id="foto" accept="image/*"'+(busy?' disabled':'')+'></label><strong>'+escapeCardText(own.player)+'</strong>'
+    +noticeHTML()+go('Meus baralhos','decks','gold')+btn('Sair da conta','signOut','',busy)+'</div>';
+  const email=field('email','E-mail','type="email" autocomplete="email" value="'+escapeCardText(mail)+'"'),senha=(label,now)=>field('senha',label,'type="password" minlength="6" autocomplete="'+now+'-password"');
+  const [title,fields,action,links]={
+    signIn:()=>['Entrar',email+senha('Senha','current'),'Entrar',modeButton('Esqueci minha senha','forgot')+modeButton('Criar conta','signUp')],
+    signUp:()=>['Criar conta',field('apelido','Nome de jogador','minlength="2" maxlength="20" autocomplete="nickname"')+email+senha('Senha (6 letras ou números, no mínimo)','new'),'Criar conta',modeButton('Já tenho conta','signIn')],
+    forgot:()=>['Recuperar senha','<p class="muted">Mandamos um código para o seu e-mail.</p>'+email,'Mandar código',modeButton('Voltar para entrar','signIn')],
+    code:()=>[codeFor==='recovery'?'Senha nova':'Confirme seu e-mail','<p class="muted">'+(codeFor==='recovery'?'Se existe conta com '+escapeCardText(mail)+', o código chegou lá.':'Mandamos um código para '+escapeCardText(mail)+'.')+' Olhe também o spam.</p>'
+      +(proof?'':field('codigo','Código','maxlength="10" inputmode="numeric" autocomplete="one-time-code"'))+(codeFor==='recovery'?senha('Senha nova','new'):''),codeFor==='recovery'?'Salvar e entrar':'Confirmar',(proof?'':'<button type="button" class="link" data-act="codeAgain">Mandar outro código</button>')+modeButton('Voltar para entrar','signIn')]
+  }[authMode]();
+  return '<form class="account duelist" data-form="'+authMode+'"><strong>'+title+'</strong>'+fields+noticeHTML()+'<button class="gold"'+(busy?' disabled':'')+'>'+action+'</button><div class="form-links">'+links+'</div>'
+    +(after?'<button type="button" class="link" data-act="guest">Jogar sem conta</button>':'')+'</form>';
 }
 function roomHTML(){
   if(!room)return '<p class="muted center-text">Abrindo a sala…</p>'+noticeHTML()+'<div class="actions center">'+btn('Sair da sala','roomLeave')+'</div>';
@@ -2990,8 +3013,8 @@ function roomHTML(){
     +'<li class="duelist'+(foeReady?' on':'')+'">'+cardBacks+'<strong>'+escapeCardText(foe||'Esperando…')+'</strong><p class="muted">'+(!foe?'Mande o código para o seu amigo.':foeReady?'Pronto!':'Escolhendo o baralho')+'</p></li></ul>'
     +noticeHTML()+'<div class="actions center">'+btn(host?'Fechar a sala':'Sair da sala','roomLeave')+'</div>';
 }
-pages.account=()=>pageHead('Conta','home')+accountHTML();
-pages.online=()=>pageHead('Online','multi')+(!session?accountHTML():spot?roomHTML()
+pages.account=()=>pageHead(session?'Conta':'','home')+accountHTML();
+pages.online=()=>pageHead('Online','multi',session?go('Meus baralhos','decks'):'')+(!session?accountHTML():spot?roomHTML()
   :'<div class="online-doors"><div class="duelist"><strong>Criar sala</strong><p class="muted">Você recebe um código para mandar para o amigo.</p>'+btn('Criar sala','roomNew','',busy,'gold')+'</div>'
   +'<form class="duelist" data-form="roomJoin"><strong>Entrar em uma sala</strong>'+field('codigo','Código','maxlength="5" minlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"')+'<button class="gold"'+(busy?' disabled':'')+'>Entrar</button></form></div>'+noticeHTML());
 // Um pedido por vez, com o erro escrito na própria tela.
@@ -2999,14 +3022,44 @@ async function attempt(action){
   if(busy)return;
   busy=true;notice='';root.querySelectorAll('form .gold,[data-act=roomNew],[data-act=roomReady]').forEach(x=>{x.disabled=true;});
   try{await action();}catch(error){notice=error.message;}
-  busy=false;if(idle()&&['account','online'].includes(page))render();
+  busy=false;if(idle())render();
 }
+async function enterAccount(data){
+  openSession(data);proof=null;authMode='signIn';await pullDecks(true);
+  if(page==='account'){page=after||'home';after='';scrollTo(0,0);}
+}
+const sendCode=type=>type==='signup'?raw('/auth/v1/resend','POST',{type,email:mail}):raw('/auth/v1/recover','POST',{email:mail});
+function askCode(type){authMode='code';codeFor=type;proof=null;}
+// A foto vira um quadrado pequeno neste aparelho antes de ir para a conta.
+async function savePhoto(file){
+  const image=await createImageBitmap(file).catch(()=>{throw new Error('Essa imagem não abriu. Use uma foto JPG ou PNG.');}),side=Math.min(image.width,image.height),size=160;
+  const canvas=Object.assign(document.createElement('canvas'),{width:size,height:size}),pen=canvas.getContext('2d');
+  pen.fillStyle='#222';pen.fillRect(0,0,size,size);
+  pen.drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,size,size);
+  const foto=canvas.toDataURL('image/jpeg',.85);
+  await request('/rest/v1/perfis?id=eq.'+session.id,'PATCH',{foto},{Prefer:'return=minimal'});
+  session.foto=foto;keep(sessionKey,session);
+}
+root.addEventListener('change',event=>{const [file]=event.target.id==='foto'?event.target.files:[];if(file)attempt(()=>savePhoto(file));});
 const forms={
-  signIn:async({email,senha})=>{openSession(await raw('/auth/v1/token?grant_type=password','POST',{email,password:senha}));await pullDecks(true);},
+  signIn:async({email,senha})=>{
+    mail=email;let data;
+    try{data=await raw('/auth/v1/token?grant_type=password','POST',{email,password:senha});}
+    catch(error){if(error.code!=='email_not_confirmed')throw error;await sendCode('signup');askCode('signup');return;}
+    await enterAccount(data);
+  },
   signUp:async({email,senha,apelido})=>{
-    const data=await raw('/auth/v1/signup','POST',{email,password:senha,data:{apelido:apelido.trim()}});
-    if(!data.access_token){joining=false;notice='Conta criada. Confirme no link que foi para o seu e-mail e depois entre.';return;}
-    openSession(data);await pullDecks(true);
+    mail=email;const data=await raw('/auth/v1/signup','POST',{email,password:senha,data:{apelido:apelido.trim()}});
+    if(data.access_token)return enterAccount(data);
+    // Com confirmação ligada, o servidor não diz que o e-mail já tem conta: devolve uma pessoa sem identidade.
+    if(data.identities&&!data.identities.length)throw new Error(problems.user_already_exists);
+    askCode('signup');
+  },
+  forgot:async({email})=>{mail=email;await sendCode('recovery');askCode('recovery');},
+  code:async({codigo,senha})=>{
+    const login=proof||await raw('/auth/v1/verify','POST',{type:codeFor,email:mail,token:codigo.trim()});
+    if(codeFor==='recovery'){proof=login;await raw('/auth/v1/user','PUT',{password:senha},login.access_token);}
+    await enterAccount(login);
   },
   roomJoin:async({codigo})=>enterRoom(await call('entrar_sala',{p_codigo:codigo,p_versao:gameVersion}))
 };
@@ -3018,7 +3071,8 @@ root.addEventListener('submit',event=>{
 });
 const roomActs={
   signOut:()=>attempt(signOut),
-  accountMode:()=>{joining=!joining;notice='';render();},
+  accountMode:el=>{mail=root.querySelector('#email')?.value||mail;authMode=el.dataset.to;proof=null;notice='';render();},
+  codeAgain:()=>attempt(async()=>{await sendCode(codeFor);notice='Mandamos outro código.';}),
   roomNew:()=>attempt(async()=>enterRoom(await call('criar_sala',{p_versao:gameVersion}))),
   roomCopy:el=>{(navigator.clipboard?navigator.clipboard.writeText(room.codigo):Promise.reject()).then(()=>{el.textContent='Copiado!';},()=>{el.textContent=room.codigo;});},
   roomReady:()=>attempt(async()=>{
@@ -3108,6 +3162,8 @@ function input(a){
     if(locked||actor()!==me||link.replay)return;
     a.d=dice;sendMove(link.next++,a);
   }
+  // Sair logo depois do fim ainda precisa marcar a partida como jogada.
+  if(a.act==='menu')pump();
   doAct(a);pump();
 }
 function makeDeck(i){return shuffle(Object.entries(deckList(i)).flatMap(([n,q])=>Array.from({length:q},()=>mk(n))))}
