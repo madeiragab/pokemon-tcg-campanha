@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokémon TCG · Campanha</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<style>
+/* ---------- Base ---------- */
+:root{color-scheme:dark;--bg:#000000;--mat:#121212;--panel:#111111;--panel-2:#1a1a1a;--well:#0e0e0e;--line:#00000000;--rule:#383838;--ink:#f4f1e6;--muted:#a6a6a6;--gold:#ffc93c;--gold-ink:#2a1d00;--warn:#ffb35c;--bad:#ff8d78;--ok:#7fe0a8;--r:14px}
+html{background:var(--bg);scrollbar-color:#454545 var(--bg);scrollbar-width:thin}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll-behavior:none}
+[hidden]{display:none!important}
+#tcg{position:relative;overflow:clip;min-height:100dvh;font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%;
+  background:radial-gradient(120% 90% at 50% 0,#161616 0,#060606 48%,var(--bg) 100%)}
+#tcg *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#454545 transparent}
+#tcg :focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tcg h2,#tcg h3,#tcg p{margin:0}
+#tcg h2{font-size:clamp(22px,2.4vw,34px);line-height:1.1;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
+#tcg h3{font-size:18px;font-weight:700}
+#tcg .muted{color:var(--muted)}
+#tcg a{color:var(--gold)}
+#tcg button,#tcg select,#tcg input,#tcg textarea{font:inherit;color:inherit}
+#tcg button{min-height:42px;padding:8px 16px;border:0;border-radius:10px;background:#282828;font-weight:600;cursor:pointer;transition:background-color .15s,transform .15s}
+#tcg button:hover:not(:disabled){background:#3a3a3a}
+#tcg button:active:not(:disabled){transform:scale(.97)}
+#tcg button:disabled{opacity:.45;cursor:not-allowed}
+#tcg button.gold{background:var(--gold);color:var(--gold-ink);font-weight:750}
+#tcg button.gold:hover:not(:disabled){background:#ffd766}
+#tcg select,#tcg input:not([type=checkbox],[type=range]),#tcg textarea{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--rule);border-radius:10px;background:var(--well)}
+#tcg textarea{display:block;resize:vertical;font:13px/1.5 ui-monospace,Consolas,monospace}
+#tcg ::placeholder{color:#8a8a8a}
+#tcg input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--gold)}
+#tcg input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold)}
+#tcg label{display:block;margin-bottom:5px;color:var(--muted);font-size:13px;font-weight:600}
+#tcg details>summary{width:fit-content;padding:8px 0;color:var(--muted);font-weight:600;cursor:pointer}
+#tcg details>summary:hover{color:var(--ink)}
+#tcg .actions{display:flex;flex-wrap:wrap;gap:10px}
+#tcg .deck-feedback{color:var(--warn);white-space:pre-line}
+#tcg .deck-feedback:empty{display:none}
+
+/* ---------- Carta ---------- */
+#tcg .card-art-frame{position:relative;display:grid;place-items:center;overflow:hidden;width:100%;aspect-ratio:245/337;border-radius:4.6%/3.4%;background:#1c1c1c}
+#tcg .card-art-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#tcg .card-art-frame .symbol{padding:6px;color:var(--muted);font-size:12px;text-align:center}
+#tcg .card-art-frame:has(img) .symbol{visibility:hidden}
+#tcg .symbol svg{width:40%;fill:currentColor}
+#tcg .symbol b{display:block;color:var(--ink);overflow-wrap:anywhere}
+#tcg .card-back{display:block;width:100%;aspect-ratio:245/337;border-radius:4.6%/3.4%;background:radial-gradient(circle,#111111 0 9%,#f4f1e6 9.5% 13%,#111111 13.5% 24%,transparent 24.5%),linear-gradient(#c8452f 48%,#111111 48% 52%,#e7e2d2 52%);box-shadow:inset 0 0 0 5px #2a2a2a}
+
+/* ---------- Início e editor ---------- */
+#game{display:flex;flex-direction:column;gap:clamp(16px,2.4vw,30px);width:min(100%,1680px);min-height:100dvh;margin:0 auto;padding:clamp(14px,2.6vw,40px)}
+#tcg .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+#tcg .lobby{display:grid;grid-template-columns:minmax(250px,.8fr) minmax(0,2.6fr);gap:clamp(18px,3vw,48px);align-items:start}
+#tcg .lobby h3{margin-bottom:12px}
+#tcg .roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(14px,1.6vw,24px);margin:0;padding:0;list-style:none}
+#tcg .duelist{display:flex;flex-direction:column;gap:12px;min-width:0;padding:18px;border-radius:20px;background:linear-gradient(#202020,#121212)}
+#tcg .duelist.you{background:linear-gradient(#4a3410,#141414 62%)}
+#tcg .duelist strong{font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.01em;overflow-wrap:anywhere}
+#tcg .duelist>button{width:100%;margin-top:auto;font-size:17px}
+#tcg .deck-trouble,#tcg .pick-reason{color:var(--warn);font-size:14px}
+#tcg .fan{position:relative;display:flex;justify-content:center;padding:6px 0 10px}
+#tcg .fan>*{flex:0 0 37%;max-width:170px;box-shadow:0 8px 18px #0007;transition:transform .25s}
+#tcg .fan>:nth-child(1):not(:only-child){transform:translateX(26%) rotate(-9deg)}
+#tcg .fan>:nth-child(2){z-index:1;transform:translateY(-5px)}
+#tcg .fan>:nth-child(3){transform:translateX(-26%) rotate(9deg)}
+@media(hover:hover){#tcg .duelist:hover .fan>:nth-child(1):not(:only-child){transform:translateX(14%) rotate(-13deg)}#tcg .duelist:hover .fan>:nth-child(2){transform:translateY(-12px)}#tcg .duelist:hover .fan>:nth-child(3){transform:translateX(-14%) rotate(13deg)}}
+#tcg .welcome{display:grid;justify-items:center;gap:18px;margin:auto;text-align:center}
+#tcg .welcome .fan{width:min(440px,86vw)}
+#tcg .welcome p{max-width:44ch;font-size:17px}
+#tcg .welcome .actions,#tcg .toss .actions{justify-content:center}
+#tcg .deckgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:24px;padding-top:8px}
+#tcg .deckgrid ul{margin:8px 0 0;padding:0;list-style:none}
+#tcg .deckgrid button{min-height:0;padding:0 4px;background:none;color:var(--gold);font-size:13px}
+#tcg .toss{display:grid;justify-items:center;gap:16px;margin:auto;text-align:center}
+#tcg .toss strong{font-size:clamp(22px,3vw,32px);font-weight:800}
+#tcg .toss button{min-width:130px;font-size:17px}
+#tcg .coin{display:grid;place-items:center;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f3c65f 45%,#c98a2c);box-shadow:inset 0 0 0 7px #ffe9a8,0 14px 30px #0007;color:#7a4a12}
+#tcg .coin::after{content:"★";font-size:64px;line-height:1}
+
+#tcg .editor-tabs{display:flex;flex-wrap:wrap;gap:4px;width:fit-content;max-width:100%;padding:5px;border-radius:14px;background:var(--well)}
+#tcg .editor-tabs button{background:none;color:var(--muted)}
+#tcg .editor-tabs button:hover{color:var(--ink)}
+#tcg .editor-tabs [aria-current]{background:#333333;color:var(--ink)}
+#tcg .deck-editor:not(.with-summary){display:grid;gap:18px;width:min(100%,760px)}
+#tcg .deck-editor pre{white-space:pre-wrap;margin:0;padding:14px;border-radius:10px;background:var(--well);font-size:13px}
+#tcg .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+#tcg .check{display:flex;align-items:center;gap:10px;margin:0;color:var(--ink);font-size:15px}
+#tcg .traits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 32px}
+#tcg .trait{display:grid;grid-template-columns:minmax(0,1fr) 5ch;gap:12px;align-items:center}
+#tcg .trait output{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#tcg .with-summary{display:grid;grid-template-columns:minmax(0,1fr) clamp(230px,20vw,310px);gap:clamp(18px,2.4vw,40px);align-items:start}
+#tcg .deck-main{grid-area:1/1;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#tcg .deck-side{grid-area:1/2;position:sticky;top:16px;display:grid;gap:14px;padding:20px;border-radius:20px;background:linear-gradient(#202020,#121212)}
+#tcg .deck-side .actions button{flex:1}
+#tcg .deck-total strong{font-size:52px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#tcg .deck-total.over strong{color:var(--bad)}
+#tcg .deck-bar{height:8px;margin:10px 0 12px;overflow:hidden;border-radius:8px;background:#0006}
+#tcg .deck-bar i{display:block;height:100%;border-radius:8px;background:var(--gold)}
+#tcg .deck-total.over+.deck-bar i{background:var(--bad)}
+#tcg .deck-side dl{margin:0}
+#tcg .deck-side dl div{display:flex;justify-content:space-between;padding:5px 0}
+#tcg .deck-side dt{color:var(--muted)}
+#tcg .deck-side dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#tcg .deck-problems{margin:10px 0 0;padding-left:18px;color:var(--warn)}
+#tcg .deck-valid{margin-top:10px;color:var(--ok);font-weight:600}
+#tcg .deck-cards,#tcg .gallery{display:grid;margin:0;padding:0;list-style:none}
+#tcg .deck-cards{grid-template-columns:repeat(auto-fill,minmax(clamp(62px,6vw,92px),1fr));gap:10px}
+#tcg .deck-cards:empty::before{content:"Ainda sem cartas. Escolha abaixo.";grid-column:1/-1;color:var(--muted)}
+#tcg .deck-cards button,#tcg .gallery [data-step="1"]{position:relative;display:block;width:100%;min-height:0;padding:0;border-radius:6px;background:none}
+#tcg .deck-cards b{position:absolute;right:-4px;bottom:-4px;min-width:26px;padding:2px 6px;border-radius:13px;background:var(--gold);color:var(--gold-ink);font-size:14px;line-height:22px;text-align:center}
+#tcg .left-out{margin:4px 0 12px}
+#tcg .left-out summary{display:inline-flex;align-items:center;min-height:42px;padding:8px 16px;border-radius:10px;background:#282828;font-weight:600;cursor:pointer;list-style:none}
+#tcg .left-out summary::-webkit-details-marker{display:none}
+#tcg .left-out summary:hover{background:#333}
+#tcg .left-out ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px;margin:8px 0 0;padding:0;list-style:none}
+#tcg .gallery-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-top:12px}
+#gallery-status{color:var(--muted)}
+#tcg .gallery{grid-template-columns:repeat(auto-fill,minmax(clamp(96px,9.5vw,150px),1fr));gap:14px;height:min(74dvh,900px);min-height:320px;padding:14px;overflow:auto;overscroll-behavior:contain;border-radius:20px;background:var(--well);align-content:start}
+#tcg .gallery li{content-visibility:auto;contain-intrinsic-size:auto 190px;text-align:center}
+#tcg .gallery .picked .card-art-frame{outline:4px solid var(--gold);outline-offset:-1px}
+@media(hover:hover){#tcg .gallery [data-step="1"]:hover,#tcg .deck-cards button:hover{background:none;transform:translateY(-3px)}}
+#tcg .gallery-count{display:block;margin-top:6px;color:var(--gold);font-size:13px;font-weight:700}
+#tcg .gallery-count:empty{display:none}
+#tcg .gallery [data-step="-1"]{min-height:32px;margin-top:4px;padding:2px 14px;font-size:14px}
+@media(max-width:860px){
+  #tcg .lobby{grid-template-columns:minmax(0,1fr)}
+  #tcg .duelist.you{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(0,1fr);gap:4px 18px;align-content:center;background:linear-gradient(90deg,#4a3410,#141414)}
+  #tcg .you .fan{grid-row:1/4;align-self:center}
+  #tcg .you .fan>*{max-width:110px}
+  #tcg .you strong{align-self:end}
+  #tcg .with-summary{grid-template-columns:minmax(0,1fr)}
+  #tcg .deck-main{grid-area:2/1}
+  #tcg .deck-side{grid-area:1/1;position:static;gap:8px;padding:12px 14px}
+  #tcg .deck-total strong{font-size:28px}
+  #tcg .deck-bar{margin:6px 0}
+  #tcg .deck-side dl{display:flex;justify-content:space-between;gap:10px}
+  #tcg .deck-side dl div{display:block;padding:0;font-size:13px}
+  #tcg .deck-problems,#tcg .deck-valid{margin-top:6px;font-size:14px}
+  #tcg .gallery-filters{grid-template-columns:1fr 1fr}
+  #tcg .gallery-filters>:first-child{grid-column:1/-1}
+}
+
+/* ---------- Janelas ---------- */
+#tcg dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:26px;overflow:auto;overscroll-behavior:contain;border:0;border-radius:22px;background:#181818;color:var(--ink);box-shadow:0 30px 80px #000b}
+#tcg dialog::backdrop{background:#000000cc}
+#tcg dialog[open]{animation:rise .22s ease-out}
+#import-dialog[open]{display:grid;gap:12px}
+#import-dialog ul{margin:0;padding-left:20px;color:var(--warn)}
+#import-dialog button{flex:1;font-size:17px}
+#tcg #card-detail{width:min(900px,calc(100vw - 24px));padding:0}
+#tcg .card-detail-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px 12px;background:#181818}
+#tcg .card-detail-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;padding:4px 24px 22px;font-size:16px}
+/* A carta cabe inteira na janela e fica parada; só a descrição rola. 275px = título, botões e margens. */
+#tcg .card-detail-grid .card-art-frame{position:sticky;top:76px;width:min(383px,42vw,(100dvh - 275px)*.727);box-shadow:0 16px 36px #0008}
+#tcg .card-detail-grid>div{display:grid;gap:10px;align-content:start}
+#tcg .card-detail-grid ul{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+#tcg .card-pick{position:sticky;bottom:0;z-index:3;display:grid;gap:8px;padding:14px 24px 20px;background:#181818;box-shadow:0 -12px 18px #181818}
+#tcg .card-pick:empty{display:none}
+#tcg .card-pick .gold{flex:1;min-width:180px;font-size:17px}
+@media(max-width:600px){#tcg .card-detail-grid{grid-template-columns:minmax(0,1fr);gap:16px;padding-inline:16px}#tcg .card-detail-grid .card-art-frame{position:static;width:min(68vw,42dvh,(100dvh - 275px)*.727);margin:0 auto}#tcg .card-detail-head,#tcg .card-pick{padding-inline:16px}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}}
+
+/* ---------- Mesa ---------- */
+/* Altura sempre definida: o campo fica com a sobra e as cartas se medem por ele */
+#game:has(.field){--pad:clamp(8px,1vw,18px);--side:max(0px,(100vw - 2000px)/2);--hand:clamp(92px,18dvh,260px);--stats:clamp(104px,12vw,200px);display:grid;gap:clamp(5px,.9dvh,12px);width:100%;height:max(100dvh,470px);min-height:0;padding:var(--pad);
+  grid-template:"head" auto "field" minmax(0,1fr) "hand" auto / minmax(0,1fr)}
+#game:has(.field)>.head{grid-area:head;flex-wrap:nowrap;min-width:0}
+#game:has(.field)>.head>div:first-child{min-width:0}
+#game:has(.field)>.head h2{overflow:hidden;font-size:clamp(14px,1.5vw,24px);text-overflow:ellipsis;white-space:nowrap}
+#game:has(.field)>.head .muted{overflow:hidden;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+#game:has(.field)>.head .actions{flex-wrap:nowrap;gap:6px}
+#game:has(.field)>.head button{min-height:36px;padding:4px 12px;background:#1e1e1e;font-size:13px;white-space:nowrap}
+#tcg .rival{color:var(--gold)}
+#tcg .field{--b:min(28cqh,(100cqw - 2*var(--stats) - 60px)/3.64,420px);--a:min(100cqh - 2*var(--b) - 2*var(--gap),24cqw,600px);--gap:clamp(6px,2cqh,22px);
+  grid-area:field;container-type:size;min-width:0;min-height:0;border-radius:22px;background:linear-gradient(#1b1b1b,#101010 50%,#151515)}
+#tcg .table{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;padding:var(--gap) 10px}
+#tcg .half{position:relative;display:flex;align-items:center;justify-content:center;min-width:0}
+#tcg .bench{display:flex;justify-content:center;gap:clamp(5px,.8cqw,14px)}
+#tcg .bench>*{height:calc(var(--b) - 4px)}
+#tcg .duel{position:relative;display:flex;align-items:center;gap:clamp(8px,1.4cqw,26px);width:fit-content;margin:auto}
+#tcg .active>*{height:calc(var(--a) - 2*var(--gap))}
+#tcg .versus{color:#ffffff59;font-size:clamp(13px,1.6cqw,26px);font-weight:900}
+#tcg .stats{position:absolute;left:calc(4px + var(--side));width:var(--stats);min-width:0;display:flex;flex-wrap:wrap;gap:3px 10px;align-content:center;font-size:13px}
+#tcg .stats strong{width:100%;font-size:clamp(15px,1.5vw,22px);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+#tcg .deckname{width:100%;overflow:hidden;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+#tcg .statpill{color:#cfcfcf}
+#tcg .statpill b{font-size:15px}
+#tcg .audit-ok{display:none}
+#tcg .audit-fail{flex-shrink:99;overflow:hidden;color:var(--bad);text-overflow:ellipsis}
+#tcg .prizes{display:flex;gap:4px;width:100%;margin-top:4px}
+#tcg .prize{width:clamp(13px,1.3vw,22px);aspect-ratio:245/337;border-radius:3px;background:linear-gradient(#c8452f 46%,#111111 46% 54%,#e7e2d2 54%)}
+#tcg .prize.won{background:none;box-shadow:inset 0 0 0 1.5px #ffffff3d}
+#tcg .poke,#tcg .slot{position:relative;flex:none;aspect-ratio:245/337;border-radius:4.6%/3.4%}
+#tcg .slot{display:grid;place-items:center;border:2px dashed #ffffff26;color:transparent;font-size:0}
+#tcg .poke{container-type:inline-size;background:#1c1c1c;box-shadow:0 5px 14px #0007;cursor:pointer}
+#tcg .poke.sel{box-shadow:0 0 0 3px var(--gold),0 5px 14px #0007}
+#tcg .poke .card-art-frame{position:absolute;inset:0;width:100%;height:100%}
+#tcg .poke .name{display:none}
+#tcg .poke .plate{position:absolute;z-index:1;right:0;bottom:0;left:0;padding:22cqw 5cqw 4.5cqw;border-radius:0 0 4.6cqw 4.6cqw;background:linear-gradient(transparent,#000000e0 42%)}
+#tcg .poke .tiny{display:flex;align-items:baseline;gap:2px;font-size:max(9px,8cqw);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+#tcg .poke .tiny b{font-size:max(12px,13cqw);font-weight:800}
+#tcg .hp{height:max(4px,4cqw);margin-top:2cqw;overflow:hidden;border-radius:9px;background:#fff3}
+#tcg .hp i{display:block;height:100%;border-radius:9px;background:#58d68d}
+#tcg .hp .mid{background:#ffc93c}
+#tcg .hp .low{background:#ff6b57}
+#tcg .energies{position:absolute;z-index:2;right:4cqw;bottom:15cqw;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:1.5cqw;max-width:48cqw}
+#tcg .orb{display:grid;place-items:center;width:max(13px,14cqw);aspect-ratio:1;border:1px solid #fffc;border-radius:50%;background:var(--pc);box-shadow:0 1px 3px #0009}
+#tcg .orb svg{width:68%;fill:#fff}
+#tcg .poke .cond{position:absolute;z-index:2;top:32cqw;left:3cqw;max-width:88cqw;padding:1.5cqw 5cqw;border-radius:20px;background:#c8452f;color:#fff;font-size:max(9px,7.5cqw);font-weight:700;line-height:1.35}
+#tcg .poke .tool{position:absolute;z-index:2;top:15cqw;left:3cqw;max-width:88cqw;min-height:0;padding:1.5cqw 5cqw;overflow:hidden;border-radius:20px;background:#f4f1e6;color:#111111;font-size:max(9px,7.5cqw);font-weight:700;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+#tcg .damage{position:absolute;z-index:21;top:30%;width:44%;font-size:calc(var(--a)*.27);font-weight:900;line-height:1;color:#fff;text-align:center;text-shadow:0 0 18px #ff3b1f,0 3px 0 #8d1d0c;pointer-events:none;animation:damage 1s both}
+#tcg .on-opp{left:0}
+#tcg .on-me{right:0}
+#tcg .burn{position:absolute;inset:0;border-radius:22px;background:radial-gradient(ellipse,#ffc65b66,transparent 70%);pointer-events:none;animation:flash .55s both}
+/* z-index: a mesa é posicionada e, sem isto, fica por cima dos botões e engole o clique */
+#tcg .banner,#tcg .controls{z-index:1}
+/* sem isto os ícones da carta passam por cima do painel de escolha */
+#tcg .poke{isolation:isolate}
+#tcg .banner{grid-area:field;place-self:center start;width:min(26vw,330px);margin-left:calc(var(--pad) + 4px + var(--side));color:#cfcfcf;font-size:14px;line-height:1.4}
+#tcg .turn{display:block;color:var(--gold);font-size:clamp(16px,1.5vw,22px);font-weight:800}
+#tcg .banner .dot{display:none}
+#tcg .hand{grid-area:hand;position:relative;display:flex;justify-content:safe center;gap:clamp(5px,.6vw,12px);min-width:0;padding:10px 4px 4px;overflow:auto hidden;overscroll-behavior-x:contain}
+#tcg .handcard{position:relative;flex:none;height:var(--hand);aspect-ratio:245/337;border-radius:4.6%/3.4%;box-shadow:0 4px 12px #0007;cursor:pointer;transition:transform .16s}
+#tcg .handcard .card-art-frame{position:absolute;inset:0;width:100%;height:100%}
+#tcg .handcard strong,#tcg .handcard em{display:none}
+#tcg .handcard.chosen{box-shadow:0 0 0 3px var(--gold)}
+@media(hover:hover){#tcg .handcard:hover{transform:translateY(-8px)}}
+/* Botões ao lado do seu Pokémon ativo */
+#tcg .controls{grid-area:field;place-self:center end;display:grid;gap:8px;width:min(27vw,430px);margin-right:calc(var(--pad) + var(--side))}
+#tcg .target{display:-webkit-box;overflow:hidden;color:#cfcfcf;font-size:13px;line-height:1.35;-webkit-box-orient:vertical;-webkit-line-clamp:4}
+#game:not(:has(.chosen)) .target{display:none}
+#tcg .controls>.actions{gap:8px}
+#tcg .controls .actions button:not(.gold){background:#2a2a2a}
+#tcg .controls .actions button:not(.gold):hover:not(:disabled){background:#383838}
+#tcg .choice{position:absolute;z-index:12;bottom:var(--pad);left:50%;width:min(820px,100% - 2*var(--pad));max-height:min(58dvh,560px);padding:18px 20px;overflow:auto;overscroll-behavior:contain;border-radius:20px;background:#181818;box-shadow:0 18px 60px #000c;font-size:16px;transform:translateX(-50%);animation:sheet .2s ease-out}
+#tcg .choice>div:not(.muted){max-height:none!important;margin:12px 0}
+#tcg .choice select{width:auto}
+#tcg .pickcard{position:relative;display:inline-block;width:clamp(72px,10vw,104px);margin:0 8px 8px 0;color:var(--ink);cursor:pointer}
+#tcg .pickcard input{position:absolute;z-index:2;top:6px;right:6px;margin:0}
+#tcg .pickcard:has(:checked) .card-art-frame{outline:4px solid var(--gold);outline-offset:-1px}
+#err{color:var(--bad)}
+#tcg .panel-log{position:absolute;z-index:11;top:calc(var(--pad) + 48px);right:var(--pad)}
+#tcg .log{width:min(360px,calc(100vw - 20px));max-height:min(62dvh,620px);padding:12px 16px;overflow:auto;overscroll-behavior:contain;border-radius:16px;background:#0e0e0e;box-shadow:0 18px 50px #000b;font-size:14px}
+#tcg .log>div{padding:5px 0;color:var(--muted)}
+#tcg .log>div:first-child{color:var(--ink);font-weight:600}
+#tcg .victory{position:absolute;z-index:30;top:50%;left:50%;display:grid;gap:12px;width:min(620px,100% - 24px);max-height:calc(100% - 24px);padding:30px;overflow:auto;border-radius:24px;background:#181818;box-shadow:0 30px 90px #000d;text-align:center;transform:translate(-50%,-50%);animation:appear .35s var(--end-wait,0ms) both}
+#tcg .victory h2{color:var(--gold);font-size:clamp(28px,4vw,46px)}
+#resulttext:placeholder-shown{display:none!important}
+#tcg .full-log{width:auto;text-align:left}
+@keyframes appear{from{opacity:0;visibility:hidden}}
+@keyframes sheet{from{opacity:0;transform:translate(-50%,16px)}}
+
+/* Quase quadrada ou em pé: números em cima do banco, botões embaixo da mão */
+@media(max-aspect-ratio:11/10){
+  #game:has(.field){--hand:clamp(92px,15dvh,210px);height:max(100dvh,560px);grid-template:"head" auto "field" minmax(0,1fr) "banner" auto "hand" auto "ctrl" auto / minmax(0,1fr)}
+  #tcg .field{--b:min(24cqh,(100cqw - 56px)/3.64);--a:min(100cqh - 2*var(--b) - 64px,60cqw)}
+  #tcg .half{flex-direction:column;gap:4px}
+  #tcg .me{flex-direction:column-reverse}
+  #tcg .stats{position:static;flex-wrap:nowrap;align-items:center;width:100%;height:24px;white-space:nowrap}
+  #tcg .stats strong{width:auto;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+  #tcg .deckname{display:none}
+  #tcg .prizes{width:auto;margin:0 0 0 auto}
+  #tcg .banner{grid-area:banner;place-self:center;width:auto;margin:0;text-align:center}
+  #tcg .turn,#tcg .banner .dot{display:inline;font-size:inherit}
+  #tcg .controls{grid-area:ctrl;place-self:auto;width:auto;min-height:42px;margin:0}
+  #tcg .controls>.actions{justify-content:center}
+  #tcg .choice{position:fixed}
+}
+@media(max-width:700px){
+  #game:has(.field)>.head>div:first-child{display:none}
+  #game:has(.field)>.head .actions{width:100%}
+  #game:has(.field)>.head button{flex:1;min-height:40px;padding:4px 6px;font-size:12px;line-height:1.2;white-space:normal}
+  #tcg .controls .actions button{padding-inline:11px;font-size:14px}
+  #tcg .stats{gap:8px;font-size:12px}
+}
+@media(max-height:720px){#tcg .deckname{display:none}#tcg .stats{gap:1px 10px}}
+@container (max-width:78px){#tcg .poke .tiny{font-size:0}}
+/* Celular deitado */
+@media(max-height:480px) and (min-aspect-ratio:11/10){
+  #game:has(.field)>.head .muted,#tcg .deckname{display:none}
+  #tcg .stats{gap:0 8px;font-size:12px;line-height:1.3}
+  #tcg .controls .actions button{min-height:36px;padding:4px 10px;font-size:13px}
+  #tcg .card-detail-head{padding-block:8px}
+  #tcg .card-detail-grid .card-art-frame{position:sticky;top:60px;width:min(150px,(100dvh - 195px)*.727)}
+  #tcg .card-pick{grid-template-columns:auto auto minmax(0,1fr);align-items:center;padding-block:6px 10px}
+  #tcg .card-pick .actions{grid-column:3}
+}
+
+/* ---------- Animações: a camada fica sobre a mesa; posições calculadas pelo JS ---------- */
+#tcg .fx-layer{position:absolute;inset:0;z-index:20;overflow:clip;pointer-events:none;perspective:900px}
+#tcg .fx-layer>*{position:absolute;margin:0;will-change:transform,opacity}
+#tcg .fx-layer .card-info{visibility:hidden}
+#tcg .fx-dim{background:#000000d9}
+#tcg .fx-ring{border:4px solid var(--pc);border-radius:50%;box-shadow:0 0 18px var(--pc),inset 0 0 18px var(--pc)}
+#tcg .fx-burst{border-radius:50%;background:radial-gradient(circle,#fff 0 12%,#ffe9ad 26%,var(--pc) 48%,transparent 70%)}
+#tcg .fx-rays{border-radius:50%;background:repeating-conic-gradient(#ffe3a0 0 5deg,transparent 5deg 14deg,var(--pc) 14deg 19deg,transparent 19deg 30deg);mask:radial-gradient(circle,#000 10%,transparent 68%)}
+#tcg .fx-card{filter:drop-shadow(0 0 22px #ffd98a) drop-shadow(0 0 8px var(--pc))}
+#tcg .fx-coin{transform-style:preserve-3d}
+#tcg .fx-coin>*{position:absolute;inset:0;display:grid;place-items:center;border:4px solid #b9802d;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f3c65f 45%,#c98a2c);box-shadow:inset 0 0 0 4px #ffe9a8;color:#7a4a12;font-style:normal;backface-visibility:hidden}
+#tcg .fx-coin>i{border-color:#7d8797;background:radial-gradient(circle at 35% 30%,#fff,#c3cbd8 45%,#8a94a6);box-shadow:inset 0 0 0 4px #eef2f8;color:#4c5564;transform:rotateX(180deg)}
+#tcg .fx-title{color:#fff;font-size:26px;font-weight:900;text-align:center;text-shadow:0 0 16px var(--pc),0 2px 3px #000}
+#tcg .fx-cracks{border-radius:9px;background:#fff;box-shadow:0 0 26px 8px var(--pc);clip-path:polygon(48% 46%,20% 18%,0 12%,0 9%,22% 14%,50% 42%,62% 14%,58% 0,62% 0,66% 15%,55% 44%,84% 34%,100% 40%,100% 43%,84% 38%,57% 50%,78% 74%,74% 100%,70% 100%,73% 76%,52% 55%,36% 80%,40% 100%,36% 100%,31% 80%,46% 53%,16% 58%,0 70%,0 66%,15% 54%)}
+#tcg .hit{animation:hit .45s ease-in-out}
+#tcg .strike{animation:strike .4s ease-in-out}
+#tcg .damage,#tcg .hit,#tcg .strike,#tcg .burn{animation-delay:var(--fx-wait,0ms)}
+@keyframes damage{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.25)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes hit{25%,75%{transform:translateX(7px)}50%{transform:translateX(-7px)}}
+@keyframes strike{50%{transform:scale(1.09)}}
+@keyframes flash{to{opacity:0}}
+</style>
+<meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
+<style>
+#carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;transition:opacity .35s}
+#carregando.pronto{opacity:0;pointer-events:none}
+#carregando .bola{width:92px;aspect-ratio:1;border:5px solid #0a0a0a;border-radius:50%;background:radial-gradient(circle,#f4f1e6 0 11px,#0a0a0a 12px 18px,transparent 19px),linear-gradient(#e2382d 0 46%,#0a0a0a 46% 54%,#f4f1e6 54%);box-shadow:0 0 0 2px #3a3a3a,0 18px 44px #000;animation:bola 1.5s ease-in-out infinite}
+#carregando strong{font-size:26px}
+#carregando .barra{width:min(320px,74vw);height:8px;border-radius:9px;background:#2a2a2a;overflow:hidden}
+#carregando .barra i{display:block;width:100%;height:100%;border-radius:9px;background:#ffc93c;transform:translateX(-100%);transition:transform .2s}
+#carregando p{margin:0;color:#b4b4b4;font-variant-numeric:tabular-nums}
+#carregando button{min-height:46px;padding:10px 24px;border:0;border-radius:12px;background:#ffc93c;color:#2a1d00;font:700 16px system-ui,sans-serif;cursor:pointer}
+@keyframes bola{0%,55%,100%{transform:none}65%{transform:rotate(-22deg) translateX(-6px)}78%{transform:rotate(22deg) translateX(6px)}90%{transform:rotate(-9deg)}}
+@media(prefers-reduced-motion:reduce){#carregando .bola{animation:none}#carregando,#carregando .barra i{transition:none}}
+</style>
+</head>
+<body>
+<div id="carregando">
+  <div class="bola" aria-hidden="true"></div>
+  <strong>Pokémon TCG</strong>
+  <div class="barra" role="progressbar" aria-label="Carregando as cartas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  <p role="status">Embaralhando as cartas…</p>
+  <button type="button" hidden>Tentar de novo</button>
+</div>
+<noscript><style>#carregando{display:none}</style><p>Ative o JavaScript para jogar.</p></noscript>
+<script>
+(async()=>{
+  const tela=document.getElementById('carregando'),barra=tela.querySelector('.barra'),texto=tela.querySelector('p'),botao=tela.querySelector('button');
+  botao.onclick=()=>location.reload();
+  const total=11253874;
+  let porcento=-1;
+  const andar=x=>{x=Math.min(99,Math.floor(x));if(x===porcento)return;porcento=x;barra.firstChild.style.transform='translateX('+(x-100)+'%)';barra.setAttribute('aria-valuenow',x);};
+  try{
+    const resposta=await fetch('dados.json?v=dd0c9d8afa');
+    if(!resposta.ok)throw Error(resposta.status);
+    const leitor=resposta.body.getReader(),partes=[];
+    let lido=0;
+    for(let x;!(x=await leitor.read()).done;){partes.push(x.value);lido+=x.value.length;andar(lido/total*100);}
+    const dados=JSON.parse(await new Blob(partes).text());
+    if(document.readyState==='loading')await new Promise(ok=>addEventListener('DOMContentLoaded',ok,{once:true}));
+    for(const [id,valor] of Object.entries(dados)){const s=document.createElement('script');s.type='application/json';s.id=id;s.textContent=JSON.stringify(valor);document.body.append(s);}
+    texto.textContent='Montando a mesa…';
+    await new Promise(ok=>setTimeout(ok,30)); // deixa o texto aparecer antes do trabalho pesado
+    let falha;
+    const aviso=e=>{falha=e.error||e;};
+    addEventListener('error',aviso);
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=45388ab2d7';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    removeEventListener('error',aviso);
+    if(falha)throw falha;
+    tela.classList.add('pronto');
+    setTimeout(()=>tela.remove(),400);
+  }catch(erro){
+    console.error(erro);
+    texto.textContent='Não deu para carregar. Confira a internet e tente de novo.';
+    barra.hidden=true;botao.hidden=false;botao.focus();
+  }
+})();
+</script>
+
+<main><div id="tcg">
+<div id="game"></div>
+<dialog id="import-dialog" aria-labelledby="import-title"></dialog>
+<dialog id="card-detail" aria-labelledby="card-detail-title">
+  <div class="card-detail-head">
+    <h2 id="card-detail-title"></h2>
+    <form method="dialog"><button type="submit" autofocus>Fechar</button></form>
+  </div>
+  <div id="card-detail-body"></div>
+  <div id="card-pick" class="card-pick"></div>
+</dialog>
+
+</div></main>
+</body>
+</html>
