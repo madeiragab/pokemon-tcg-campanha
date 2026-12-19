@@ -429,6 +429,46 @@ html{overflow-x:clip}
 #tcg .conds{display:grid;gap:8px;margin-bottom:14px;padding:14px 16px;border-radius:14px;background:#3a1a14}
 #tcg .conds h3{font-size:15px}
 #tcg .conds strong{display:block;color:#ffb3a1}
+/* ---------- Enfeites do menu ---------- */
+#tcg{isolation:isolate}
+#tcg .sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#tcg .sky i{position:absolute;top:-110px;left:var(--x);width:var(--s);aspect-ratio:1;opacity:var(--o);filter:blur(var(--f));animation:fall var(--d) var(--w) linear infinite}
+#tcg .sky b{display:block;height:100%;border-radius:50%;background:radial-gradient(circle,#f4f1e6 0 11%,#0a0a0a 12% 18%,transparent 19%),linear-gradient(var(--c) 0 46%,#0a0a0a 46% 54%,#f4f1e6 54%);box-shadow:inset 0 0 0 2px #0a0a0a,inset -6px -8px 16px #0007;animation:tumble var(--d) var(--w) linear infinite}
+@keyframes fall{50%{transform:translate3d(var(--z),calc(50dvh + 110px),0)}100%{transform:translate3d(0,calc(100dvh + 220px),0)}}
+@keyframes tumble{to{transform:rotate(var(--r))}}
+@media(max-width:700px){#tcg .sky i:nth-child(n+12){display:none}}
+#tcg .door{position:relative;overflow:hidden;transition:background-color .15s,transform .25s,box-shadow .25s}
+#tcg .door::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#fff3cf2e 50%,transparent 60%);transform:translateX(-110%);pointer-events:none}
+@media(hover:hover){
+  #game.lively .door:hover{transform:translateY(-8px);box-shadow:0 20px 50px #000b,0 0 0 2px #ffc93c66}
+  #game.lively .door:hover::after{transform:translateX(110%);transition:transform .7s}
+  #game.lively .duelist{transition:transform .25s,box-shadow .25s}
+  #game.lively .duelist:hover{transform:translateY(-4px);box-shadow:0 16px 36px #000a}
+  #game.lively .deck-chip:hover svg,#game.lively .me-chip:hover>:first-child{animation:wiggle .6s}
+}
+#game.lively .door .fan{animation:float 5s ease-in-out infinite}
+#game.lively .door:nth-child(2) .fan{animation-delay:-2.5s}
+#game.lively .home>h2{background:linear-gradient(100deg,#f4f1e6 42%,#ffc93c 50%,#f4f1e6 58%) 100% 0/300% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite}
+#game.enter .top-bar,#game.enter .head{animation:drop .45s ease-out backwards}
+#game.enter .home>h2{animation:pop .6s cubic-bezier(.2,1.5,.4,1) backwards,sheen 7s ease-in-out infinite}
+#game.enter .door,#game.enter .duelist,#game.enter .welcome{animation:climb .5s calc(var(--n,0)*70ms + 80ms) cubic-bezier(.2,.9,.3,1) backwards}
+#game.enter :is(.door,.duelist):nth-child(2){--n:1}
+#game.enter .duelist:nth-child(3){--n:2}
+#game.enter .duelist:nth-child(4){--n:3}
+#game.enter .duelist:nth-child(5){--n:4}
+#game.enter .duelist:nth-child(n+6){--n:5}
+@keyframes drop{from{opacity:0;transform:translateY(-18px)}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+@keyframes climb{from{opacity:0;transform:translateY(34px) scale(.96)}}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes sheen{0%,55%{background-position:100% 0}100%{background-position:0 0}}
+@keyframes wiggle{25%{transform:rotate(-16deg)}60%{transform:rotate(13deg)}85%{transform:rotate(-6deg)}}
+/* ---------- Assistindo: a mão do outro lado fica em cima do campo ---------- */
+#game:has(.hand.foe){--hand:clamp(64px,13dvh,200px);grid-template:"head" auto "foe" auto "field" minmax(0,1fr) "hand" auto / minmax(0,1fr)}
+#tcg .hand.foe{grid-area:foe;padding:4px}
+#game:has(.hand.foe) .controls{display:none}
+@media(max-aspect-ratio:11/10){#game:has(.hand.foe){--hand:clamp(72px,11dvh,170px);grid-template:"head" auto "foe" auto "field" minmax(0,1fr) "banner" auto "hand" auto / minmax(0,1fr)}}
+#tcg .room-code{flex-wrap:wrap}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -504,7 +544,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=50bb1cc480';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=a0abd50778';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();

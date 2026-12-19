@@ -1,5 +1,11 @@
 {
   "framework": null,
+  "rewrites": [
+    {
+      "source": "/:sala([A-Za-z0-9]{5})",
+      "destination": "/index.html"
+    }
+  ],
   "installCommand": "",
   "buildCommand": "mkdir -p public && cp index.html jogo.js dados.json musica.mp3 luta.mp3 public/ && for f in imagens-*.tar; do tar -xf \"$f\" -C public; done",
   "outputDirectory": "public",
