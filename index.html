@@ -329,7 +329,6 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 @media(max-width:600px){#tcg .door{padding:14px 14px 18px}#tcg .door .fan{width:min(190px,56vw)}}
 #tcg .field.turned{animation:virar .7s cubic-bezier(.3,.8,.3,1)}
 @keyframes virar{from{transform:rotate(180deg) scale(.72);opacity:.25}}
-@media(prefers-reduced-motion:reduce){#tcg .field.turned{animation:none}}
 #tcg .center-text{margin:auto;text-align:center}
 #tcg .account{width:min(420px,100%);margin:auto}
 #tcg .online-doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(14px,2vw,28px);width:min(860px,100%);margin-inline:auto}
@@ -360,7 +359,6 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #tcg .fx-turn.still b{animation:none}
 @keyframes turn-fade{0%,100%{opacity:0}12%,80%{opacity:1}}
 @keyframes turn-hit{from{transform:scale(1.6)}}
-@media(prefers-reduced-motion:reduce){#tcg .fx-turn b{animation:none}}
 #tcg .choice p{margin:8px 0 14px}
 /* O tremor da mesa passa 2px da tela: sem isto pisca uma barra de rolagem. */
 html{overflow-x:clip}
@@ -403,7 +401,6 @@ html{overflow-x:clip}
 @keyframes clash-rise{from{opacity:0;transform:scale(.8)}}
 @keyframes clash-hit{from{opacity:0;transform:scale(3.2)}}
 @keyframes clash-out{to{opacity:0}}
-@media(prefers-reduced-motion:reduce){#tcg .clash *{animation:none}}
 /* Números e contadores soltos na camada de efeitos */
 #tcg .fx-num{color:#fff;font-weight:900;line-height:1.1;text-align:center;white-space:nowrap}
 #tcg .fx-num.blow{text-shadow:0 0 18px #ff3b1f,0 0 6px #ff3b1f,0 3px 0 #8d1d0c}
@@ -458,7 +455,8 @@ html{overflow-x:clip}
 @keyframes luz{0%{opacity:0;transform:scale(.3)}22%{opacity:1}50%{opacity:.6}100%{opacity:0;transform:scale(20)}}
 @keyframes voa{from{transform:rotate(var(--g)) translateY(-34px)}to{transform:rotate(calc(var(--g)*2.4)) translateY(-110vh)}}
 @keyframes some{to{opacity:0}}
-@media(prefers-reduced-motion:reduce){#carregando *,#carregando.pronto *{animation:none!important}#carregando .barra i{transition:none}}
+/* Segue o botão Animações do jogo, não o ajuste do sistema */
+#carregando.parado *{animation:none!important;transition:none}
 </style>
 </head>
 <body>
@@ -473,8 +471,9 @@ html{overflow-x:clip}
 <script>
 // Abre a bola e mostra o jogo; a entrada da bola sempre toca inteira, mesmo com tudo já guardado no navegador.
 const chegada=performance.now();
+try{if(localStorage.getItem('pokemon-tcg-animacoes')==='nao')document.getElementById('carregando').classList.add('parado');}catch{}
 function abrirJogo(){
-  const tela=document.getElementById('carregando'),parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const tela=document.getElementById('carregando'),parado=tela.classList.contains('parado');
   setTimeout(()=>{tela.classList.add('pronto');setTimeout(()=>tela.remove(),1100);},parado?0:Math.max(0,1500-(performance.now()-chegada)));
 }
 </script>
@@ -499,7 +498,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=9c32cf857e';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=ba031883ff';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
