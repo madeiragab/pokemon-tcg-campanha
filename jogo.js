@@ -494,7 +494,7 @@ function openCardDetails(c){
   cardPick.replaceChildren();cardPick.onclick=null;
   cardDialogTitle.textContent=cardName(c);
   const art=cardImages[c.art||c.n];
-  cardDialogBody.innerHTML=`<div class="card-detail-grid">${cardArt(c,true)}<div>${cardDescription(c)}${art?`<p class="muted">Imagem de referência · ${escapeCardText(art.edition)}</p>${art.big?`<p><a href="${imageLink(art.big)}" target="_blank" rel="noopener noreferrer">Abrir imagem em tamanho maior</a></p>`:''}`:''}</div></div>`;
+  cardDialogBody.innerHTML=`<div class="card-detail-grid">${cardArt(c,true)}<div>${conditionsHTML(c)}${cardDescription(c)}${art?`<p class="muted">Imagem de referência · ${escapeCardText(art.edition)}</p>${art.big?`<p><a href="${imageLink(art.big)}" target="_blank" rel="noopener noreferrer">Abrir imagem em tamanho maior</a></p>`:''}`:''}</div></div>`;
   if(!cardDialog.open)cardDialog.showModal();
 }
 function onCardImage(event){
@@ -569,7 +569,7 @@ const OLD=[
   [/\b([Ii]f |, )?(?:if )?an attack (?:does damage to|damages) your opponent's Active Pokémon, that attack does (\d+) more damage(?: to your opponent's Active Pokémon)?/g,"$1your opponent's Active Pokémon takes $2 more damage from attacks"],[/next turn, if your opponent's Active Pokémon takes/g,"next turn, your opponent's Active Pokémon takes"],
   // dano
   [/ is not affected by/g," isn't affected by"],[/Don't apply (Weakness and Resistance|Resistance|Weakness)(?: for this attack)?\./g,"This attack's damage isn't affected by $1."],[/, and don't apply Weakness and Resistance to this damage/g,''],
-  [/(?<=[Dd]iscard [^.]*) in order to use this attack/g,''],[/does (\d+) times the/g,'does $1 damage times the'],[/You may do \d+ damage plus (\d+) more damage/g,'You may do $1 more damage'],[/[Ee]ach of this Pokémon's attacks does/g,'attacks used by this Pokémon do'],[/\bits attacks do\b/g,'attacks used by this Pokémon do'],
+  [/(?<=[Dd]iscard [^.]*) in order to use this attack/g,''],[/does (\d+) times the/g,'does $1 damage times the'],[/You may do \d+ damage plus (\d+) more damage/g,'You may do $1 more damage'],[/[Ee]ach of this Pokémon's attacks does/g,'attacks used by this Pokémon do'],[/^Your (Basic \{\w\}) Pokémon's attacks, except any (\w+), do /,'Attacks used by your $1 Pokémon, except any $2, do '],[/\bits attacks do\b/g,'attacks used by this Pokémon do'],
   [/\b((?:your opponent's|your|this) (?:[^.,]*? )?Pokémon(?: ex| V| VMAX|-GX|-EX)?)'s attacks (cost|do)\b/g,'attacks used by $1 $2'],[/damage from (your .+?)'s attacks/g,'damage from attacks used by $1'],[/in this Pokémon's attack costs|in the attack cost of each of this Pokémon's attacks/g,'in the cost of attacks used by this Pokémon'],[/attacks that (.+?) uses? cost/g,'attacks used by $1 cost'],
   [/ to each Pokémon on each player's Bench/g,' to each Benched Pokémon «both»'],[/each Pokémon (that [^.]*? )?«both», except for this Pokémon/g,(_,w)=>'each other Pokémon '+(w||'')+'«both»'],[/ or Benched Pokémon(?=[ -](?:V|GX|EX))/g,' or Pokémon'],
   [/choose 1 of them and this attack does (\d+) damage to (?:it|that Pokémon)/g,"this attack does $1 damage to 1 of your opponent's Benched Pokémon"],[/have this Pokémon also do (\d+) damage to itself/g,'this Pokémon also does $1 damage to itself'],
@@ -728,6 +728,37 @@ const clean=(b,evolving)=>{
   S.timed=(S.timed||[]).filter(e=>e.b!==b);
 };
 const conditionsOf=b=>[b.cond,b.poison?'Envenenado':'',b.burn?'Queimado':''].filter(Boolean);
+// ---- Condições na ficha: o que está valendo neste Pokémon agora e o que cada coisa faz. ----
+// De onde veio um efeito passageiro: o texto do golpe, da habilidade ou do Treinador já diz o que ele faz.
+const sourceOf=x=>x.at?{n:x.at.n,text:attackText[x.at.fx]?.[1]||x.at.eff}
+  :x.src==='ability'?{n:x.b.c.ability,text:x.b.c.abilityText||abilityText[x.b.c.ability]}
+  :x.c?{n:x.c.n,text:trainerText[x.c.n]}:null;
+const standing={noRetreat:'Não pode recuar',noAttack:'Não pode atacar',noHeal:'Não pode ser curado',noEvolve:'Não pode evoluir'};
+function conditionNotes(b){
+  const u=unitOf(b),out=[],add=(title,text)=>{if(!out.some(x=>x[0]===title))out.push([title,text]);},m=b.mark||{};if(u.i<0)return out;
+  const turnOf=round=>round===S.round?'Neste turno':'No próximo turno de '+names[(round-S.round)%2?1-S.t:S.t],live=x=>x?.[1]>=S.round;
+  if(b.poison)add('Envenenado','Recebe '+10*b.poison+' de dano entre um turno e outro.');
+  if(b.burn)add('Queimado','Recebe 20 de dano entre um turno e outro. Depois joga uma moeda: se der cara, se cura.');
+  if(b.cond==='Adormecido')add('Adormecido','Não pode atacar nem recuar. Entre um turno e outro joga '+(any('deep',b)?'2 moedas: só acorda com duas caras.':'uma moeda: se der cara, acorda.'));
+  if(b.cond==='Paralisado')add('Paralisado','Não pode atacar nem recuar. Passa sozinho no fim do turno de '+names[u.i]+'.');
+  if(b.cond==='Confuso')add('Confuso','Ao atacar, joga uma moeda: se der coroa, o ataque falha e ele recebe '+10*(b.confused||3)+' de dano. Pode recuar.');
+  if(out.length)out.push(['','Evoluir ou sair do lugar de ativo também cura.']);
+  const wait=b.block-S.ps[u.i].turn;
+  if(wait===1||wait===0&&S.t===u.i)add('Não pode atacar',turnOf(S.round+(!wait?0:S.t===u.i?2:1))+', este Pokémon não ataca.');
+  if(live(m.ban))add('Sem usar '+show(m.ban[0]),m.ban[1]===Infinity?'Não pode usar este ataque de novo enquanto não sair do lugar de ativo.':turnOf(m.ban[1])+', não pode usar este ataque.');
+  if(live(m.stronger))add(show(m.stronger[0])+' mais forte',turnOf(m.stronger[1])+', este ataque '+(m.stronger[2]!=null?'tem '+m.stronger[2]+' de dano base.':'causa '+m.stronger[3]+' de dano a mais.'));
+  if(live(m.doom))add('Marcado',(m.doom[0]>=9999?'Será nocauteado':'Vai receber '+m.doom[0]+' de dano')+' no fim do turno de '+names[(m.doom[1]-S.round)%2?1-S.t:S.t]+'.');
+  if(m.vanish>=S.round)add('Marcado para sair','Será descartado com todas as cartas ligadas no fim do turno de '+names[(m.vanish-S.round)%2?1-S.t:S.t]+'.');
+  if(live(m.extra))add('Prêmio a mais',turnOf(m.extra[1])+', se ele for nocauteado, são '+m.extra[0]+' prêmio(s) a mais.');
+  if(live(m.shaky))add('Ataque incerto',turnOf(m.shaky[1])+', ao atacar joga '+(m.shaky[0]>1?'2 moedas: o ataque só sai com duas caras.':'uma moeda: se der coroa, o ataque não sai.'));
+  for(const e of S.timed||[])if(e.by&&e.test&&e.round>=S.round&&(!e.b||sideOf(e.b)>=0)&&e.test(u,contextOf(e.i,e.self||e.b||S.ps[e.i].b[0],{from:'timed'})))add('Efeito de '+show(e.by.n),pt(e.by.text)||'');
+  for(const type in standing)for(const {e,x} of auras(type))if(x.from!=='timed'&&e.test(u,x))add(standing[type],'Enquanto '+show(x.from==='ability'?x.b.c.ability:x.from==='stadium'?S.stadium:x.card.n)+' estiver valendo.');
+  return out;
+}
+function conditionsHTML(c){
+  const b=(S.ps||[]).flatMap(p=>p.b||[]).find(b=>b?.c===c),notes=b?conditionNotes(b):[];
+  return notes.length?'<section class="conds" aria-label="Condições agora"><h3>Condições agora</h3>'+notes.map(([title,text])=>'<p>'+(title?'<strong>'+escapeCardText(title)+'</strong> ':'')+escapeCardText(text)+'</p>').join('')+'</section>':'';
+}
 const typesOf=b=>guarded('typesOf',[b.c.t],()=>{const t=auras('types').find(({e,x})=>e.test(unitOf(b),x));return t?t.e.n:[b.c.t];});
 // ---- Energia: cada carta vira uma ou mais unidades, e cada unidade serve para alguns tipos ----
 const ANY='*';
@@ -1271,7 +1302,7 @@ function devolve(x,u,to,all){
 const draws=(x,n,side=x.i)=>{if(n>0)draw(side,n);};
 function mill(x,side,n,bottom){const q=S.ps[side];if(side!==x.i&&auras('noMill').some(({x:o})=>o.i===side)){log('O baralho de '+names[side]+' está protegido.');finish(x,0);return;}const gone=bottom?q.d.splice(Math.max(0,q.d.length-n)):q.d.splice(0,n);q.discard.push(...gone);x.got=gone;x.seen=gone;x.zone=side===x.i?'p.discard':'q.discard';finish(x,gone.length);log(names[side]+' descartou do baralho: '+listed(gone)+'.');}
 function kill(x,u){if(blocked(u.b,x)){log(show(u.b.c.n)+' está protegido desse efeito.');return 0;}u.b.dmg=Math.max(u.b.dmg,hpOf(u.b));u.b.effectKO=true;log(show(u.b.c.n)+' foi Nocauteado pelo efeito.');return 1;}
-const timedAura=(x,e,round,b)=>(S.timed||=[]).push({...e,i:x.i,b,round});
+const timedAura=(x,e,round,b)=>(S.timed||=[]).push({...e,i:x.i,b,round,by:sourceOf(x)});
 // ---- Frases viram operações ----
 // Operação: {dmg} muda o dano do ataque; {run} age; {flip} joga moedas; {when,then,else} condição; {may} opcional; {times} repete; {flags} marca o ataque.
 const op=(run,o={})=>({run,...o}),act=(f,o)=>op(function*(x){f(x);},o);
@@ -3066,7 +3097,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='804304ed';
+const gameVersion='0b11eab3';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3316,7 +3347,7 @@ async function flushOutbox(l){
   l.sending=false;
 }
 // Só mexem na tela de quem clicou; o resto é jogada e vai para o outro aparelho.
-const viewOnly=['hand','skipPower','takeSeat','menu','reset','animations','copyResult','saveResult'];
+const viewOnly=['hand','skipPower','takeSeat','menu','reset','animations','copyResult'];
 function input(a){
   if(a.act==='again')return void again();
   if(a.act==='quit'){
@@ -4249,7 +4280,7 @@ root.innerHTML=`${titleHTML()}
 <section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${p.b.slice(1).map((b,j)=>pokeHTML(b,j+1,me)).join('')}</div></section>${fx?'<div class="burn"></div>':''}</div></div>
 <div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&actor()===me?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?'Selecione um Pokémon básico da mão':actor()!==me?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}</div>
 <div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${choiceHTML()||momentHTML()}</div>
-${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${cfg.online?againHTML():btn('Jogar de novo','reset','','','gold')} ${btn('Copiar log','copyResult')} ${btn('Baixar log','saveResult')} ${cfg.online?btn('Voltar para a sala','menu'):''}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
+${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${cfg.online?againHTML():btn('Jogar de novo','reset','','','gold')} ${btn('Copiar log','copyResult')} ${cfg.online?btn('Voltar para a sala','menu'):''}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
 }
 function err(m){let el=document.getElementById('err');if(el)el.textContent=m}
 root.addEventListener('change',e=>{
@@ -4280,13 +4311,14 @@ if(act==='coin'){if(locked)return;let flip=rnd()<.5?0:1;const caller=me,landed=(
 if(act==='first'){S.first=j?1-me:me;S.phase='setup';S.seat=0;S.cover=!!cfg.local;log(`${names[me]} ganhou a moeda e escolheu ${j?'jogar em segundo':'começar'}.`);render();return}
 if(act==='copyResult'&&S.phase==='end'){
   const box=document.getElementById('resulttext'),status=document.getElementById('report-status');
-  box.value=matchReport();box.focus();box.select();
-  (navigator.clipboard?navigator.clipboard.writeText(box.value):Promise.reject()).then(
-    ()=>{status.textContent='Log copiado. É só colar no GPT.'},
-    ()=>{status.textContent='Log selecionado. Pressione Ctrl+C para copiar.'});
+  const text=matchReport(),copied=()=>{box.value='';status.textContent='Log copiado. É só colar.';};
+  (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(copied,()=>{
+    // Navegador sem permissão: copia pelo modo antigo e só mostra o texto se nem isso der.
+    box.value=text;box.focus();box.select();
+    if(document.execCommand('copy'))copied();else status.textContent='Log selecionado. Pressione Ctrl+C para copiar.';
+  });
   return;
 }
-if(act==='saveResult'&&S.phase==='end'){downloadText('relatorio-partida.md',matchReport());return}
 if(locked||S.phase==='end'||actor()!==me||covered())return;
 if(pending?.kind==='ask'){
   const q=pending.q;

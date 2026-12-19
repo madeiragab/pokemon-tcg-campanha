@@ -425,6 +425,10 @@ html{overflow-x:clip}
 #tcg .top-bar .me-chip{min-width:0}
 #tcg .credit{margin-top:auto;color:#8f8f8f;font-size:12px;text-align:center}
 #tcg .credit a{color:inherit}
+/* Condições na ficha da carta */
+#tcg .conds{display:grid;gap:8px;margin-bottom:14px;padding:14px 16px;border-radius:14px;background:#3a1a14}
+#tcg .conds h3{font-size:15px}
+#tcg .conds strong{display:block;color:#ffb3a1}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -500,7 +504,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=abcb78e6a5';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=4076e0fc4f';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
@@ -525,161 +529,192 @@ function abrirJogo(){
 </dialog>
 <script type="text/plain" id="ready-decks">Tipo: Baralho
 Nome: Chamas do Charizard
-3 Charmander
-2 Charmeleon
-3 Charizard ex
-2 Pidgey
-1 Pidgeotto
-2 Pidgeot ex
-2 Moltres
-2 Reshiram ex
-4 Nest Ball
-4 Ultra Ball
+4 Charmander (sv04.5-109)
+1 Charmeleon (sv04.5-110)
+3 Charizard ex SIR
+2 Mega Charizard X ex
+2 Oricorio ex
+1 Reshiram ex
+1 Radiant Charizard (swsh10.5-011)
+2 Pidgey (sv03-162)
+2 Pidgeot ex (sv03-164)
 4 Rare Candy
-4 Professor's Research
-4 Nemona
-3 Boss's Orders
-2 Switch
-2 Super Rod (sv02-188)
-2 Energy Retrieval
-14 Energia de Fogo
+4 Ultra Ball
+3 Nest Ball
+3 Buddy-Buddy Poffin
+4 Lillie's Determination
+3 Dawn
+2 Boss's Orders
+1 Switch
+1 Prime Catcher (sv05-157)
+2 Firebreather
+1 Super Rod (sv02-188)
+1 Superior Energy Retrieval
+13 Energia de Fogo
 
 Tipo: Baralho
 Nome: Tempestade Elétrica
-3 Miraidon ex
-2 Iron Hands ex
-2 Raichu
-3 Pikachu
-2 Zapdos
-2 Raikou
+3 Miraidon ex (sv01-081)
+2 Iron Hands ex (sv04-070)
+2 Raikou V (swsh9-048)
+2 Raichu V (swsh9-045)
+1 Zapdos (swsh10.5-029)
+3 Electrike (me01-049)
+3 Mega Manectric ex (me01-050)
+4 Electric Generator
+4 Lillie's Determination
 4 Nest Ball
-4 Ultra Ball
+3 Ultra Ball
+2 Boss's Orders
 3 Switch
-4 Professor's Research
-4 Nemona
-4 Boss's Orders
-3 Earthen Vessel
+2 Earthen Vessel
+2 Dawn
+1 Iono
 2 Energy Retrieval
-2 Super Rod (sv02-188)
-16 Energia de Elétrica
+1 Prime Catcher (sv05-157)
+1 Super Rod (sv02-188)
+15 Energia de Elétrica
 
 Tipo: Baralho
 Nome: Sonho Psíquico
-4 Ralts
-3 Kirlia
-3 Gardevoir ex
-2 Mimikyu (sv02-097)
-2 Iron Valiant ex
-2 Flutter Mane (sv05-078)
-1 Mew ex
-4 Nest Ball
-4 Ultra Ball
+4 Ralts (sv04.5-027)
+3 Kirlia (swsh12-068)
+2 Gardevoir ex (sv04.5-029)
+2 Mega Gardevoir ex (mep-032)
+2 Mimikyu (sv04.5-037)
+1 Mew ex (sv04.5-232)
+2 Drifloon (sv01-089)
+1 Scream Tail (sv04-086)
+2 Professor's Research
+4 Lillie's Determination
+3 Dawn
 4 Rare Candy
-4 Professor's Research
-4 Nemona
-3 Boss's Orders
+4 Ultra Ball
+3 Buddy-Buddy Poffin
+2 Nest Ball
+1 Bravery Charm
+1 Hero's Cape (sv05-152)
+1 Super Rod (sv02-188)
+2 Boss's Orders
 2 Switch
-2 Super Rod (sv02-188)
-2 Energy Retrieval
-14 Energia de Psíquica
+1 Earthen Vessel
+13 Energia de Psíquica
 
 Tipo: Baralho
 Nome: Fantasmas do Dragapult
-4 Dreepy
-4 Drakloak
-3 Dragapult ex
-2 Duskull
-1 Dusclops
-1 Dusknoir
-1 Fezandipiti ex
-4 Nest Ball
+4 Dreepy (sv08.5-071)
+4 Drakloak (sv08.5-072)
+3 Dragapult ex (sv08.5-073)
+2 Duskull (sv06.5-018)
+1 Dusclops (sv06.5-019)
+1 Dusknoir (sv06.5-020)
+1 Mega Latias ex (mep-011)
+1 Mew ex (sv04.5-232)
+4 Crispin
+4 Buddy-Buddy Poffin
 4 Ultra Ball
-3 Rare Candy
-4 Professor's Research
-4 Nemona
-3 Boss's Orders
-3 Earthen Vessel
+2 Nest Ball
+4 Rare Candy
+3 Lillie's Determination
+2 Dawn
+2 Boss's Orders
 2 Switch
-2 Super Rod (sv02-188)
-8 Energia de Psíquica
-7 Energia de Fogo
+1 Super Rod (sv02-188)
+1 Sparkling Crystal
+2 Earthen Vessel
+6 Energia de Psíquica
+6 Energia de Fogo
 
 Tipo: Baralho
 Nome: Maré Congelada
-3 Frigibax
-2 Arctibax
-3 Baxcalibur
-3 Chien-Pao ex
-2 Articuno
-2 Lapras
-4 Nest Ball
+4 Frigibax (sv04.5-017)
+2 Arctibax (sv02-059)
+3 Baxcalibur (svp-019)
+3 Chien-Pao ex (svp-030)
+3 Staryu (me03-020)
+3 Mega Starmie ex (me03-021)
+1 Radiant Greninja (swsh10-046)
+4 Rare Candy
 4 Ultra Ball
-3 Rare Candy
-4 Professor's Research
-4 Nemona
-3 Boss's Orders
+3 Nest Ball
+3 Buddy-Buddy Poffin
+4 Lillie's Determination
+2 Dawn
 3 Superior Energy Retrieval
-2 Switch
-2 Super Rod (sv02-188)
-16 Energia de Água
+1 Switch
+1 Prime Catcher (sv05-157)
+1 Super Rod (sv02-188)
+1 Boss's Orders
+14 Energia de Água
 
 Tipo: Baralho
 Nome: Floresta Antiga
-3 Applin
-2 Dipplin
-3 Hydrapple ex
-3 Teal Mask Ogerpon ex
-2 Bulbasaur
-1 Ivysaur
-2 Venusaur
-4 Nest Ball
+4 Applin (sv07-012)
+2 Dipplin (sv06-170)
+3 Hydrapple ex (sv07-014)
+4 Teal Mask Ogerpon ex (sv06-025)
+2 Mega Heracross ex (me02-004)
+2 Iron Leaves ex (sv05-025)
+1 Budew
+4 Rare Candy
 4 Ultra Ball
-3 Rare Candy
-4 Professor's Research
-4 Nemona
-3 Boss's Orders
-2 Super Potion
-2 Switch
-2 Super Rod (sv02-188)
-16 Energia de Planta
+3 Nest Ball
+3 Lillie's Determination
+2 Dawn
+2 Boss's Orders
+1 Switch
+1 Prime Catcher (sv05-157)
+2 Superior Energy Retrieval
+2 Energy Switch
+2 Earthen Vessel
+1 Super Rod (sv02-188)
+1 Energy Recycler
+14 Energia de Planta
 
 Tipo: Baralho
 Nome: Punhos de Aço
-4 Riolu
-4 Mega Lucario ex
-2 Machop
-1 Machoke
-2 Machamp
-2 Hitmonlee
-1 Solrock
-4 Nest Ball
+4 Riolu (sv08.5-050)
+4 Mega Lucario ex (mep-012)
+2 Koraidon ex (svp-029)
+2 Great Tusk ex (sv01-123)
+2 Cynthia's Gible (sv10-102)
+1 Cynthia's Gabite (sv10-103)
+2 Cynthia's Garchomp ex (sv10-104)
 4 Ultra Ball
+4 Nest Ball
+3 Buddy-Buddy Poffin
+3 Dawn
+4 Lillie's Determination
 2 Rare Candy
-4 Professor's Research
-4 Nemona
-3 Boss's Orders
-3 Switch
-2 Super Rod (sv02-188)
-2 Energy Retrieval
-16 Energia de Luta
+2 Boss's Orders
+2 Switch
+2 Earthen Vessel
+1 Super Rod (sv02-188)
+1 Energy Retrieval
+1 Maximum Belt (sv05-154)
+14 Energia de Luta
 
 Tipo: Baralho
 Nome: Noite Sombria
-4 Zorua
-3 Zoroark
-2 Roaring Moon ex
-2 Darkrai
-3 Sableye
-2 Yveltal
+3 Toxel
+3 Toxtricity
+3 Carvanha
+3 Mega Sharpedo ex
+2 Seviper (PFL)
+2 Roaring Moon ex (svp-067)
+2 Mega Darkrai ex (me05-048)
+4 Dark Patch
 4 Nest Ball
 4 Ultra Ball
-3 Switch
-4 Professor's Research
-4 Nemona
-4 Boss's Orders
-3 Earthen Vessel
-2 Super Rod (sv02-188)
-16 Energia de Sombrio
+3 Dawn
+4 Lillie's Determination
+2 Boss's Orders
+2 Switch
+2 Earthen Vessel
+1 Super Rod (sv02-188)
+1 Iono
+1 Hero's Cape (sv05-152)
+14 Energia de Sombrio
 </script>
 
 </div></main>
