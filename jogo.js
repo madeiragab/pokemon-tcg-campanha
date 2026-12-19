@@ -2610,7 +2610,7 @@ function useCampaign(next){
   if(!campaign.characters.has(rival)||rival===campaign.player)rival=[...campaign.characters.keys()].find(x=>x!==campaign.player)||'';
 }
 function storeCampaign(){
-  try{localStorage.setItem(kept?ownKey:campaignKey,exportCampaign());storageMessage='Salvo neste navegador.';if(kept)cloudSave(exportCampaign());}
+  try{localStorage.setItem(kept?ownKey():campaignKey,exportCampaign());storageMessage='Salvo neste navegador.';if(kept)cloudSave(exportCampaign());}
   catch{storageMessage='Vale só nesta sessão, porque o navegador bloqueou o armazenamento. Use Importar e exportar para guardar uma cópia.';}
 }
 function loadCampaign(){
@@ -2783,7 +2783,8 @@ root.addEventListener('change',event=>{
 // ---- Telas do início: modos de jogo, baralhos da pessoa e NPCs prontos ----
 // after: tela que a pessoa pediu antes de entrar na conta. peek: baralho aberto na lista.
 let page='home',foeLevel='',after='',guest=false,deckBack='home',peek='';
-const ownKey='pokemon-tcg-meus-baralhos-v1';
+// Cada conta tem a própria gaveta de baralhos neste navegador; a sem nome é de quem joga sem conta.
+const ownKey=()=>'pokemon-tcg-meus-baralhos-v1'+(session?'-'+session.id:'');
 const npcLevels={'Fácil':[40,50,30,30,40,35],'Normal':[60,60,60,60,50,60],'Difícil':[80,70,90,80,55,80],'Mestre':[85,95,95,95,25,90]};
 const npcs=[['Bruna Brasa','Chamas do Charizard'],['Téo Trovão','Tempestade Elétrica'],['Íris Luar','Sonho Psíquico'],['Caio Drago','Fantasmas do Dragapult'],['Marina Maré','Maré Congelada'],['Flora Folha','Floresta Antiga'],['Rocco Punho','Punhos de Aço'],['Nina Noite','Noite Sombria']];
 let readyDecks;
@@ -2795,15 +2796,17 @@ function setActive(name){own.characters.set(own.player,{...ownHero(),deck:name})
 function openShelf(){if(!kept){kept=campaign;campaign=own;}}
 function closeShelf(){if(kept){own=campaign;campaign=kept;kept=null;}}
 function storeOwn(){openShelf();storeCampaign();closeShelf();}
+const emptyShelf=()=>({levels:new Map([['Normal',npcLevels.Normal]]),decks:new Map(),characters:new Map([['Jogador',{deck:'',level:'Normal'}]]),player:'Jogador'});
 function loadOwn(){
-  let saved=null;try{saved=localStorage.getItem(ownKey);}catch{}
+  let saved=null;try{saved=localStorage.getItem(ownKey());}catch{}
   if(saved){
     const {errors,draft}=parseCampaign(saved,cleanCampaign(),false);
     if(!errors.length&&draft.player){own=draft;return;}
-    try{localStorage.setItem(ownKey+'-copia',saved);}catch{}
+    try{localStorage.setItem(ownKey()+'-copia',saved);}catch{}
   }
-  const [name,list]=[...ready()][0];
-  own={levels:new Map([['Normal',npcLevels.Normal]]),decks:new Map([[name,list]]),characters:new Map([['Jogador',{deck:name,level:'Normal'}]]),player:'Jogador'};
+  // Sem nada guardado aqui, o que vale é o que está na conta.
+  if(session)session.dirty=false;
+  own=emptyShelf();
 }
 // Quem senta em cada lado. Baralho vazio quer dizer o ativo da pessoa.
 const seats=[{name:'',deck:''},{name:'',deck:''}];
@@ -2814,7 +2817,7 @@ function deckOf(k){
 }
 const seatName=k=>seats[k].name.trim()||(k?'Jogador 2':own.player);
 const listTrouble=list=>{const errors=list?deckErrors(list):['Escolha um baralho.'];return errors.length?(list?'Baralho inválido. ':'')+errors.join(' '):'';};
-const deckChoices=key=>shelves().map(([label,decks],i)=>decks.size?'<optgroup label="'+label+'">'+[...decks.keys()].map(name=>'<option value="'+escapeCardText(i+':'+name)+'"'+(i+':'+name===key?' selected':'')+'>'+escapeCardText(name)+'</option>').join('')+'</optgroup>':'').join('');
+const deckChoices=key=>(shelves()[key[0]][1].has(key.slice(2))?'':'<option value="" selected>Escolha um baralho</option>')+shelves().map(([label,decks],i)=>decks.size?'<optgroup label="'+label+'">'+[...decks.keys()].map(name=>'<option value="'+escapeCardText(i+':'+name)+'"'+(i+':'+name===key?' selected':'')+'>'+escapeCardText(name)+'</option>').join('')+'</optgroup>':'').join('');
 function seatHTML(k,named){
   const {key,list}=deckOf(k),trouble=listTrouble(list);
   return '<li class="duelist'+(k?'':' you')+'">'+fanOf(list)
@@ -2841,6 +2844,7 @@ const pages={
   multi:()=>pageHead('Multiplayer','home')+'<div class="doors">'+door('local','Local','No mesmo aparelho: a mesa vira na vez de cada um',npcs[4][1])+door('online','Online','Crie uma sala e mande o código',npcs[2][1])+'</div>',
   local:()=>pageHead('Multiplayer local','multi',go('Meus baralhos','decks'))+'<ul class="roster pair-seats">'+seatHTML(0,true)+seatHTML(1,true)+'</ul><div class="actions center">'+btn('Começar','localStart','',[0,1].some(k=>listTrouble(deckOf(k).list)),'gold')+'</div>',
   decks:()=>pageHead('Meus baralhos',deckBack,btn('Novo baralho','ownDeck','data-name=""',false,'gold'))
+    +(own.decks.size?'':'<p class="muted">Você ainda não tem baralhos. Crie um novo ou copie um dos prontos.</p>')
     +'<ul class="roster">'+[...own.decks].map(([name,list])=>{
       const on=ownHero().deck===name,trouble=listTrouble(list),tag='data-name="'+escapeCardText(name)+'"';
       return '<li class="duelist'+(on?' on':'')+(peek==='0:'+name?' wide':'')+'">'+fanOf(list)+'<strong>'+escapeCardText(name)+'</strong>'+(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')
@@ -2881,7 +2885,7 @@ function menuAct(act,el){
     if(!listTrouble(a.list)&&!listTrouble(b.list))startMatch({names,decks:[a.name,b.name],lists:[a.list,b.list],level:'Multiplayer local',local:true});
   }
   else if(act==='useDeck'){setActive(name);storeOwn();render();}
-  else if(act==='copyDeck'){own.decks.set(name,ready().get(name));storeOwn();render();}
+  else if(act==='copyDeck'){own.decks.set(name,ready().get(name));if(!ownHero().deck)setActive(name);storeOwn();render();}
   else if(act==='ownDeck'){openShelf();openEditor('decks',name);}
   else if(roomActs[act])roomActs[act](el);
   else return false;
@@ -2916,7 +2920,7 @@ function takeSeat(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='dab83f86';
+const gameVersion='4723c688';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -2961,26 +2965,27 @@ async function pushDecks(text){
   await request('/rest/v1/perfis?id=eq.'+session.id,'PATCH',{baralhos:text},{Prefer:'return=minimal'});
   session.dirty=false;keep(sessionKey,session);
 }
-async function pullDecks(entering){
+async function pullDecks(){
   const [profile]=await request('/rest/v1/perfis?select=apelido,baralhos,foto');
   if(!profile)return;
   session.foto=profile.foto;keep(sessionKey,session);
   closeShelf();
-  const local=own.decks,cloud=profile.baralhos&&!session.dirty?parseCampaign(profile.baralhos,cleanCampaign(),false):null;
-  if(cloud&&!cloud.errors.length&&cloud.draft.player)own=cloud.draft;
+  // dirty: este aparelho tem mudança que ainda não chegou na conta, então vale a daqui.
+  if(!session.dirty){
+    const cloud=profile.baralhos?parseCampaign(profile.baralhos,cleanCampaign(),false):null,fine=cloud&&!cloud.errors.length&&cloud.draft.player;
+    if(cloud&&!fine)try{localStorage.setItem(ownKey()+'-copia',profile.baralhos);}catch{}
+    own=fine?cloud.draft:emptyShelf();
+  }
   nameHero(profile.apelido);
-  // Quem acabou de entrar leva junto os baralhos que montou sem conta.
-  let send=!cloud;
-  if(entering)for(const [name,list] of local)if(!own.decks.has(name)){own.decks.set(name,list);send=true;}
-  openShelf();try{localStorage.setItem(ownKey,exportCampaign());}catch{}const text=exportCampaign();closeShelf();
-  if(send)await pushDecks(text);
+  openShelf();try{localStorage.setItem(ownKey(),exportCampaign());}catch{}const text=exportCampaign();closeShelf();
+  if(session.dirty)await pushDecks(text);
 }
 async function signOut(){
   clearTimeout(saving);
   // Sem salvar na conta, sair apagaria os baralhos deste aparelho.
   if(session.dirty){openShelf();const text=exportCampaign();closeShelf();await pushDecks(text);}
   raw('/auth/v1/logout?scope=local','POST',null,session.token).catch(()=>{});
-  session=room=spot=null;[sessionKey,roomKey,ownKey].forEach(key=>keep(key,null));
+  const shelf=ownKey();session=room=spot=null;[sessionKey,roomKey,shelf].forEach(key=>keep(key,null));
   seats[0]={name:'',deck:''};loadOwn();
 }
 // ---- Telas ----
@@ -3025,7 +3030,7 @@ async function attempt(action){
   busy=false;if(idle())render();
 }
 async function enterAccount(data){
-  openSession(data);proof=null;authMode='signIn';await pullDecks(true);
+  openSession(data);proof=null;authMode='signIn';seats[0]={name:'',deck:''};await pullDecks();
   if(page==='account'){page=after||'home';after='';scrollTo(0,0);}
 }
 const sendCode=type=>type==='signup'?raw('/auth/v1/resend','POST',{type,email:mail}):raw('/auth/v1/recover','POST',{email:mail});
