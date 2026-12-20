@@ -2995,9 +2995,8 @@ function openPage(to){
   // Sem conta, jogar passa primeiro pela tela de entrar.
   if((to==='solo'||to==='multi'||to==='decks')&&server.url&&!session&&!guest){after=to;to='account';deckBack='home';}
   else after='';
-  if(to==='account'&&!session)authMode='signIn';
   if(to==='decks'&&(session||page!=='account'))deckBack=page;
-  page=to;notice='';peek='';render();scrollTo(0,0);
+  page=to;notice='';peek='';if(!session)resumeAuth();render();scrollTo(0,0);
 }
 // Cliques das telas do início. Devolve verdadeiro quando o clique era daqui.
 function menuAct(act,el){
@@ -3114,7 +3113,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='51cbad39';
+const gameVersion='1c3e5a06';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3122,6 +3121,14 @@ const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value
 let session=stored(sessionKey),spot=stored(roomKey),room=null,notice='',busy=false;
 // authMode: signIn, signUp, forgot ou code. proof: código de recuperação já aceito, esperando a senha nova.
 let authMode='signIn',mail='',codeFor='',proof=null;
+// O celular fecha a aba enquanto a pessoa olha o e-mail: a etapa do código fica guardada por 1 hora, a validade do código.
+const codeKey='pokemon-tcg-codigo-v1';
+function resumeAuth(){
+  const saved=stored(codeKey);
+  if(!saved||Date.now()-saved.at>36e5){authMode='signIn';return;}
+  authMode='code';mail=saved.mail;codeFor=saved.type;proof=null;
+  if(page==='account')after=after||saved.after;
+}
 const wait=ms=>new Promise(done=>setTimeout(done,ms));
 const problems={invalid_credentials:'E-mail ou senha errados.',user_already_exists:'Já existe uma conta com esse e-mail. É só entrar.',email_exists:'Já existe uma conta com esse e-mail. É só entrar.',weak_password:'Senha fraca. Use pelo menos 6 letras ou números.',email_not_confirmed:'Falta confirmar a conta no link que foi para o seu e-mail.',email_address_invalid:'Esse e-mail não é aceito.',validation_failed:'Confira o e-mail e a senha.',over_email_send_rate_limit:'Muitos e-mails pedidos agora. Espere um pouco e tente de novo.',otp_expired:'Código errado ou vencido.',same_password:'A senha nova precisa ser diferente da antiga.',email_address_not_authorized:'O envio de e-mails do jogo ainda não está ligado.',over_request_rate_limit:'Muitas tentativas. Espere um pouco.'};
 async function raw(path,method,body,token,extra){
@@ -3280,11 +3287,11 @@ async function attempt(action){
   busy=false;if(idle())render();
 }
 async function enterAccount(data){
-  openSession(data);proof=null;authMode='signIn';seats[0]={name:'',deck:''};await pullDecks();
+  openSession(data);keep(codeKey,null);proof=null;authMode='signIn';seats[0]={name:'',deck:''};await pullDecks();
   if(page==='account'){page=after||'home';after='';scrollTo(0,0);}
 }
 const sendCode=type=>type==='signup'?raw('/auth/v1/resend','POST',{type,email:mail}):raw('/auth/v1/recover','POST',{email:mail});
-function askCode(type){authMode='code';codeFor=type;proof=null;}
+function askCode(type){authMode='code';codeFor=type;proof=null;keep(codeKey,{mail,type,after,at:Date.now()});}
 // A foto vira um quadrado pequeno neste aparelho antes de ir para a conta.
 async function savePhoto(file){
   const image=await createImageBitmap(file).catch(()=>{throw new Error('Essa imagem não abriu. Use uma foto JPG ou PNG.');}),side=Math.min(image.width,image.height),size=160;
@@ -3300,7 +3307,9 @@ const forms={
   signIn:async({email,senha})=>{
     mail=email;let data;
     try{data=await raw('/auth/v1/token?grant_type=password','POST',{email,password:senha});}
-    catch(error){if(error.code!=='email_not_confirmed')throw error;await sendCode('signup');askCode('signup');return;}
+    catch(error){if(error.code!=='email_not_confirmed')throw error;
+      // Conta ainda não ativada: vai para o código. Se o servidor não mandar outro e-mail agora, o código anterior ainda vale.
+      askCode('signup');await sendCode('signup').catch(error=>{notice=error.code==='over_email_send_rate_limit'?'Use o código que já mandamos.':error.message;});return;}
     await enterAccount(data);
   },
   signUp:async({email,senha,apelido})=>{
@@ -3328,8 +3337,8 @@ root.addEventListener('submit',event=>{
 });
 const roomActs={
   signOut:()=>attempt(signOut),
-  accountMode:el=>{mail=root.querySelector('#email')?.value||mail;authMode=el.dataset.to;proof=null;notice='';render();},
-  codeAgain:()=>attempt(async()=>{await sendCode(codeFor);notice='Mandamos outro código.';}),
+  accountMode:el=>{mail=root.querySelector('#email')?.value||mail;authMode=el.dataset.to;proof=null;notice='';keep(codeKey,null);render();},
+  codeAgain:()=>attempt(async()=>{await sendCode(codeFor);askCode(codeFor);notice='Mandamos outro código.';}),
   roomDoor:el=>{if(el.dataset.to){doorAsked=el.dataset.name;render();document.getElementById('senhaPorta')?.focus();}else attempt(()=>(el.dataset.full?watchDoor:enterDoor)(el.dataset.name));},
   crowdSwap:el=>swapSeat(Number(el.dataset.id),el.dataset.j==='1'),
   roomKick:el=>{
