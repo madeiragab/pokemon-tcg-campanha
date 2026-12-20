@@ -596,6 +596,41 @@ html{overflow-x:clip}
   #tcg .fav-card{width:min(62%,210px)}
 }
 @media(max-height:480px){#tcg:has(#tut) #game{padding-bottom:22px}}
+
+/* ---- Salas abertas ---- */
+/* Salas em destaque; criar e entrar com código ao lado. No celular: criar, salas, código. */
+#tcg .online-hall{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,340px);gap:18px 28px;align-items:start;width:min(1080px,100%);margin-inline:auto}
+#tcg .online-hall .online-doors{grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr);gap:14px;width:100%}
+#tcg .online-hall .online-doors .deck-feedback:empty{display:none}
+#tcg .open-rooms{min-width:0}
+#tcg .open-rooms li.muted{padding:26px 18px;border:2px dashed #ffffff24;border-radius:16px;text-align:center}
+#tcg .open-rooms h3{margin:0 0 10px}
+#tcg .open-rooms ul{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+#tcg .open-rooms li.duelist{display:flex;flex-direction:row;text-align:left;align-items:center;gap:14px;padding:10px 16px;animation:room-in .35s}
+#tcg .open-rooms .who{display:grid;flex:1;min-width:0}
+#tcg .open-rooms .who strong{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+#tcg .open-rooms li .gold{flex:none;width:auto;min-width:110px}
+#tcg .open-rooms li form{display:flex;gap:8px}
+#tcg .open-rooms li input{width:min(190px,34vw)}
+#tcg .lock{flex:none;color:var(--gold)}
+#tcg .room-code>.room-pass{flex:none;margin:0;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#ffffff12}
+@keyframes room-in{from{opacity:0;transform:translateY(8px)}}
+@media(max-width:560px){
+  #tcg .open-rooms li.duelist{flex-wrap:wrap}
+  #tcg .open-rooms li form{flex:1 0 100%}
+  #tcg .open-rooms li input{flex:1;width:auto;min-width:0}
+}
+@media(max-width:800px) and (min-height:481px),(max-width:600px){
+  #tcg .online-hall{grid-template-columns:minmax(0,1fr)}
+  #tcg .online-hall .online-doors{display:contents}
+  #tcg .online-hall [data-form=roomJoin]{order:3}
+  #tcg .online-hall .deck-feedback{order:1;margin:0}
+  #tcg .open-rooms{order:2}
+}
+@media(max-height:480px) and (min-width:601px){
+  #tcg .online-hall .duelist{padding:10px 14px}
+  #tcg .online-hall form>p.muted{display:none}
+}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -671,7 +706,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=15f0a0ea33';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=da95fe7466';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();

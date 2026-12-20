@@ -3114,7 +3114,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='2639e7e5';
+const gameVersion='b30ddb51';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3204,20 +3204,57 @@ function roomHTML(){
   if(!room)return '<p class="muted center-text">Abrindo a sala…</p>'+noticeHTML()+'<div class="actions center">'+btn('Sair da sala','roomLeave')+'</div>';
   const host=room.dono===session.id,mineReady=!!(host?room.dono_baralho:room.convidado_baralho),foeReady=!!(host?room.convidado_baralho:room.dono_baralho),foe=host?room.convidado_nome:room.dono_nome;
   const {key,list}=deckOf(0),trouble=listTrouble(list);
-  return '<div class="room-code"><span class="muted">Código da sala</span><strong>'+escapeCardText(room.codigo)+'</strong>'+btn('Copiar código','roomCopy')+btn('Copiar link para assistir','watchCopy')+'</div>'
+  return '<div class="room-code"><span class="muted">Código da sala</span><strong>'+escapeCardText(room.codigo)+'</strong>'+(host&&spot.senha?'<span class="room-pass">'+lockIcon+'Senha <b>'+escapeCardText(spot.senha)+'</b></span>':'')+btn('Copiar código','roomCopy')+btn('Copiar link para assistir','watchCopy')+'</div>'
     +'<ul class="roster pair-seats"><li class="duelist you">'+fanOf(list)+'<strong>'+escapeCardText(own.player)+'</strong><div><label for="seat-deck-0">Baralho</label><select id="seat-deck-0" data-seat="0" data-field="deck"'+(mineReady?' disabled':'')+'>'+deckChoices(key)+'</select></div>'
     +(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')+btn(mineReady?'Pronto! Clique para mudar':'Pronto','roomReady','',busy||!!trouble||!foe,mineReady?'':'gold')+'</li>'
-    +'<li class="duelist'+(foeReady?' on':'')+'">'+cardBacks+'<strong>'+escapeCardText(foe||'Esperando…')+'</strong><p class="muted">'+(!foe?'Mande o código para o seu amigo.':foeReady?'Pronto!':'Escolhendo o baralho')+'</p></li></ul>'
+    +'<li class="duelist'+(foeReady?' on':'')+'">'+cardBacks+'<strong>'+escapeCardText(foe||'Esperando…')+'</strong><p class="muted">'+(!foe?'Sua sala está na lista'+(spot.senha?', com senha':'')+'. É só esperar, ou mande o código para alguém.':foeReady?'Pronto!':'Escolhendo o baralho')+'</p></li></ul>'
     +noticeHTML()+'<div class="actions center">'+btn(host?'Fechar a sala':'Sair da sala','roomLeave')+'</div>';
 }
 pages.account=()=>pageHead(session?'Perfil':'','home')+(session?profileHTML():accountHTML());
 pages.online=()=>pageHead('Online','multi',session?go('Meus baralhos','decks'):'')+(!session?accountHTML():spot?roomHTML()
-  :'<div class="online-doors"><div class="duelist"><strong>Criar sala</strong><p class="muted">Você recebe um código para mandar para o amigo.</p>'+btn('Criar sala','roomNew','',busy,'gold')+'</div>'
-  +'<form class="duelist" data-form="roomJoin"><strong>Entrar em uma sala</strong>'+field('codigo','Código','maxlength="5" minlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"')+'<button class="gold"'+(busy?' disabled':'')+'>Entrar</button></form></div>'+noticeHTML());
+  :lobbyHTML());
+// ---- Salas abertas: quem criou uma sala aparece aqui para todo mundo que está no Online ----
+// doorAsked: sala trancada em que a pessoa clicou. codeAsked: o código digitado é de uma sala com senha.
+let openRooms=null,roomsAt=0,doorAsked='',codeAsked=false;
+const lockIcon='<svg class="lock" viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="Com senha"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="4" y="10" width="16" height="11" rx="2.5" fill="currentColor"/></svg>';
+const passField=(id,label,extra='')=>'<div><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" maxlength="30" autocomplete="off" spellcheck="false" '+extra+'></div>';
+function lobbyHTML(){
+  if(Date.now()-roomsAt>4000)loadRooms();
+  return '<div class="online-hall"><div class="online-doors"><form class="duelist" data-form="roomNew"><strong>Criar sala</strong><p class="muted">Ela aparece na lista para todo mundo. Com senha, só entra quem souber.</p>'+passField('senhaNova','Senha (opcional)')+'<button class="gold"'+(busy?' disabled':'')+'>Criar sala</button></form>'
+    +'<form class="duelist" data-form="roomJoin"><strong>Entrar com código</strong>'+field('codigo','Código','maxlength="5" minlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"')+(codeAsked?passField('senhaSala','Senha da sala','required'):'')+'<button class="gold"'+(busy?' disabled':'')+'>Entrar</button></form>'+noticeHTML()+'</div>'
+    +'<section class="open-rooms"><h3>Salas abertas</h3><ul id="open-rooms">'+roomsHTML()+'</ul></section></div>';
+}
+function roomsHTML(){
+  if(!openRooms)return '<li class="muted">Procurando salas…</li>';
+  if(!openRooms.length)return '<li class="muted">Ninguém esperando agora. Crie uma sala e espere: ela aparece aqui para os outros.</li>';
+  return openRooms.map(({porta,nome,vitorias,tranca})=>{
+    const who=escapeCardText(nome),id=escapeCardText(porta);
+    return '<li class="duelist"><span class="avatar" aria-hidden="true"></span><div class="who"><strong>'+who+(tranca?lockIcon:'')+'</strong><span class="muted">'+(vitorias?vitorias+(vitorias===1?' vitória online':' vitórias online'):'Esperando alguém')+'</span></div>'
+      +(tranca&&doorAsked===porta?'<form data-form="roomEnter"><input type="hidden" name="porta" value="'+id+'"><input id="senhaPorta" name="senhaPorta" maxlength="30" required autocomplete="off" spellcheck="false" placeholder="Senha da sala" aria-label="Senha da sala de '+who+'"><button class="gold"'+(busy?' disabled':'')+'>Entrar</button></form>'
+        :'<button type="button" class="gold" data-act="roomDoor" data-name="'+id+'" data-to="'+(tranca?'1':'')+'" aria-label="Entrar na sala de '+who+'"'+(busy?' disabled':'')+'>Entrar</button>')+'</li>';
+  }).join('');
+}
+const inLobby=()=>page==='online'&&session&&!spot&&idle();
+async function loadRooms(){
+  roomsAt=Date.now();
+  let rooms;try{rooms=await call('listar_salas',{p_versao:gameVersion});}catch{return;}
+  openRooms=rooms||[];
+  // Só a lista muda: redesenhar a tela apagaria o que a pessoa está digitando.
+  const list=document.getElementById('open-rooms'),html=roomsHTML();
+  if(inLobby()&&list&&!list.querySelector('input:focus')&&list.dataset.html!==html){list.innerHTML=html;list.dataset.html=html;}
+}
+setInterval(()=>{if(inLobby()&&!busy&&!document.hidden&&Date.now()-roomsAt>4000)loadRooms();},1000);
+const enterDoor=async(code,senha)=>{const codigo=await call('entrar_sala',{p_codigo:code,p_versao:gameVersion,p_senha:senha||null});doorAsked='';codeAsked=false;await enterRoom(codigo);};
+// Alguém chegou enquanto a pessoa esperava: som e, com a aba escondida, o aviso no título.
+function welcome(){
+  sfx('turn');
+  if(document.hidden)setTimeout(()=>{document.title='Entrou alguém! · Pokémon TCG';},60);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)showAddress();});
 // Um pedido por vez, com o erro escrito na própria tela.
 async function attempt(action){
   if(busy)return;
-  busy=true;notice='';root.querySelectorAll('form .gold,[data-act=roomNew],[data-act=roomReady]').forEach(x=>{x.disabled=true;});
+  busy=true;notice='';root.querySelectorAll('form .gold,[data-act=roomDoor],[data-act=roomReady]').forEach(x=>{x.disabled=true;});
   try{await action();}catch(error){notice=error.message;}
   busy=false;if(idle())render();
 }
@@ -3258,7 +3295,9 @@ const forms={
     if(codeFor==='recovery'){proof=login;await raw('/auth/v1/user','PUT',{password:senha},login.access_token);}
     await enterAccount(login);
   },
-  roomJoin:async({codigo})=>enterRoom(await call('entrar_sala',{p_codigo:codigo,p_versao:gameVersion}))
+  roomNew:async({senhaNova})=>{const senha=senhaNova.trim();await enterRoom(await call('criar_sala',{p_versao:gameVersion,p_senha:senha||null}),senha);},
+  roomJoin:({codigo,senhaSala})=>enterDoor(codigo,senhaSala).catch(error=>{if(/tem senha/.test(error.message))codeAsked=true;throw error;}),
+  roomEnter:({porta,senhaPorta})=>enterDoor(porta,senhaPorta)
 };
 root.addEventListener('submit',event=>{
   const name=event.target.dataset.form;if(!name)return;
@@ -3270,7 +3309,7 @@ const roomActs={
   signOut:()=>attempt(signOut),
   accountMode:el=>{mail=root.querySelector('#email')?.value||mail;authMode=el.dataset.to;proof=null;notice='';render();},
   codeAgain:()=>attempt(async()=>{await sendCode(codeFor);notice='Mandamos outro código.';}),
-  roomNew:()=>attempt(async()=>enterRoom(await call('criar_sala',{p_versao:gameVersion}))),
+  roomDoor:el=>{if(el.dataset.to){doorAsked=el.dataset.name;render();document.getElementById('senhaPorta')?.focus();}else attempt(()=>enterDoor(el.dataset.name));},
   roomCopy:el=>{(navigator.clipboard?navigator.clipboard.writeText(room.codigo):Promise.reject()).then(()=>{el.textContent='Copiado!';},()=>{el.textContent=room.codigo;});},
   watchCopy:copyWatch,
   roomReady:()=>attempt(async()=>{
@@ -3280,16 +3319,18 @@ const roomActs={
   roomLeave:()=>attempt(async()=>{const code=spot.codigo;spot=room=null;keep(roomKey,null);await call('sair_sala',{p_codigo:code});})
 };
 // ---- Sala ----
-async function enterRoom(codigo){spot={codigo,played:0};keep(roomKey,spot);room=null;await pollRoom();}
+async function enterRoom(codigo,senha=''){spot={codigo,played:0,senha};keep(roomKey,spot);room=null;await pollRoom();}
 async function pollRoom(){
   const code=spot.codigo,[next]=await request('/rest/v1/salas?select=*&codigo=eq.'+encodeURIComponent(code));
   if(spot?.codigo!==code)return;
   if(!next){spot=room=null;keep(roomKey,null);notice='A sala foi fechada.';return;}
+  if(room&&!room.convidado&&next.convidado&&next.dono===session.id)welcome();
   room=next;
+  if(room.dono===session.id&&!room.convidado&&page==='online'&&idle()&&Date.now()-keptAt>25000){keptAt=Date.now();call('manter_sala',{p_codigo:code}).catch(()=>{});}
   // Partida já encerrada quando a pessoa chegou na sala não volta a abrir.
   if(room.jogo&&room.partida>spot.played&&(S.phase==='menu'||lounge()))startOnline();
 }
-let polling=false;
+let polling=false,keptAt=0;
 setInterval(async()=>{
   if(polling||busy||!session||!spot||page!=='online'||!(idle()||lounge()))return;
   polling=true;const before=JSON.stringify(room);
