@@ -4,6 +4,10 @@
     {
       "source": "/:sala([A-Za-z0-9]{5})",
       "destination": "/index.html"
+    },
+    {
+      "source": "/:tela(inicio|singleplayer|campanha|multiplayer|multiplayer-local|online|baralhos|perfil|ranking|editor|partida|tutorial)",
+      "destination": "/index.html"
     }
   ],
   "installCommand": "",
