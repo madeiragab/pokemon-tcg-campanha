@@ -3114,7 +3114,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='b30ddb51';
+const gameVersion='51cbad39';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3207,7 +3207,7 @@ function roomHTML(){
   return '<div class="room-code"><span class="muted">Código da sala</span><strong>'+escapeCardText(room.codigo)+'</strong>'+(host&&spot.senha?'<span class="room-pass">'+lockIcon+'Senha <b>'+escapeCardText(spot.senha)+'</b></span>':'')+btn('Copiar código','roomCopy')+btn('Copiar link para assistir','watchCopy')+'</div>'
     +'<ul class="roster pair-seats"><li class="duelist you">'+fanOf(list)+'<strong>'+escapeCardText(own.player)+'</strong><div><label for="seat-deck-0">Baralho</label><select id="seat-deck-0" data-seat="0" data-field="deck"'+(mineReady?' disabled':'')+'>'+deckChoices(key)+'</select></div>'
     +(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')+btn(mineReady?'Pronto! Clique para mudar':'Pronto','roomReady','',busy||!!trouble||!foe,mineReady?'':'gold')+'</li>'
-    +'<li class="duelist'+(foeReady?' on':'')+'">'+cardBacks+'<strong>'+escapeCardText(foe||'Esperando…')+'</strong><p class="muted">'+(!foe?'Sua sala está na lista'+(spot.senha?', com senha':'')+'. É só esperar, ou mande o código para alguém.':foeReady?'Pronto!':'Escolhendo o baralho')+'</p></li></ul>'
+    +'<li class="duelist'+(foeReady?' on':'')+'">'+cardBacks+'<strong>'+escapeCardText(foe||'Esperando…')+'</strong><p class="muted">'+(!foe?'Sua sala está na lista'+(spot.senha?', com senha':'')+'. É só esperar, ou mande o código para alguém.':foeReady?'Pronto!':'Escolhendo o baralho')+'</p>'+(host&&foe?btn('Tirar da sala','roomKick','',busy):'')+'</li></ul>'+crowdHTML()
     +noticeHTML()+'<div class="actions center">'+btn(host?'Fechar a sala':'Sair da sala','roomLeave')+'</div>';
 }
 pages.account=()=>pageHead(session?'Perfil':'','home')+(session?profileHTML():accountHTML());
@@ -3227,11 +3227,11 @@ function lobbyHTML(){
 function roomsHTML(){
   if(!openRooms)return '<li class="muted">Procurando salas…</li>';
   if(!openRooms.length)return '<li class="muted">Ninguém esperando agora. Crie uma sala e espere: ela aparece aqui para os outros.</li>';
-  return openRooms.map(({porta,nome,vitorias,tranca})=>{
-    const who=escapeCardText(nome),id=escapeCardText(porta);
-    return '<li class="duelist"><span class="avatar" aria-hidden="true"></span><div class="who"><strong>'+who+(tranca?lockIcon:'')+'</strong><span class="muted">'+(vitorias?vitorias+(vitorias===1?' vitória online':' vitórias online'):'Esperando alguém')+'</span></div>'
-      +(tranca&&doorAsked===porta?'<form data-form="roomEnter"><input type="hidden" name="porta" value="'+id+'"><input id="senhaPorta" name="senhaPorta" maxlength="30" required autocomplete="off" spellcheck="false" placeholder="Senha da sala" aria-label="Senha da sala de '+who+'"><button class="gold"'+(busy?' disabled':'')+'>Entrar</button></form>'
-        :'<button type="button" class="gold" data-act="roomDoor" data-name="'+id+'" data-to="'+(tranca?'1':'')+'" aria-label="Entrar na sala de '+who+'"'+(busy?' disabled':'')+'>Entrar</button>')+'</li>';
+  return openRooms.map(({porta,nome,vitorias,tranca,contra})=>{
+    const who=escapeCardText(nome)+(contra?' × '+escapeCardText(contra):''),id=escapeCardText(porta),label=contra?'Assistir':'Entrar',tone=contra?'':'gold';
+    return '<li class="duelist"><span class="avatar" aria-hidden="true"></span><div class="who"><strong>'+who+(tranca?lockIcon:'')+'</strong><span class="muted">'+(contra?'Sala cheia':vitorias?vitorias+(vitorias===1?' vitória online':' vitórias online'):'Esperando alguém')+'</span></div>'
+      +(tranca&&doorAsked===porta?'<form data-form="roomEnter"><input type="hidden" name="porta" value="'+id+'"><input type="hidden" name="cheia" value="'+(contra?1:'')+'"><input id="senhaPorta" name="senhaPorta" maxlength="30" required autocomplete="off" spellcheck="false" placeholder="Senha da sala" aria-label="Senha da sala de '+who+'"><button class="gold"'+(busy?' disabled':'')+'>'+label+'</button></form>'
+        :'<button type="button" class="'+tone+'" data-act="roomDoor" data-full="'+(contra?1:'')+'" data-name="'+id+'" data-to="'+(tranca?'1':'')+'" aria-label="'+(contra?'Assistir ':'Entrar na sala de ')+who+'"'+(busy?' disabled':'')+'>'+label+'</button>')+'</li>';
   }).join('');
 }
 const inLobby=()=>page==='online'&&session&&!spot&&idle();
@@ -3245,6 +3245,27 @@ async function loadRooms(){
 }
 setInterval(()=>{if(inLobby()&&!busy&&!document.hidden&&Date.now()-roomsAt>4000)loadRooms();},1000);
 const enterDoor=async(code,senha)=>{const codigo=await call('entrar_sala',{p_codigo:code,p_versao:gameVersion,p_senha:senha||null});doorAsked='';codeAsked=false;await enterRoom(codigo);};
+const watchDoor=async(door,senha)=>{const codigo=await call('sentar_plateia',{p_codigo:door,p_senha:senha||null});doorAsked='';watch(codigo);};
+// ---- Plateia: quem assiste com conta aparece para quem joga, e o dono escolhe quem entra ----
+let crowd=[],crowdAt=0;
+function crowdHTML(){
+  if(!crowd.length||!room)return '';
+  const host=room.dono===session.id;
+  return '<section class="crowd"><h3>Assistindo</h3><ul>'+crowd.map(({id,nome})=>'<li><strong>'+escapeCardText(nome)+'</strong>'
+    +(host?btn('Jogar contra mim','crowdSwap','data-id="'+Number(id)+'" data-j="0"',busy,'gold')+btn('Dar meu lugar','crowdSwap','data-id="'+Number(id)+'" data-j="1"',busy):'')+'</li>').join('')+'</ul></section>';
+}
+async function swapSeat(id,mine){
+  await attempt(async()=>{await call('trocar_lugar',{p_codigo:room.codigo,p_quem:id,p_meu_lugar:mine});crowdAt=0;await pollRoom();});
+  if(lounge())render();
+}
+// A sala sumiu para quem jogava: fechou, foi tirado ou trocou de lugar com a plateia.
+async function lostRoom(code){
+  const why=await call('onde_estou',{p_codigo:code});
+  if(spot?.codigo!==code)return;
+  spot=room=null;crowd=[];keep(roomKey,null);
+  if(why==='plateia'){watch(code);swappedOut=true;render();}
+  else notice=why==='tirado'?'O dono tirou você da sala.':'A sala foi fechada.';
+}
 // Alguém chegou enquanto a pessoa esperava: som e, com a aba escondida, o aviso no título.
 function welcome(){
   sfx('turn');
@@ -3297,7 +3318,7 @@ const forms={
   },
   roomNew:async({senhaNova})=>{const senha=senhaNova.trim();await enterRoom(await call('criar_sala',{p_versao:gameVersion,p_senha:senha||null}),senha);},
   roomJoin:({codigo,senhaSala})=>enterDoor(codigo,senhaSala).catch(error=>{if(/tem senha/.test(error.message))codeAsked=true;throw error;}),
-  roomEnter:({porta,senhaPorta})=>enterDoor(porta,senhaPorta)
+  roomEnter:({porta,cheia,senhaPorta})=>cheia?watchDoor(porta,senhaPorta):enterDoor(porta,senhaPorta)
 };
 root.addEventListener('submit',event=>{
   const name=event.target.dataset.form;if(!name)return;
@@ -3309,7 +3330,12 @@ const roomActs={
   signOut:()=>attempt(signOut),
   accountMode:el=>{mail=root.querySelector('#email')?.value||mail;authMode=el.dataset.to;proof=null;notice='';render();},
   codeAgain:()=>attempt(async()=>{await sendCode(codeFor);notice='Mandamos outro código.';}),
-  roomDoor:el=>{if(el.dataset.to){doorAsked=el.dataset.name;render();document.getElementById('senhaPorta')?.focus();}else attempt(()=>enterDoor(el.dataset.name));},
+  roomDoor:el=>{if(el.dataset.to){doorAsked=el.dataset.name;render();document.getElementById('senhaPorta')?.focus();}else attempt(()=>(el.dataset.full?watchDoor:enterDoor)(el.dataset.name));},
+  crowdSwap:el=>swapSeat(Number(el.dataset.id),el.dataset.j==='1'),
+  roomKick:el=>{
+    if(!el.dataset.sure){el.dataset.sure=1;el.textContent='Tirar mesmo?';setTimeout(()=>{delete el.dataset.sure;el.textContent='Tirar da sala';},4000);return;}
+    attempt(async()=>{await call('tirar_convidado',{p_codigo:room.codigo});await pollRoom();});
+  },
   roomCopy:el=>{(navigator.clipboard?navigator.clipboard.writeText(room.codigo):Promise.reject()).then(()=>{el.textContent='Copiado!';},()=>{el.textContent=room.codigo;});},
   watchCopy:copyWatch,
   roomReady:()=>attempt(async()=>{
@@ -3323,19 +3349,24 @@ async function enterRoom(codigo,senha=''){spot={codigo,played:0,senha};keep(room
 async function pollRoom(){
   const code=spot.codigo,[next]=await request('/rest/v1/salas?select=*&codigo=eq.'+encodeURIComponent(code));
   if(spot?.codigo!==code)return;
-  if(!next){spot=room=null;keep(roomKey,null);notice='A sala foi fechada.';return;}
+  if(!next)return lostRoom(code);
   if(room&&!room.convidado&&next.convidado&&next.dono===session.id)welcome();
+  // Trocaram alguém depois do fim: a tela da partida velha dá lugar à sala.
+  const moved=lounge()&&!cfg.watch&&room&&next.convidado&&(next.dono!==room.dono||next.convidado!==room.convidado);
   room=next;
-  if(room.dono===session.id&&!room.convidado&&page==='online'&&idle()&&Date.now()-keptAt>25000){keptAt=Date.now();call('manter_sala',{p_codigo:code}).catch(()=>{});}
+  if(moved){rematching=false;showMenu();notice=(room.dono===session.id?room.convidado_nome:room.dono_nome)+' vai jogar com você agora.';}
+  if(Date.now()-crowdAt>4000){crowdAt=Date.now();crowd=await call('ver_plateia',{p_codigo:code})||[];if(spot?.codigo!==code)return;}
   // Partida já encerrada quando a pessoa chegou na sala não volta a abrir.
   if(room.jogo&&room.partida>spot.played&&(S.phase==='menu'||lounge()))startOnline();
 }
 let polling=false,keptAt=0;
+// A sala continua na lista enquanto o dono está nela, esperando ou jogando.
+setInterval(()=>{if(session&&spot&&room?.dono===session.id&&page==='online'&&Date.now()-keptAt>25000){keptAt=Date.now();call('manter_sala',{p_codigo:room.codigo}).catch(()=>{});}},3000);
 setInterval(async()=>{
   if(polling||busy||!session||!spot||page!=='online'||!(idle()||lounge()))return;
-  polling=true;const before=JSON.stringify(room);
+  polling=true;const before=JSON.stringify([room,crowd]);
   try{await pollRoom();}catch(error){if(!room||!session)notice=error.message;}
-  polling=false;if((idle()||lounge())&&page==='online'&&!busy&&(before!==JSON.stringify(room)||!room))render();
+  polling=false;if((idle()||lounge())&&page==='online'&&!busy&&(before!==JSON.stringify([room,crowd])||!room))render();
 },2000);
 // ---- Partida online: os dois aparelhos repetem as mesmas ações numeradas, com a mesma semente ----
 let link=null;
@@ -3349,9 +3380,9 @@ async function again(){
   catch(error){rematching=false;notice=error.message;if(lounge())render();}
 }
 function againHTML(){
-  if(cfg.watch)return '<p class="muted">Se eles jogarem de novo, a próxima partida abre aqui.</p>';
+  if(cfg.watch)return '<p class="muted">Se eles jogarem de novo, a próxima partida abre aqui.'+(session?' O dono da sala também pode chamar você para jogar.':' Com uma conta, o dono da sala pode chamar você para jogar.')+'</p>';
   const foe=names[1-cfg.seat],gone=!room||!room.convidado||!room.dono,ready=room&&(cfg.seat?room.dono_baralho:room.convidado_baralho);
-  return '<p class="deck-feedback" role="status">'+escapeCardText(gone?foe+' saiu da sala.':notice||(rematching?'Esperando '+foe+' aceitar…':ready?foe+' quer jogar de novo!':''))+'</p>'+btn(rematching?'Esperando…':'Jogar de novo','again','',rematching||gone,'gold');
+  return '<p class="deck-feedback" role="status">'+escapeCardText(gone?(!room&&notice)||foe+' saiu da sala.':notice||(rematching?'Esperando '+foe+' aceitar…':ready?foe+' quer jogar de novo!':''))+'</p>'+btn(rematching?'Esperando…':'Jogar de novo','again','',rematching||gone,'gold')+crowdHTML();
 }
 function startOnline(){
   rematching=false;
@@ -3375,14 +3406,18 @@ function copyWatch(el){
   if(!room)return say('Tente de novo');
   (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>say('Link copiado!'),()=>prompt('Copie o link:',url));
 }
-pages.watch=()=>pageHead('Assistir','home')+'<div class="home"><h2>'+(watched?escapeCardText(watched.dono_nome+' × '+(watched.convidado_nome||'…')):'')+'</h2>'
-  +(watching?'<p class="muted">'+(watched?'Esperando a partida começar…':'Abrindo a partida…')+'</p>':'')+noticeHTML()+'</div>';
+pages.watch=()=>pageHead('Assistir',session?'online':'home')+'<div class="home"><h2>'+(watched?escapeCardText(watched.dono_nome+' × '+(watched.convidado_nome||'…')):'')+'</h2>'
+  +(watching?'<p class="muted">'+(watched?(swappedOut?'Outra pessoa entrou no seu lugar. Agora você está assistindo. ':'')+'Esperando a partida começar…'+(session?' O dono da sala pode chamar você para jogar.':''):'Abrindo a partida…')+'</p>':'')+noticeHTML()+'</div>';
+// swappedOut: quem jogava e trocou de lugar com a plateia.
+let swappedOut=false;
 async function watch(code){
+  swappedOut=false;
   watching=code;watched=null;notice='';page='watch';if(S.phase!=='menu')init('menu');else render();
   const here=()=>watching===code&&page==='watch',stop=text=>{watching='';notice=text;if(S.phase==='menu')render();else linkTrouble(text);};
-  let mine=null;
+  let mine=null,satAt=0;
   while(here()){
     try{
+      if(session&&Date.now()-satAt>25000){satAt=Date.now();call('sentar_plateia',{p_codigo:code}).catch(()=>{});}
       const ask={p_codigo:code,p_partida:mine?.partida||0,p_desde:mine?.next||0},got=await(session?call('assistir',ask):raw('/rest/v1/rpc/assistir','POST',ask));
       if(!here())break;
       if(!got){stop('A sala foi fechada.');break;}
@@ -3399,6 +3434,11 @@ async function watch(code){
     }catch(error){
       if(!here())break;
       // Recusa do servidor não muda tentando de novo; queda de internet, sim.
+      if(error.status===400&&watched&&session&&/^Você está jogando/.test(error.message)){
+        // O dono chamou esta pessoa para jogar.
+        page='online';const entering=enterRoom(code);if(S.phase!=='menu')showMenu();
+        await entering.catch(()=>{});sfx('turn');notice='Você vai jogar agora! Escolha o baralho.';render();break;
+      }
       if(error.status===400){stop(error.message);break;}
       notice=error.message;if(S.phase==='menu')render();else linkTrouble(error.message);
     }
@@ -3406,6 +3446,7 @@ async function watch(code){
     for(let k=0;k<(mine?8:15)&&here();k++){await wait(mine?.replay?20:130);pump();}
   }
   if(watching===code)watching='';
+  if(session&&page!=='online'||session&&spot?.codigo!==code)call('sair_plateia',{p_codigo:code}).catch(()=>{});
 }
 const linkTrouble=text=>{link.trouble=text;const el=document.getElementById('link-status');if(el)el.textContent=text;};
 async function listen(l){
@@ -3593,11 +3634,12 @@ function input(a){
   if(a.act==='watchCopy')return copyWatch(root.querySelector('[data-act=watchCopy]'));
   if(cfg?.watch&&S.phase!=='menu'){
     if(a.act==='hand')zoomCard(S.ps.flatMap(p=>p.h).find(c=>c.id===a.id),[]);
-    else if(a.act==='menu'){page='home';link.replay=false;doAct(a);}
+    else if(a.act==='menu'){page=session?'online':'home';link.replay=false;doAct(a);}
     else if(a.act==='animations'||a.act==='copyResult')doAct(a);
     return;
   }
   if(a.act==='again')return void again();
+  if(a.act==='crowdSwap'&&lounge())return void swapSeat(a.id,a.j===1);
   if(a.act==='quit'){
     if(!link.armed){link.armed=true;render();setTimeout(()=>{if(link?.armed&&S.phase!=='end'){link.armed=false;render();}},4000);return;}
     if(S.phase!=='end'){sendMove(-1-me,{});win(1-me,names[me]+' desistiu');render();pump();}

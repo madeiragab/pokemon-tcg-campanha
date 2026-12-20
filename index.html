@@ -609,7 +609,7 @@ html{overflow-x:clip}
 #tcg .open-rooms li.duelist{display:flex;flex-direction:row;text-align:left;align-items:center;gap:14px;padding:10px 16px;animation:room-in .35s}
 #tcg .open-rooms .who{display:grid;flex:1;min-width:0}
 #tcg .open-rooms .who strong{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
-#tcg .open-rooms li .gold{flex:none;width:auto;min-width:110px}
+#tcg .open-rooms li button{flex:none;width:auto;min-width:110px}
 #tcg .open-rooms li form{display:flex;gap:8px}
 #tcg .open-rooms li input{width:min(190px,34vw)}
 #tcg .lock{flex:none;color:var(--gold)}
@@ -631,6 +631,15 @@ html{overflow-x:clip}
   #tcg .online-hall .duelist{padding:10px 14px}
   #tcg .online-hall form>p.muted{display:none}
 }
+
+/* ---- Plateia ---- */
+#tcg .crowd{width:min(700px,100%);margin:14px auto 0;text-align:left}
+#tcg .crowd h3{margin:0 0 8px;font-size:15px}
+#tcg .crowd ul{display:grid;gap:8px;margin:0;padding:0;list-style:none;max-height:190px;overflow:auto}
+#tcg .crowd li{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-radius:12px;background:#ffffff0d;animation:room-in .35s}
+#tcg .crowd li strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tcg .crowd li button{flex:none;width:auto}
+@media(max-width:560px){#tcg .crowd li{flex-wrap:wrap;padding:10px 14px}#tcg .crowd li strong{flex:1 0 100%}#tcg .crowd li button{flex:1}}
 </style>
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
@@ -706,7 +715,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=da95fe7466';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=48c6382b49';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
