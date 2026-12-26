@@ -3246,7 +3246,7 @@ document.addEventListener('visibilitychange',callTurn);
 const declined=new WeakMap();
 function momentHTML(){
   if(pending||locked||S.phase!=='play'||S.t!==me||covered())return '';
-  const p=mine(),j=p.b.findIndex((b,k)=>b&&spellOf(b)?.moment&&declined.get(b)!==p.turn&&canPower(me,k));
+  const p=mine(),j=p.b.findIndex((b,k)=>b&&(spellOf(b)?.moment||p.turn===1&&power(b)==='Fan Call')&&declined.get(b)!==p.turn&&canPower(me,k));
   if(j<0)return '';
   const c=p.b[j].c,tag='data-j="'+j+'"';
   return '<div class="choice"><strong>'+escapeCardText(show(c.ability))+' · '+escapeCardText(show(c.n))+'</strong><p>'+escapeCardText(pt(c.abilityText)||abilityText[c.ability]||'')+'</p><div class="actions">'+btn('Usar agora','power',tag,false,'gold')+btn('Agora não','skipPower',tag)+'</div></div>';
@@ -3282,7 +3282,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='faa6beb9';
+const gameVersion='045f3d74';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4282,7 +4282,7 @@ if(n==="Grimsley's Move"&&p.turn===1){log("Grimsley's Move só pode ser usado a 
 if(searchSpec(c,p)){pending={kind:'search',card:c.id};render();return}
 if(Object.hasOwn(customCards,n)){if(!playOtherTrainer(p,c)){log(show(n)+' não teria efeito agora.');render();}return}
 if(n==="Lillie's Determination"){spend(p,c);p.d=shuffle(p.d.concat(p.h));p.h=[];draw(me,p.pr.length===6?8:6);log(`${names[me]} usou ${show(n)}.`)}sel=null;render()}
-function commitSearch(c,ids){let p=mine(),n=c.n,spec=searchSpec(c,p);let cs=ids.map(id=>p.d.find(x=>x.id===id)).filter(Boolean);if(n==='Nest Ball'&&(findSlot(p)<0||cs.length!==1))return;if(spec?.bench&&p.b.slice(1).filter(x=>!x).length<cs.length){err('Não há espaço no banco.');return}if(n==='Crispin'&&new Set(cs.map(x=>x.t)).size!==cs.length){err('Escolha Energias de tipos diferentes.');return}payCost(p,pending.paid);spend(p,c);for(let x of cs){take(p.d,x.id);if(n==='Nest Ball'||spec?.bench){p.h.push(x);place(me,x,findSlot(p))}else p.h.push(x)}shuffle(p.d);log(`${names[me]} usou ${show(n)}: ${cs.map(x=>show(x.n)).join(', ')||'nenhuma carta'}.`);pending=n==='Crispin'&&cs.length?{kind:'crispin',ids:cs.map(x=>x.id)}:null;sel=null;render()}
+function commitSearch(c,ids){let p=mine(),n=c.n,spec=searchSpec(c,p);let cs=ids.map(id=>p.d.find(x=>x.id===id)).filter(Boolean);if(n==='Nest Ball'&&(findSlot(p)<0||cs.length!==1))return;if(spec?.bench&&p.b.slice(1).filter(x=>!x).length<cs.length){err('Não há espaço no banco.');return}if(n==='Crispin'&&new Set(cs.map(x=>x.t)).size!==cs.length){err('Escolha Energias de tipos diferentes.');return}payCost(p,pending.paid);spend(p,c);for(let x of cs){take(p.d,x.id);if(n==='Nest Ball'||spec?.bench){const k=findSlot(p);p.h.push(x);place(me,x,k);p.b[k].played=false}else p.h.push(x)}shuffle(p.d);log(`${names[me]} usou ${show(n)}: ${cs.map(x=>show(x.n)).join(', ')||'nenhuma carta'}.`);pending=n==='Crispin'&&cs.length?{kind:'crispin',ids:cs.map(x=>x.id)}:null;sel=null;render()}
 function benchFromDeck(p,filter,n){
   for(let j=0;j<n&&findSlot(p)>0;j++){
     const card=searchTake(p,filter,1)[0];
