@@ -174,7 +174,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #game:has(.field)>.head .actions{flex-wrap:nowrap;gap:6px}
 #game:has(.field)>.head button{min-height:36px;padding:4px 12px;background:#1e1e1e;font-size:13px;white-space:nowrap}
 #tcg .rival{color:var(--gold)}
-#tcg .field{--b:min(28cqh,(100cqw - 2*var(--stats) - 60px)/3.64,420px);--a:min(100cqh - 2*var(--b) - 2*var(--gap),24cqw,600px);--gap:clamp(6px,2cqh,22px);
+#tcg .field{--b:min(28cqh,(100cqw - 2*var(--stats) - 12px*var(--slots,5))/(.728*var(--slots,5)),420px);--a:min(100cqh - 2*var(--b) - 2*var(--gap),24cqw,600px);--gap:clamp(6px,2cqh,22px);
   grid-area:field;container-type:size;min-width:0;min-height:0;border-radius:22px;background:linear-gradient(#1b1b1b,#101010 50%,#151515)}
 #tcg .table{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;padding:var(--gap) 10px}
 #tcg .half{position:relative;display:flex;align-items:center;justify-content:center;min-width:0}
@@ -209,6 +209,9 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #tcg .energies{position:absolute;z-index:2;right:4cqw;bottom:15cqw;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:1.5cqw;max-width:48cqw}
 #tcg .orb{display:grid;place-items:center;width:max(13px,14cqw);aspect-ratio:1;border:1px solid #fffc;border-radius:50%;background:var(--pc);box-shadow:0 1px 3px #0009}
 #tcg .orb svg{width:68%;fill:#fff}
+#tcg .orb{position:relative}
+#tcg .orb.wild{background:conic-gradient(#bd4d30,#a28c21,#487843,#316bba,#92549e,#bd4d30)}
+#tcg .orb b{position:absolute;right:-12%;bottom:-34%;z-index:1;font-style:normal;display:grid;place-items:center;min-width:64%;aspect-ratio:1;border-radius:50%;background:#111;color:#fff;font:800 max(8px,8cqw)/1 inherit;font-family:inherit}
 #tcg .poke .cond{position:absolute;z-index:2;top:32cqw;left:3cqw;max-width:88cqw;padding:1.5cqw 5cqw;border-radius:20px;background:#c8452f;color:#fff;font-size:max(9px,7.5cqw);font-weight:700;line-height:1.35}
 #tcg .poke .tool{position:absolute;z-index:2;top:15cqw;left:3cqw;max-width:88cqw;min-height:0;padding:1.5cqw 5cqw;overflow:hidden;border-radius:20px;background:#f4f1e6;color:#111111;font-size:max(9px,7.5cqw);font-weight:700;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
 #tcg .damage{position:absolute;z-index:21;top:30%;width:44%;font-size:calc(var(--a)*.27);font-weight:900;line-height:1;color:#fff;text-align:center;text-shadow:0 0 18px #ff3b1f,0 3px 0 #8d1d0c;pointer-events:none;animation:damage 1s both}
@@ -256,7 +259,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 /* Quase quadrada ou em pé: números em cima do banco, botões embaixo da mão */
 @media(max-aspect-ratio:11/10){
   #game:has(.field){--hand:clamp(92px,15dvh,210px);height:max(100dvh,560px);grid-template:"head" auto "field" minmax(0,1fr) "banner" auto "hand" auto "ctrl" auto / minmax(0,1fr)}
-  #tcg .field{--b:min(24cqh,(100cqw - 56px)/3.64);--a:min(100cqh - 2*var(--b) - 64px,60cqw)}
+  #tcg .field{--b:min(24cqh,(100cqw - 16px - 8px*var(--slots,5))/(.728*var(--slots,5)));--a:min(100cqh - 2*var(--b) - 64px,60cqw)}
   #tcg .half{flex-direction:column;gap:4px}
   #tcg .me{flex-direction:column-reverse}
   #tcg .stats{position:static;flex-wrap:nowrap;align-items:center;width:100%;height:24px;white-space:nowrap}
@@ -715,7 +718,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=fcd387ec8f';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=457901736a';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
