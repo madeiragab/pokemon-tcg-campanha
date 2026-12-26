@@ -621,7 +621,7 @@ const OLD=[
 // Deixa no mesmo formato as várias redações que as cartas usaram ao longo dos anos.
 function norm(text,name=''){
   let s0='';
-  let s=String(text||'').replace(/ you find there \(except (?:for )?([A-Z][^)]*)\)/g,' except $1 you find there').replace(/Discard all basic (\S+) Energy or all basic (\S+) Energy attached/g,'Choose all basic $1 Energy or all basic $2 Energy attached').replace(/<span[^>]*title="(\w+)"[^>]*>[^<]*<\/span>/g,(all,t)=>TYPE_CODE[t]?'{'+TYPE_CODE[t]+'}':all).replace(/<[^>]+>/g,'')
+  let s=String(text||'').replace(/, each with (\d+ HP or less),/g,' with $1').replace(/for each of your Benched ([^,.]+), you may search your deck for (an? [^.]+? card) and attach it to that [^.]+\./g,'you may search your deck for $2 for each of your Benched $1 and attach it to that Pokémon.').replace(/ you find there \(except (?:for )?([A-Z][^)]*)\)/g,' except $1 you find there').replace(/Discard all basic (\S+) Energy or all basic (\S+) Energy attached/g,'Choose all basic $1 Energy or all basic $2 Energy attached').replace(/<span[^>]*title="(\w+)"[^>]*>[^<]*<\/span>/g,(all,t)=>TYPE_CODE[t]?'{'+TYPE_CODE[t]+'}':all).replace(/<[^>]+>/g,'')
     .replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\[([GRWLPFDMYNC])\]/g,'{$1}').replace(/\s+/g,' ').replace(/oppponent/g,'opponent')
     .replace(new RegExp('\\b(?:'+typeNames+')+(?= less| more)','g'),w=>w.match(new RegExp(typeNames,'g')).map(t=>'{'+TYPE_CODE[t]+'}').join('')).replace(new RegExp('\\b(?:'+typeNames+'){2,}(?= Energy)','g'),w=>w.match(new RegExp(typeNames,'g')).map(t=>'{'+TYPE_CODE[t]+'}').join(''))
     .replace(new RegExp('(\\b[A-Z][a-z]+ )?\\b('+typeNames+')(?= (?:Energy|Pokémon|Mega|type|Weakness|Resistance)\\b)','g'),(all,w,t)=>w&&/Energy/.test(s0=all)||w&&!/^(?:Basic|Special|An?|Each|All|Any|The|If|Attach|Discard|Move|Search|Put|Your|Benched|Active|Evolution|As|When|That|Choose|Both)$/.test(w.trim())?all:(w||'')+'{'+TYPE_CODE[t]+'}')
@@ -1439,6 +1439,22 @@ const clauses=[
   [/^search your deck for (an?|up to \d+|\d+) (.+?) that evolves? from (.+?),? and put (?:it|them|that card) onto (?:.+?) to evolve (?:it|them)$/i,([n,k,w])=>{const t=targetOf(w),f=filterOf(k);return t&&f&&op(x=>evolveFromDeck(x,t,f),{can:x=>targets(t,x).length>0,...val(25)});}],
   [/^for each of (those Pokémon|your .+?), search your deck for an? (.+?) and attach it to (?:that|it|the).*$/i,([w,c])=>{const t=targetOf(w),g=groupsOf('a '+c);return t&&g&&op(x=>attachTo(x,x.p.d,g,{...t,k:0},{hidden:true,each:true}),{can:x=>targets(t,x).length>0,...val(x=>16*targets(t,x).length)});}],
   [/^for each of (those Pokémon|your .+?), search your deck for a card that evolves from (?:that Pokémon|it) and put it onto (?:that Pokémon|it) to evolve it$/i,([w])=>{const t=targetOf(w);return t&&op(x=>evolveFromDeck(x,{...t,k:0},()=>true),val(x=>20*targets(t,x).length));}],
+  [/^(?:choose|discard) (an?|up to \d+)(?: in any combination of)? Pokémon Tools?(?: cards?)?( or Special Energy(?: cards?)?)?(?: (?:attached to|from) (any Pokémon|1 of your opponent's Pokémon))?,? (?:and|or) (?:any )?Stadiums?(?: cards?)? in play(?: «\w+»)?,?(?: and (put|discard) (?:it|them|those cards)(?: in the Lost Zone)?)?$/i,([n,sp,who_,how])=>{
+    const max=count(n.replace(/up to /i,'')),foe=/opponent/i.test(who_||''),f=c=>c.k==='T'||!!sp&&c.special;
+    const some=(x,i)=>unitsOf(S.ps[i]).some(u=>pieces(u.b,f).length);
+    return op(x=>wreck(x,max,/up to/i.test(n),foe,!!sp,/put/i.test(how||'')),{can:x=>!!S.stadium||some(x,1-x.i)||!foe&&some(x,x.i),...val(x=>some(x,1-x.i)?12:S.stadium?3:0)});}],
+  [/^search your deck for (an? .+? card) for each of your Benched (.+?) and attach it to that Pokémon$/i,([w,who_])=>{
+    const g=groupsOf(w),f=filterOf(who_);if(!g||!f)return null;
+    const spots=(x,had=[])=>unitsOf(x.p,(b,j)=>j>0&&f(b.c,b)&&!had.includes(b));
+    return op(function*(x){
+      begin(x);const n=spots(x).length,l=yield* choose(x,x.p.d,[{...g[0],min:0,max:n}],{title:'Busque',of:'no baralho',hidden:true,pick:l=>l.slice(0,n)}),had=[];
+      for(const c of l){
+        const free=spots(x,had),same=new Set(l.map(c=>c.n)).size===1&&l.length===n;
+        const u=free.length===1||same?free[0]:yield* ask(x,askUnit('Quem recebe '+show(c.n)+'?',free,{pick:fuel(x.p)}));
+        had.push(u.b);take(x.p.d,c.id);u.b.en.push(c);log(show(u.b.c.n)+' recebeu '+show(c.n)+'.');
+      }
+      shuffle(x.p.d);finish(x,l.length);
+    },{can:x=>spots(x).length>0&&x.p.d.length>0,...val(x=>spots(x).length*15)});}],
   [/^search your deck for (an?|\d+) cards?$/i,([n])=>op(function*(x){begin(x);const l=yield* choose(x,x.p.d,[{f:()=>true,min:count(n),max:count(n)}],{title:'Busque',of:'no baralho'});x.got=l;finish(x,l.length);},val(14))],
   [/^shuffle your deck, then put (?:that card|those cards) on top of it(?: in any order)?$/i,()=>op(function*(x){const l=yield* arrange(x,x.got,best(x.p,1));for(const c of l)take(x.p.d,c.id);shuffle(x.p.d);x.p.d.unshift(...l);})],
   [new RegExp('^(put|shuffle|return|discard) (.+?) (?:from (your|your opponent\'s) (discard pile|hand)(?: or your hand)?) ?('+DEST+')?(?: in any order)?$','i'),([v,w,who,from,to])=>{
@@ -1662,7 +1678,25 @@ function copier(w){
   const t=targetOf(w.replace(/ in play$/,''));
   return t&&{copy:(x)=>targets(t,x).filter(u=>u.b!==x.b&&!blocked(u.b,x)).flatMap(u=>u.b.c.att.map(unfx).filter(a=>!a.fx&&!(a.sim?.ops||[]).some(o=>o.copy)).map(a=>({u,a}))),pre:true};
 }
-function dropStadium(){if(!S.stadium)return;log('Estádio descartado: '+show(S.stadium)+'.');S.stadium='';}
+function dropStadium(lost){
+  if(!S.stadium)return;
+  // A carta do Estádio já está no descarte de quem jogou: para a Zona Perdida, sai de lá.
+  const p=S.ps[S.stadiumBy],c=lost&&p?.discard.findLast(c=>c.n===S.stadium);if(c)(p.lost||=[]).push(take(p.discard,c.id));
+  log((lost?'Estádio para a Zona Perdida: ':'Estádio descartado: ')+show(S.stadium)+'.');S.stadium='';
+}
+// Tira Ferramentas (ou Energias especiais) e o Estádio da mesa, uma carta por vez.
+function* wreck(x,max,few,foe,special,lost){
+  const f=c=>c.k==='T'||special&&c.special;let n=0;
+  const found=()=>[1-x.i,-1,...(foe?[]:[x.i])].flatMap(i=>i<0?(S.stadium?[{}]:[]):unitsOf(S.ps[i]).filter(u=>!blocked(u.b,x)).flatMap(u=>pieces(u.b,f).map(c=>({c,u}))));
+  for(let l=found();n<max&&l.length;l=found()){
+    const names_=l.map(({c,u})=>c?show(c.n)+' em '+show(u.b.c.n)+(u.i===x.i?' (seu)':''):'Estádio '+show(S.stadium)),stop=few&&n>0||x.opt;
+    const k=l.length===1&&!stop?0:yield* ask(x,askOption('Tirar qual carta?',[...names_,...(stop?['Parar']:[])],{pick:()=>stop&&l[0].u?.i===x.i?l.length:0}));
+    const z=l[k];if(!z)break;n++;
+    if(!z.c){dropStadium(lost);continue;}
+    detach(z.u.b,z.c);send(x,S.ps[z.u.i],[z.c],lost?'the Lost Zone':'discard');log(show(z.u.b.c.n)+' perdeu '+show(z.c.n)+'.');
+  }
+  finish(x,n);
+}
 
 // Troca a carta do Pokémon por outra; Energias, dano e condições ficam.
 function* replaceCard(x,pile,groups,u,back){
@@ -2720,7 +2754,7 @@ function playOtherTrainer(p,c){
   const i=S.ps.indexOf(p),n=c.n,place_=stadiums.includes(n);
   if(!available(p,c)||isBot(i)&&!trainerSim[n])return false;
   // shortcut: a carta vai ao descarte e só o nome do Estádio fica em jogo; mudar se um efeito precisar da carta na mesa.
-  if(place_){p.stadiumTurn=p.turn;S.stadium=n;}
+  if(place_){p.stadiumTurn=p.turn;S.stadium=n;S.stadiumBy=i;}
   spend(p,c);log(names[i]+' usou '+show(n)+'.');
   if(!trainerSim[n])log('Efeito não simulado de '+show(n)+': '+pt(trainerText[n]));
   flush(i);
@@ -3245,7 +3279,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='7ab1a704';
+const gameVersion='52df7732';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
