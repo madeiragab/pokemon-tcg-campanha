@@ -3135,6 +3135,7 @@ function momentHTML(){
 }
 // Botão direito (ou toque longo) numa carta da mão: só abre para ler, sem selecionar.
 root.addEventListener('contextmenu',event=>{
+  const unit=event.target.closest('[data-act=target]');if(unit){event.preventDefault();openUnit(unit);return;}
   const el=event.target.closest('[data-act=hand]');
   if(!el)return;
   event.preventDefault();
@@ -3163,7 +3164,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='633793c4';
+const gameVersion='eeff423a';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -3907,15 +3908,17 @@ function retreatPaid(i){
   if(auras('slip').some(({x})=>x.i!==i)&&!flip({i})){log(show(p.b[0].c.n)+' não conseguiu recuar: coroa.');return false;}
   payRetreat(p,p.b[0],retreatCost(p.b[0]));return true;
 }
-function payable(b,at){
-  if(!b||!at)return false;
+// Energias que ainda faltam para pagar o ataque, por tipo.
+function lacking(b,at){
   const cost=costOf(b,at),units=energyOn(b),want=Object.entries(cost).flatMap(([t,n])=>t==='C'?[]:Array(Math.max(0,n)).fill(t)),taken=[];
   const need=want.length+(cost.C||0),discount=toolOf(b)==='Sparkling Crystal'&&b.c.tera?1:0;
-  if(units.length<need-discount)return false;
   // Cada Energia paga um símbolo só; quem serve para vários tipos cede lugar.
   const seat=(k,seen)=>units.some((u,j)=>serves(u,want[k])&&!seen.has(j)&&(seen.add(j),taken[j]===undefined||seat(taken[j],seen))&&(taken[j]=k,true));
-  return want.filter((_,k)=>!seat(k,new Set())).length<=discount;
+  const typed=want.filter((_,k)=>!seat(k,new Set())),plain=Math.max(0,need-units.length-typed.length);
+  return {list:[...typed,...Array(plain).fill('Incolor')],discount};
 }
+const payable=(b,at)=>{if(!b||!at)return false;const {list,discount}=lacking(b,at);return list.length<=discount;};
+const lackText=(b,at)=>{const n={};for(const t of lacking(b,at).list)n[t]=(n[t]||0)+1;return Object.entries(n).map(([t,k])=>k+' '+t).join(' + ');};
 function attacks(p,b=p.b[0]){
   if(!b)return [];
   const own=b.c.att.flatMap(at=>at.fx==='joker'
@@ -4391,7 +4394,7 @@ const slotsOf=p=>Math.max(5,benchSize(p),benched(p).length);
 const benchHTML=i=>{const p=S.ps[i];let free=slotsOf(p)-benched(p).length;return p.b.slice(1).map((b,j)=>b||free-->0?pokeHTML(b,j+1,i):'').join('');};
 function orbHTML(e,b){
   const units=e.special?energyUnits(e,b):[[e.t]],wild=units.includes(ANY),t=!wild&&units[0]?.[0]||e.t;
-  return `<i class="orb${wild?' wild':''}" title="${escapeCardText(e.special?show(e.n)+': vale '+units.length:e.t)}" style="--pc:${color[t]}">${sym[t]}${units.length>1?`<b>${units.length}</b>`:''}</i>`;
+  return `<i class="orb${wild?' wild':''}" title="${escapeCardText(e.special?show(e.n)+': vale '+units.length:e.t)}" style="--pc:${color[t]}">${units.length>1?`<b>${units.length}</b>`:sym[t]}</i>`;
 }
 function pokeHTML(b,j,i){
   if(!b)return `<div class="slot">Vazio</div>`;
@@ -4891,10 +4894,10 @@ if(setup){actions=c?.k==='P'&&!c.stage?btn(!active?'Colocar como ativo':'Colocar
 if(play){
 if(c?.k==='P'&&!c.stage)actions+=btn('Colocar no banco','basic','',findSlot(p)<0||!canBench(me,c),'gold');
 if(c&&canOwnPower(me,c))actions+=btn(escapeCardText(show(c.ability)),'ownPower','data-id="'+c.id+'"',false,'gold');
-if(c?.k==='P'&&c.stage)actions+=btn(`Evoluir ${b?.c.n||'Pokémon'}`,'evolve','',!canEvo(p,c,target),'gold');
+if(c?.k==='P'&&c.stage)actions+=btn(`Evoluir ${b?.c.n||'Pokémon'}${b&&canEvo(p,c,target)&&endsTurn(c,b)?'<small>Sem Spirit Link: encerra a vez</small>':''}`,'evolve','',!canEvo(p,c,target),'gold');
 if(c?.k==='E'){actions+=btn('Ligar energia','attach','',p.attached||!b||!canEnergy(me,c,b),'gold');if(b&&c.special&&energyRule(c).only&&!energyRule(c).only(b.c,b))actions+='<span class="muted">Esta Energia não pode ser ligada a '+escapeCardText(show(b.c.n))+'.</span>';if(turboOK(p,target,c))actions+=btn('Turbo Animado','turbo')}
 if(c?.k==='T')actions+=btn(`Usar ${show(c.n)}`,'trainer','',!available(p,c)||c.n==='Rare Candy'&&!p.h.some(x=>x.k==='P'&&x.stage===2&&p.b.some((b,j)=>b&&canEvo(p,x,j,true))),'gold');
-if(active){for(let [i,at] of attacks(p,active).entries())actions+=btn(`${show(at.n)} · ${at.fx==='inferno'?'90×':at.dmg||at.d}`,'attack',`data-j="${i}"`,!attackOK(me,at),'gold');if(target>0&&b)actions+=btn('Recuar para este Pokémon','retreat','',!canRetreat(p))}
+if(active){for(let [i,at] of attacks(p,active).entries())actions+=btn(`${show(at.n)} · ${at.fx==='inferno'?'90×':at.dmg||at.d}${payable(active,at)?'':`<small>Falta ${lackText(active,at)}</small>`}`,'attack',`data-j="${i}"`,!attackOK(me,at),'gold');if(target>0&&b)actions+=btn('Recuar para este Pokémon','retreat','',!canRetreat(p))}
 p.b.forEach((x,k)=>{
   if(canPower(me,k))actions+=btn(escapeCardText(show(x.c.ability))+' · '+escapeCardText(show(x.c.n)),'power','data-j="'+k+'"');
   if(x?.c.fossil)actions+=btn('Descartar '+escapeCardText(show(x.c.n)),'dropFossil','data-j="'+k+'"');
@@ -5011,19 +5014,24 @@ function zoomCard(c,moves,status){
 }
 cardDialog.addEventListener('click',event=>{if(event.target===cardDialog)cardDialog.close();});
 // Antes de o jogo tratar o clique: ele escolhe um alvo, ou é só para ver a carta?
-let choosing=false;
+let choosing=false,aimed='';
 root.addEventListener('click',event=>{
   const el=event.target.closest('[data-act=target]'),kind=pending?.kind;
   choosing=!!el&&(sel!==null&&+el.dataset.i===me||['promote','reign','switch'].includes(kind)&&+el.dataset.i===me||kind==='ask'&&!!pending.q.units?.some(u=>u.i===Number(el.dataset.i)&&u.j===Number(el.dataset.j))||kind==='boss'&&+el.dataset.i!==me);
+  if(!el||kind||sel===null){aimed='';return;}
+  const key=sel+':'+el.dataset.j;if(choosing&&aimed===key)choosing=false;else aimed=choosing?key:'';
 },true);
 root.addEventListener('click',event=>{
   const el=event.target.closest('[data-act=target]');
   if(!el||choosing||event.target.closest('[data-inspect]'))return;
+  openUnit(el);
+});
+function openUnit(el){
   const i=Number(el.dataset.i),j=Number(el.dataset.j),unit=S.ps[i].b[j];
   if(!unit)return;
   const energy=Object.entries(unit.en.reduce((sum,e)=>({...sum,[e.t]:(sum[e.t]||0)+1}),{})).map(([type,n])=>n+' '+type).join(', ');
   zoomCard(unit.c,i!==me||cfg.watch?[]:unitMoves(j),names[i]+' · '+Math.max(0,hpOf(unit)-unit.dmg)+'/'+hpOf(unit)+' PV · vale '+unit.c.prize+(unit.c.prize>1?' prêmios':' prêmio')+' · '+(energy?'Energias: '+energy:'Sem energias')+(unit.tool?' · Ferramenta: '+show(unit.tool.n):''));
-});
+}
 root.addEventListener('keydown',event=>{
   if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-act=hand],[data-act=target]')){event.preventDefault();event.target.click();}
 });

@@ -211,7 +211,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);overscroll
 #tcg .orb svg{width:68%;fill:#fff}
 #tcg .orb{position:relative}
 #tcg .orb.wild{background:conic-gradient(#bd4d30,#a28c21,#487843,#316bba,#92549e,#bd4d30)}
-#tcg .orb b{position:absolute;right:-12%;bottom:-34%;z-index:1;font-style:normal;display:grid;place-items:center;min-width:64%;aspect-ratio:1;border-radius:50%;background:#111;color:#fff;font:800 max(8px,8cqw)/1 inherit;font-family:inherit}
+#tcg .orb b{color:#fff;font-style:normal;font-weight:800;font-size:max(9px,10cqw);line-height:1;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}\n#tcg button small{display:block;margin-top:2px;font-size:12px;font-weight:600;opacity:.85}
 #tcg .poke .cond{position:absolute;z-index:2;top:32cqw;left:3cqw;max-width:88cqw;padding:1.5cqw 5cqw;border-radius:20px;background:#c8452f;color:#fff;font-size:max(9px,7.5cqw);font-weight:700;line-height:1.35}
 #tcg .poke .tool{position:absolute;z-index:2;top:15cqw;left:3cqw;max-width:88cqw;min-height:0;padding:1.5cqw 5cqw;overflow:hidden;border-radius:20px;background:#f4f1e6;color:#111111;font-size:max(9px,7.5cqw);font-weight:700;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
 #tcg .damage{position:absolute;z-index:21;top:30%;width:44%;font-size:calc(var(--a)*.27);font-weight:900;line-height:1;color:#fff;text-align:center;text-shadow:0 0 18px #ff3b1f,0 3px 0 #8d1d0c;pointer-events:none;animation:damage 1s both}
@@ -718,7 +718,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=457901736a';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=87620fa368';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
