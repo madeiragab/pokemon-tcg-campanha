@@ -508,7 +508,10 @@ for(const host of [root,cardDialog])host.addEventListener('error',onCardImage,tr
 root.addEventListener('click',event=>{
   const button=event.target.closest('[data-inspect],[data-catalog]');
   if(!button)return;
-  openCardDetails(button.dataset.catalog?catalogCard(button.dataset.catalog):visibleCard(Number(button.dataset.inspect)));
+  const shown=button.dataset.catalog?catalogCard(button.dataset.catalog):visibleCard(Number(button.dataset.inspect)),sim=shown&&shown.n===S.stadium&&S.phase==='play'&&trainerSim[shown.n];
+  if(!sim?.stadium||!sim.run||cfg.watch)return openCardDetails(shown);
+  const ready=S.t===me&&!!root.querySelector('[data-act=stadium]');
+  zoomCard(shown,ready?[{act:'stadium',label:'Usar '+show(shown.n)}]:[],ready?'':S.t!==me?'Você pode usar na sua vez.':S.ps[me].stadiumUse===S.ps[me].turn?'Você já usou nesta vez.':'Agora não dá para usar: falta carta para o efeito.');
 });
 
 function deckDetails(){
@@ -3279,7 +3282,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='63b54126';
+const gameVersion='faa6beb9';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
