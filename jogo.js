@@ -612,7 +612,7 @@ const OLD=[
   [/in your discard pile (that (?:has|have) "[^"]+" in its name), and switch/g,'$1 in your discard pile, and switch'],[/, in (?:their|each player's) hand, and in (?:their|each player's) discard pile/g,''],[/each Pokémon in play (has no Abilit)/g,'each Pokémon «both» $1'],
   // contínuos
   [/'s Retreat Cost is 0\b/g," has no Retreat Cost"],[/(?:If|when) ([^.]+?), once during your turn, you may/gi,'Once during your turn, if $1, you may'],[/^Your Pokémon(?: in play)? have no Retreat Cost, except (.+)\./g,'Your Pokémon, except $1, have no Retreat Cost.'],[/During your turn, if ([^.]+?), whenever/g,'If $1, whenever'],[/Once at the end of your turn, (?:(if [^.]+?), )?you may use this Ability\. (\w)/g,(_,c,w)=>'Once at the end of your turn, '+(c?c+', ':'')+'you may '+w.toLowerCase()],
-  [/No more Evolution cards can be played/g,"Each player can't play any Evolution cards from their hand"],[/can't play any more Trainer cards this turn/g,"can't play any more Trainer cards this turn"],...[1,2,3].map(()=>[/\b(Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Fairy|Dragon)(?=(?:,? or|,? and|,)(?: an?| \d)? \{\w\})/g,w=>'{'+TYPE_CODE[w]+'}']),
+  [/No more Evolution cards can be played/g,"Each player can't play any Evolution cards from their hand"],[/can't play any more Trainer cards this turn/g,"can't play any more Trainer cards this turn"],...[1,2,3].map(()=>[/\b(Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Fairy|Dragon)(?=(?:,? or|,? and|,)(?: an?| \d| [Bb]asic)? \{\w\})/g,w=>'{'+TYPE_CODE[w]+'}']),
   [/Pokémon that have (\d+ or (?:less|fewer|more)) Energy attached can't attack/g,"your opponent's Pokémon that have $1 Energy attached can't attack"],[/[Ii]f (your opponent|they) attach(es)? an Energy card/g,'whenever $1 attach$2 an Energy card'],[/until the end of your opponent's next turn, (?=each|your|all)/gi,"Until the end of your opponent's next turn, "],
   [/(Choose (?:1 of|an attack)[^.]*?attacks?)\. [\w' -]+ copies that attack except for its Energy costs?[^.]*\./g,'$1 and use it as this attack.'],[/Your opponent chooses an attack from 1 of their Pokémon in play\. Use the chosen attack as this attack\./g,'Your opponent chooses an attack from 1 of their Pokémon and you use it as this attack.'],
   [/Discard the top card of your deck, and if that card is an? ([^.]+?), choose 1 of its attacks and use it as this attack\./g,'Discard the top card of your deck. Choose an attack from a $1 you find there and use it as this attack.'],
@@ -919,7 +919,7 @@ function readAmount(phrase){
     m[2]=m[2].replace(/^this Pokémon and your opponent's Active Pokémon$/i,'both Active Pokémon');const w=m[1],type=w.match(/\{(\w)\}/)?.[1];
     t=sumOf(/^(?:both Active|all) Pokémon$/i.test(m[2])?m[2].replace(/^all /i,'all ')+(/^all/i.test(m[2])?' «both»':''):m[2],b=>/Basic|Special/i.test(w)?b.en.filter(e=>/Special/i.test(w)===!!e.special&&(!type||e.t===LETTER[type])).length:energyCount(b,type&&LETTER[type]));return t&&t.n;
   }
-  if(m=s.match(/^(\{\w\}) Energy and each (\{\w\}) Energy attached to (.+)$/i)){const a=amountOf(m[1]+' Energy attached to '+m[3]),b=amountOf(m[2]+' Energy attached to '+m[3]);return a&&b&&(x=>a(x)+b(x));}
+  if(m=s.match(/^((?:basic )?\{\w\})(?: Energy(?: cards?)?)? and (?:each )?((?:basic )?\{\w\}) Energy(?: cards?)? attached to (.+)$/i)){const a=amountOf(m[1]+' Energy attached to '+m[3]),b=amountOf(m[2]+' Energy attached to '+m[3]);return a&&b&&(x=>a(x)+b(x));}
   if(m=s.match(/^(?:(\{\w\}) Energy attached to this Pokémon but not used to pay for this attack's Energy cost|extra (\{\w\} )?Energy attached to this Pokémon(?: «extra»)?)$/i)){const t=LETTER[(m[1]||m[2]||'')[1]];return x=>{const c=costOf(x.b,x.at),need=t?c[t]||0:Object.values(c).reduce((a,b)=>a+b,0),spare=energyCount(x.b)-Object.values(c).reduce((a,b)=>a+b,0);return Math.max(0,Math.min(spare,energyCount(x.b,t)-need));};}
   if(m=s.match(/^(?:different )?type of Basic Energy(?: card)? in your discard pile$/i))return x=>new Set(x.p.discard.filter(basicEnergy).map(e=>e.t)).size;
   if(m=s.match(/^(?:different )?type of Basic Energy attached to (.+)$/i)){const g=targetOf(m[1]);return g&&(x=>new Set(targets(g,x).flatMap(u=>u.b.en.filter(basicEnergy).map(e=>e.t))).size);}
@@ -3279,7 +3279,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='52df7732';
+const gameVersion='63b54126';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
