@@ -1072,7 +1072,17 @@ const askOption=(title,options,o={})=>({title,options,...o});
 // Gatilhos de ações do jogo (evoluir, ligar Energia, sair do ativo) esperam a ação terminar.
 const react=gen=>{if(S.phase==='play')(S.after||=[]).push(gen);};
 const flush=i=>play(i,(function*(){})(),()=>settled(i));
+function recycle(){
+  if(S.phase==='setup')return;
+  const own=c=>c.special&&energyRule(c).recycle;
+  for(const p of S.ps){
+    for(const c of p.discard.filter(c=>c.wasInPlay&&own(c))){p.h.push(take(p.discard,c.id));log(show(c.n)+' voltou para a mão de '+names[S.ps.indexOf(p)]+'.');}
+    for(const c of [...p.h,...p.d])if(c.wasInPlay)delete c.wasInPlay;
+    for(const b of p.b)if(b)for(const c of b.en)if(own(c))c.wasInPlay=true;
+  }
+}
 function dropMisfits(){
+  recycle();
   if(S.phase==='setup')return;
   for(const p of S.ps)for(const b of p.b)if(b)for(const c of [...b.en]){const only=c.special&&energyRule(c).only;if(only&&!only(b.c,b)){take(b.en,c.id);p.discard.push(c);log(show(c.n)+' não pode ficar em '+show(b.c.n)+' e foi descartada.');}}
 }
@@ -2253,6 +2263,7 @@ function parseEnergy(text,name){
     }
     if(m=s.match(/^This card can only be attached to (?:a |an )?(.+)\.$/i)){const f=filterOf(m[1]);if(!f)return null;out.only=f;continue;}
     if(/^If this card is discarded by an effect of an attack used by .+? this card is attached to, (?:put this card into your hand|attach this card from your discard pile to that Pokémon) after .+$/i.test(s)){out.back=/hand/i.test(s)?'hand':'stay';continue;}
+    if(/^If this card is (?:discarded from play, put it into your hand instead of the discard pile|put into your discard pile from play, return it to your hand)\.$/i.test(s)){out.recycle=true;continue;}
     if(/^This effect of your .+ can't be applied more than once per game\.$/i.test(s)){held.push('@once');continue;}
     if(/^If this card is attached to anything other than .+, discard this card\.$/i.test(s))continue;
     if(/^This card provides? .* while in play.*$/i.test(s))return null;
@@ -2432,7 +2443,7 @@ const costOf=(b,at)=>{
 };
 const canEnergy=(i,c,b)=>!auras('noEnergy').some(({e,x})=>e.test(unitOf(b),x)&&(!e.f||e.f(c)))&&!(c.special&&energyRule(c).only&&!energyRule(c).only(b.c,b));
 // Paga o recuo: solta cartas até somar o custo.
-function payRetreat(p,b,n){while(n>0&&b.en.length){const e=b.en.find(e=>energyUnits(e,b).length===1)||b.en[0];n-=energyUnits(e,b).length;p.discard.push(take(b.en,e.id));}}
+function payRetreat(p,b,n){while(n>0&&b.en.length){const e=b.en.find(e=>energyUnits(e,b).length===1)||b.en[0];n-=energyUnits(e,b).length;p.discard.push(take(b.en,e.id));}recycle();}
 const trainerSim={};
 // Ferramentas das cartas originais, pelo texto impresso.
 Object.assign(toolFx,{
@@ -3282,7 +3293,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='045f3d74';
+const gameVersion='8065e4d0';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4013,7 +4024,7 @@ const own=auras('evolveAs').some(({e,x})=>e.test(unitOf(b),x)&&e.f(c)),quick=!ca
 if(candy)return c.stage===2&&!b.c.stage&&(comesFrom(c.basic,b.c)||Object.values(db).some(x=>comesFrom(c.prev,x)&&comesFrom(x.prev,b.c)))&&b.born<p.turn&&p.turn>1;const boost=j===0&&power(b)==='Boosted Evolution'&&c.prev==='Eevee';const rainbow=power(b)==='Rainbow DNA'&&c.prev==='Eevee'&&c.prize===2;return (boost||quick||p.turn>1&&b.born<p.turn)&&(comesFrom(c.prev,b.c)||rainbow||own)}
 function searchTake(p,filter,n,destination=p.h){let picked=[];for(let k=0;k<n;k++){let idx=p.d.findIndex(filter);if(idx<0)break;let c=p.d.splice(idx,1)[0];destination.push(c);picked.push(c)}shuffle(p.d);return picked}
 function evolve(i,c,j,candy=false){let p=S.ps[i],b=p.b[j];if(!canEvo(p,c,j,candy))return false;tally(i,c);take(p.h,c.id);b.c=c;b.stack.push(c);b.evo=p.turn;b.evoHand=true;megaDone(i,c,b);clean(b,true);b.powerTurn=0;react(fire('onEvolve',{last:[unitOf(b)]},(e,x)=>e.self?x.b===b:!e.foe||x.i!==i));log(`${names[i]} evoluiu para ${show(c.n)}${candy?' com Rare Candy':''}.`);if(c.ability==='Infernal Reign'){if(!isBot(i)){pending={kind:'reign',left:Math.min(3,p.d.filter(x=>x.k==='E'&&x.t==='Fogo').length)};if(!pending.left)pending=null}else searchTake(p,x=>x.k==='E'&&x.t==='Fogo',3,b.en)}if(c.ability==='Jewel Seeker'&&p.b.some(x=>x?.c.tera))if(!isBot(i))react(fetch(contextOf(i,b,{used:true,src:'ability'}),[{f:x=>x.k==='T',min:0,max:2}],'hand'));else searchTake(p,x=>x.k==='T',Math.min(2,Math.max(0,p.d.length-4)));return true}
-function attach(i,c,j,turbo=false){let p=S.ps[i],b=p.b[j];if(!b||c.k!=='E'||!canEnergy(i,c,b))return false;if(turbo){if(!turboOK(p,j,c))return false;S.turbo++}else{if(p.attached)return false;p.attached=true}take(p.h,c.id);b.en.push(c);react(onAttach(i,b,c));log(`${names[i]} ligou energia ${c.special?c.n:c.t} a ${show(b.c.n)}${turbo?' via Excited Turbo':''}.`);return true}
+function attach(i,c,j,turbo=false){let p=S.ps[i],b=p.b[j];if(!b||c.k!=='E'||!canEnergy(i,c,b))return false;if(turbo){if(!turboOK(p,j,c))return false;S.turbo++}else{if(p.attached)return false;p.attached=true}take(p.h,c.id);b.en.push(c);recycle();react(onAttach(i,b,c));log(`${names[i]} ligou energia ${c.special?c.n:c.t} a ${show(b.c.n)}${turbo?' via Excited Turbo':''}.`);return true}
 function turboOK(p,j,c){return j>0&&p.b[j]?.c.t==='Fogo'&&c?.t==='Fogo'&&p.b.some(b=>evoName(b?.c)==='Oricorio ex')&&p.b.some(b=>b?.c.t==='Fogo'&&b.c.prize===3)}
 function swap(p,j){if(j<1||!p.b[j])return false;const old=p.b[0],i=S.ps.indexOf(p);if(old)clean(old);[p.b[0],p.b[j]]=[p.b[j],old];
   if(S.t===i){p.b[0].arrived=p.turn;if(old){old.wentBack=p.turn;react(fire('onLeave',{last:[unitOf(old)]},(e,x)=>x.i!==i));}}
@@ -4104,6 +4115,7 @@ function resolveKnockouts(endAfter=true,blow=null){
     rival.h.push(...prizes);
     log(`${show(b.c.n)} nocauteado. ${names[1-i]} recebeu ${prizes.length} prêmio(s).`);
   }
+  recycle();
   if(!losses.length&&S.ps.every(p=>p.pr.length&&p.b[0]))return;
   const scores=S.ps.map((p,i)=>Number(!p.pr.length)+Number(!S.ps[1-i].b.some(Boolean)));
   if(scores.some(Boolean)){
