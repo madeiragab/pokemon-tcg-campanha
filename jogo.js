@@ -859,7 +859,8 @@ function readFilter(phrase){
   // Nome tem de existir no catálogo: frase mal lida não pode virar "carta que nunca aparece".
   if(new RegExp('^(?:'+typeNames+')$').test(s))return null;
   const plain=s.replace(/-(GX|EX)$/,' $1'),n=[s,plain,plain.replace(/s$/,'')].find(n=>cardNames().has(n));
-  return n?c=>evoName(c)===n||evoName(c)===n+' δ':null;
+  const same=n&&n.replace(/-EX$/,' EX');
+  return n?c=>evoName(c)===same||evoName(c)===n+' δ':null;
 }
 let nameSet=null;
 const cardNames=()=>nameSet||=new Set([...allCards().map(c=>c.name),...Object.values(db).map(evoName)]);
@@ -2276,6 +2277,8 @@ Object.assign(toolFx,{
   'Rescue Board':parseTool("The Retreat Cost of the Pokémon this card is attached to is {C} less. If that Pokémon's remaining HP is 30 or less, it has no Retreat Cost."),
   'Punk Helmet':parseTool("If the {D} Pokémon this card is attached to is in the Active Spot and is damaged by an attack from your opponent's Pokémon (even if this Pokémon is Knocked Out), place 4 damage counters on the Attacking Pokémon.")
 });
+// Pokémon EX (maiúsculo) é outra categoria que Pokémon ex: só o hífen muda.
+const sameEX=name=>name.replace(/-EX$/,' EX');
 function registerCard(raw){
   const c={...raw,n:cleanCardText(raw.n)};
   if(!c.n)throw new Error('A carta precisa de um nome.');
@@ -2294,10 +2297,10 @@ function registerCard(raw){
   }else if(c.k==='E'){
     db[c.n]={n:c.n,k:'E',t:type(c.t)||'Incolor',special:true,text:String(c.text||''),base:own};
   }else{
-    p(c.n,Math.max(10,Number(c.h)||10),type(c.t)||'Incolor',[0,1,2].includes(c.stage)?c.stage:0,cleanCardText(c.prev),[1,2,3].includes(c.prize)?c.prize:1,
+    p(c.n,Math.max(10,Number(c.h)||10),type(c.t)||'Incolor',[0,1,2].includes(c.stage)?c.stage:0,(/^M /.test(own)?cleanCardText(c.prev).replace(/-ex$/,'-EX'):cleanCardText(c.prev)).replace(/-EX$/,' EX'),[1,2,3].includes(c.prize)?c.prize:1,
       (c.att||[]).map(attackOf),
       cleanCardText(c.ability),type(c.weak),Math.max(0,Number(c.ret)||0));
-    Object.assign(db[c.n],{base:cleanCardText(c.base)||c.n,basic:cleanCardText(c.basic),abilityText:String(c.abilityText||''),abil:parseAbility(c.abilityText,cleanCardText(c.base)||c.n),...(type(c.resist)&&{resist:c.resist}),...(c.tera&&{tera:true})});
+    Object.assign(db[c.n],{base:sameEX(cleanCardText(c.base)||c.n),basic:cleanCardText(c.basic),abilityText:String(c.abilityText||''),abil:parseAbility(c.abilityText,cleanCardText(c.base)||c.n),...(type(c.resist)&&{resist:c.resist}),...(c.tera&&{tera:true})});
   }
   if(c.img)cardImages[c.n]={get small(){return c.img();},edition:c.edition};
   customCards[c.n]=c;
@@ -3113,7 +3116,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='1c3e5a06';
+const gameVersion='76f7013d';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
