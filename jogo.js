@@ -596,6 +596,7 @@ const OLD=[
   [/[Dd]raw cards from your deck until/g,'Draw cards until'],[/(?:[Tt]hen, )?(?:count the number of cards in your opponent's hand and draw that many cards|draw a number of cards equal to the number of cards in your opponent's hand)/g,"draw a card for each card in your opponent's hand"],[/Count the number of cards in your opponent's hand\. Put that many damage counters on ([^.]+)\./g,"Put 1 damage counter on $1 for each card in your opponent's hand."],[/ other cards in your hand/g,' cards in your hand'],[/^When you play this card, you may/g,'You may'],
   [/Each player discards the top (\d+ )?cards? of their deck/g,(_,n)=>'Discard the top '+(n?n+'cards':'card')+" of each player's deck"],[/ the top (\d+) cards from your deck/g,' the top $1 cards of your deck'],[/Look at the (\d+) cards from the bottom of your deck/g,'Look at the bottom $1 cards of your deck'],
   [/(Look at the top \d+ cards of your deck), choose (\d+|up to \d+) of them, and put (?:it|them) into your hand/g,'$1 and put $2 of them into your hand'],[/[Cc]hoose (an?|\d+|up to \d+|as many|any number of)( [^.]*?)(?: you find there)?, (?:show (?:it|them) to your opponent, )?(?:and )?put (?:it|them) into your hand(?=\. (?:Put the (?:rest|other|remaining)|Shuffle the (?:other|rest)))/g,'Put $1$2 you find there into your hand'],[/ the remaining cards/g,' the other cards'],[/Put the \d+ other cards back/g,'Put the other cards back'],
+  [/Reveal (an? [^.]+?) from your hand and put it into your deck\./g,'Put $1 from your hand into your deck.'],
   [/(?:Reveal|Turn over) cards from (?:the top of )?your deck until you (?:reveal|find|turn over) an? ([^.]+?)\.(?: (?:Show that (?:Pokémon|card) to your opponent|Reveal it)?,?(?: and)? ?[Pp]ut (?:it|that card|that Pokémon) into your hand\.)? Shuffle the other (?:revealed )?cards back into your deck\./g,'Reveal cards until you find a $1.'],
   [/If (?:any of those cards are|it's|that card is) (?:an? )?([^.,]+?)(?: cards?)?, attach (?:them|it) to/g,'Attach the $1 cards you discarded in this way to'],[/,? and attach any ([^.]+?) cards you discarded in this way to/g,'. Attach the $1 cards you discarded in this way to'],[/[Uu]se this attack when/g,'use this attack when'],
   // Energia e Ferramentas
@@ -2145,7 +2146,7 @@ const namedPowers={
 };
 // Habilidades das cartas originais que são efeitos contínuos.
 const namedAuras={
-  'Safeguard':[{type:'prevent',test:(u,x)=>u.b===x.b,by:(a,x)=>a.b.c.prize>1&&a.i!==x.i}],
+  'Safeguard':[{type:'prevent',test:(u,x)=>u.b===x.b,by:(a,x)=>filterOf('Pokémon ex')(a.b.c,a.b)&&a.i!==x.i}],
   'Insomnia':[{type:'noStatus',test:(u,x)=>u.b===x.b,kinds:['Adormecido']}],
   'Agile':[{type:'retreat',test:(u,x)=>u.b===x.b&&!u.b.en.length,n:-99}]
 };
@@ -2450,6 +2451,17 @@ Object.assign(toolFx,{
   'Rescue Board':parseTool("The Retreat Cost of the Pokémon this card is attached to is {C} less. If that Pokémon's remaining HP is 30 or less, it has no Retreat Cost."),
   'Punk Helmet':parseTool("If the {D} Pokémon this card is attached to is in the Active Spot and is damaged by an attack from your opponent's Pokémon (even if this Pokémon is Knocked Out), place 4 damage counters on the Attacking Pokémon.")
 });
+{
+  const printed={charge:'Search your deck for up to 2 Basic Energy cards and attach them to 1 of your Pokémon. Then, shuffle your deck.',family:'Search your deck for up to 2 Basic Pokémon and put them onto your Bench. Then, shuffle your deck.'};
+  for(const c of Object.values(db))for(const a of c.att||[])if(printed[a.fx]){const eff=printed[a.fx];Object.assign(a,{fx:'',dmg:String(a.d),eff,sim:parseAttack(eff,c.n)});}
+  Object.assign(trainerSim,{
+    'Glass Trumpet':parseTrainer('You can use this card only if you have any Tera Pokémon in play. Choose up to 2 of your Benched {C} Pokémon and attach a Basic Energy card from your discard pile to each of them.'),
+    "Grimsley's Move":parseTrainer("Look at the top 7 cards of your deck and put a {D} Pokémon you find there onto your Bench. Shuffle the other cards and put them on the bottom of your deck. You can't use this card during your first turn."),
+    'Crispin':parseTrainer('Search your deck for up to 2 Basic Energy cards of different types, reveal them, and put 1 of them into your hand. Attach the other to 1 of your Pokémon. Then, shuffle your deck.')
+  });
+}
+// O NPC continua com a estratégia própria nestas.
+const npcOwn=new Set(['Glass Trumpet',"Grimsley's Move",'Crispin']);
 // Pokémon EX (maiúsculo) é outra categoria que Pokémon ex: só o hífen muda.
 const sameEX=name=>name.replace(/-EX$/,' EX');
 function registerCard(raw){
@@ -2585,6 +2597,7 @@ function bringCard(text){
   return registerCard(record);
 }
 const origins=Object.fromEntries(Object.entries({"Team Aqua's Cacnea":"ex4-1","Team Aqua's Corphish":"ex4-2 ex4-14","Team Aqua's Electrike":"ex4-4 ex4-29","Team Aqua's Chinchou":"ex4-28","Team Magma's Houndour":"ex4-10 ex4-34","Team Magma's Rhyhorn":"ex4-11 ex4-22","Lileep":"ex4-90","Grovyle":"ex4-93","Bulbasaur":"bog-6","Dark Ivysaur":"bog-7","Lt. Surge's Magnemite":"gym1-8","Dark Pupitar":"30th-c-006","Mysterious Fossil":"neo4-37 base3-1 base3-16 base3-50 base3-52 ecard3-1 ecard3-37 ecard3-41 lc-48 lc-57 neo2-56 neo2-60 neo3-15","Pikachu":"ex4-13 bwp-BW78","Nidoran♀":"ex15-34","Nidoran♂":"ex15-35","Flaaffy":"ex3-89","Dragonair":"ex3-90","Graveler":"ex3-91","Seadra":"ex3-92","Slugma":"ex3-95","Grimer":"ex3-96","Gardevoir EX":"30th-c-023","Charmeleon":"sm3-150 smp-SM226","Meltan":"smp-SM181","Meowth":"smp-SM182","Wartortle":"smp-SM189","Misdreavus":"smp-SM222","Alolan Sandshrew":"smp-SM236","Eevee":"smp-SM237 smp-SM238","Tirtouga":"smp-SM239","Root Fossil Lileep":"bw10-3","Cover Fossil":"bw3-25 bw10-27","Plume Fossil":"bw10-53 bw3-66","Old Amber Aerodactyl":"bw5-53","Claw Fossil Anorith":"xy11-56"}).flatMap(([prev,ids])=>ids.split(' ').map(id=>[id,prev])));
+const teraIds=new Set('me02.5-038 me02.5-057 me02.5-073 me02.5-121 me02.5-160 me02.5-179 me02.5-277 sv01-032 sv01-045 sv01-224 sv01-225 sv02-005 sv02-086 sv02-093 sv02-230 sv02-238 sv02-239 sv03-042 sv03-066 sv03-096 sv03-125 sv03-159 sv03-179 sv03-210 sv03-211 sv03-212 sv03-215 sv03-222 sv03-223 sv03-228 sv04-003 sv04-038 sv04-046 sv04-058 sv04-098 sv04-100 sv04-137 sv04-217 sv04-219 sv04-220 sv04-226 sv04-227 sv04-245 sv04-260 sv04.5-002 sv04.5-006 sv04.5-054 sv04.5-212 sv04.5-214 sv04.5-234 sv05-060 sv05-108 sv05-190 sv05-194 sv06-025 sv06-029 sv06-040 sv06-064 sv06-106 sv06-112 sv06-130 sv06-190 sv06-191 sv06-192 sv06-194 sv06-198 sv06-199 sv06-200 sv06-211 sv06-212 sv06-213 sv06-214 sv06-215 sv06-221 sv06.5-015 sv06.5-081 sv07-028 sv07-032 sv07-051 sv07-128 sv07-157 sv07-158 sv07-159 sv07-168 sv07-170 sv07-173 sv08-036 sv08-057 sv08-086 sv08-091 sv08-106 sv08-119 sv08-133 sv08-142 sv08-159 sv08-219 sv08-221 sv08-222 sv08-223 sv08-225 sv08-226 sv08-228 sv08-238 sv08-240 sv08-242 sv08-247 sv08-248 sv08.5-006 sv08.5-012 sv08.5-014 sv08.5-017 sv08.5-023 sv08.5-026 sv08.5-027 sv08.5-028 sv08.5-030 sv08.5-034 sv08.5-041 sv08.5-058 sv08.5-060 sv08.5-073 sv08.5-075 sv08.5-092 sv08.5-144 sv08.5-145 sv08.5-146 sv08.5-147 sv08.5-148 sv08.5-149 sv08.5-150 sv08.5-152 sv08.5-153 sv08.5-155 sv08.5-156 sv08.5-160 sv08.5-161 sv08.5-165 sv08.5-167 sv08.5-169 sv08.5-177 sv08.5-179 sv08.5-180 svp-056 svp-074 svp-163 svp-164 svp-165 svp-166 svp-174 svp-175 svp-176 svp-196'.split(' '));
 function pokemonRecord(card){
   const n=card.name;
   const stage={Basic:0,Stage1:1,Stage2:2,VMAX:1,VSTAR:1,BREAK:1,MEGA:1,RESTORED:1,'LEVEL-UP':1}[origins[card.id]&&card.stage!=='Stage2'?'Stage1':card.stage]??(card.stage?0:card.evolveFrom||/^M .+EX$/.test(n)?1:0);
@@ -2601,7 +2614,8 @@ function pokemonRecord(card){
     weak:typeFromEnglish[card.weaknesses?.[0]?.type]||'',resist:typeFromEnglish[card.resistances?.[0]?.type]||'',ret:card.retreat||0,base:n};
   // Outra arte de uma carta que o jogo já simula herda as regras prontas.
   const twin=Object.entries(db).find(([key,x])=>builtinNames.has(key)&&x.k==='P'&&key.startsWith(n)&&x.h===card.hp&&x.att.map(a=>a.n).join()===att.map(a=>a.n).join());
-  if(twin)Object.assign(result,{att:twin[1].att.map(a=>({...a})),ability:twin[1].ability,abilityText:'',tera:twin[1].tera});
+  if(twin)Object.assign(result,{att:twin[1].att.map(a=>({...a})),ability:twin[1].ability,abilityText:''});
+  if(teraIds.has(card.id)||twin?.[1].tera)result.tera=true;
   return result;
 }
 // ---- Regras de construção ----
@@ -3293,7 +3307,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='8065e4d0';
+const gameVersion='b91353d2';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4024,8 +4038,8 @@ const own=auras('evolveAs').some(({e,x})=>e.test(unitOf(b),x)&&e.f(c)),quick=!ca
 if(candy)return c.stage===2&&!b.c.stage&&(comesFrom(c.basic,b.c)||Object.values(db).some(x=>comesFrom(c.prev,x)&&comesFrom(x.prev,b.c)))&&b.born<p.turn&&p.turn>1;const boost=j===0&&power(b)==='Boosted Evolution'&&c.prev==='Eevee';const rainbow=power(b)==='Rainbow DNA'&&c.prev==='Eevee'&&c.prize===2;return (boost||quick||p.turn>1&&b.born<p.turn)&&(comesFrom(c.prev,b.c)||rainbow||own)}
 function searchTake(p,filter,n,destination=p.h){let picked=[];for(let k=0;k<n;k++){let idx=p.d.findIndex(filter);if(idx<0)break;let c=p.d.splice(idx,1)[0];destination.push(c);picked.push(c)}shuffle(p.d);return picked}
 function evolve(i,c,j,candy=false){let p=S.ps[i],b=p.b[j];if(!canEvo(p,c,j,candy))return false;tally(i,c);take(p.h,c.id);b.c=c;b.stack.push(c);b.evo=p.turn;b.evoHand=true;megaDone(i,c,b);clean(b,true);b.powerTurn=0;react(fire('onEvolve',{last:[unitOf(b)]},(e,x)=>e.self?x.b===b:!e.foe||x.i!==i));log(`${names[i]} evoluiu para ${show(c.n)}${candy?' com Rare Candy':''}.`);if(c.ability==='Infernal Reign'){if(!isBot(i)){pending={kind:'reign',left:Math.min(3,p.d.filter(x=>x.k==='E'&&x.t==='Fogo').length)};if(!pending.left)pending=null}else searchTake(p,x=>x.k==='E'&&x.t==='Fogo',3,b.en)}if(c.ability==='Jewel Seeker'&&p.b.some(x=>x?.c.tera))if(!isBot(i))react(fetch(contextOf(i,b,{used:true,src:'ability'}),[{f:x=>x.k==='T',min:0,max:2}],'hand'));else searchTake(p,x=>x.k==='T',Math.min(2,Math.max(0,p.d.length-4)));return true}
-function attach(i,c,j,turbo=false){let p=S.ps[i],b=p.b[j];if(!b||c.k!=='E'||!canEnergy(i,c,b))return false;if(turbo){if(!turboOK(p,j,c))return false;S.turbo++}else{if(p.attached)return false;p.attached=true}take(p.h,c.id);b.en.push(c);recycle();react(onAttach(i,b,c));log(`${names[i]} ligou energia ${c.special?c.n:c.t} a ${show(b.c.n)}${turbo?' via Excited Turbo':''}.`);return true}
-function turboOK(p,j,c){return j>0&&p.b[j]?.c.t==='Fogo'&&c?.t==='Fogo'&&p.b.some(b=>evoName(b?.c)==='Oricorio ex')&&p.b.some(b=>b?.c.t==='Fogo'&&b.c.prize===3)}
+function attach(i,c,j,turbo=false){let p=S.ps[i],b=p.b[j];if(!b||c.k!=='E'||!canEnergy(i,c,b)||!turbo&&locked_(i,c))return false;if(turbo){if(!turboOK(p,j,c))return false;S.turbo++}else{if(p.attached)return false;p.attached=true}take(p.h,c.id);b.en.push(c);recycle();react(onAttach(i,b,c));log(`${names[i]} ligou energia ${c.special?c.n:c.t} a ${show(b.c.n)}${turbo?' via Excited Turbo':''}.`);return true}
+function turboOK(p,j,c){return j>0&&p.b[j]?.c.t==='Fogo'&&c?.t==='Fogo'&&p.b.some(b=>evoName(b?.c)==='Oricorio ex')&&p.b.some(b=>b&&filterOf('{R} Mega Evolution Pokémon ex')(b.c,b))}
 function swap(p,j){if(j<1||!p.b[j])return false;const old=p.b[0],i=S.ps.indexOf(p);if(old)clean(old);[p.b[0],p.b[j]]=[p.b[j],old];
   if(S.t===i){p.b[0].arrived=p.turn;if(old){old.wentBack=p.turn;react(fire('onLeave',{last:[unitOf(old)]},(e,x)=>x.i!==i));}}
   return true}
@@ -4138,17 +4152,17 @@ function attackDamage(p,b,v,at,discarded=0,kieran=0,bench=false){
   let d=at.done?at.d:baseDamage(b,at);
   if(at.fx==='inferno')d=90*discarded;
   if(at.fx==='darkness'||at.fx==='blazing')d+=(at.fx==='darkness'?30:50)*(6-q.pr.length);
-  if(at.fx==='whirlpool'&&v.c.prize>1)d+=90;
-  if(at.fx==='moltres'&&v.c.prize>1)d+=90;
+  if(at.fx==='whirlpool'&&filterOf('Pokémon ex or Pokémon V')(v.c,v))d+=90;
+  if(at.fx==='moltres'&&filterOf('Pokémon ex')(v.c,v))d+=90;
   if(at.fx==='jaws'&&b.dmg>0)d+=150;
-  if(at.fx==='fangs'&&p.b.some(x=>x?.c.t==='Sombrio'&&x.c.prize===3))d+=120;
+  if(at.fx==='fangs'&&p.b.some(x=>x&&filterOf('{D} Mega Evolution Pokémon ex')(x.c,x)))d+=120;
   if(at.fx==='stadium'&&!S.stadium)d=0;
   if(at.sim?.ops?.length)d=estimate(at.sim.ops,contextOf(i,b,{v,at,base:d,d:0,src:'attack',flags}));
   const sumOf=(type,fits)=>{const seen=new Set();return auras(type).reduce((n,{e,x})=>{if(!fits(e,x)||e.once&&seen.has(e.once))return n;if(e.once)seen.add(e.once);return n+value(e,x);},0);};
   const foe=u.i!==i;
   if(d>0&&foe)d=Math.max(0,d+sumOf('add',(e,x)=>e.test(a,x)&&e.vs(u,x)));
   if(d>0&&!bench){
-    if(v.c.prize>1)d+=kieran;
+    if(filterOf('Pokémon ex or Pokémon V')(v.c,v))d+=kieran;
     const types=typesOf(b);
     if(!flags.noWeak&&weakOf(v).some(t=>types.includes(t)))d*=auras('weakTimes').find(({e,x})=>e.test(u,x))?.e.n||2;
     if(!flags.noResist&&types.includes(v.c.resist)&&!auras('noResist').some(({e,x})=>e.test(u,x)))d-=30;
@@ -4326,7 +4340,7 @@ function aiAbilities(p){
 }
 function aiTrainer(p,c){
   const n=c.n,b=p.b[0],size=p.d.length;
-  if(trainerSim[n]?.run&&!stadiums.includes(n))return playTrainer(1,c);
+  if(trainerSim[n]?.run&&!stadiums.includes(n)&&!npcOwn.has(n))return playTrainer(1,c);
   if(['Energy Retrieval','Superior Energy Retrieval','Max Rod'].includes(n)&&noRecover(p))return false;
   if(Object.hasOwn(customCards,n)&&!toolsInGame.includes(n)){
     return playOtherTrainer(p,c);
@@ -5025,7 +5039,7 @@ if(play){
 if(c?.k==='P'&&!c.stage)actions+=btn('Colocar no banco','basic','',findSlot(p)<0||!canBench(me,c),'gold');
 if(c&&canOwnPower(me,c))actions+=btn(escapeCardText(show(c.ability)),'ownPower','data-id="'+c.id+'"',false,'gold');
 if(c?.k==='P'&&c.stage)actions+=btn(`Evoluir ${b?.c.n||'Pokémon'}${b&&canEvo(p,c,target)&&endsTurn(c,b)?'<small>Sem Spirit Link: encerra a vez</small>':''}`,'evolve','',!canEvo(p,c,target),'gold');
-if(c?.k==='E'){actions+=btn('Ligar energia','attach','',p.attached||!b||!canEnergy(me,c,b),'gold');if(b&&c.special&&energyRule(c).only&&!energyRule(c).only(b.c,b))actions+='<span class="muted">Esta Energia não pode ser ligada a '+escapeCardText(show(b.c.n))+'.</span>';if(turboOK(p,target,c))actions+=btn('Turbo Animado','turbo')}
+if(c?.k==='E'){actions+=btn('Ligar energia','attach','',p.attached||!b||!canEnergy(me,c,b)||locked_(me,c),'gold');if(b&&c.special&&energyRule(c).only&&!energyRule(c).only(b.c,b))actions+='<span class="muted">Esta Energia não pode ser ligada a '+escapeCardText(show(b.c.n))+'.</span>';if(turboOK(p,target,c))actions+=btn('Turbo Animado','turbo')}
 if(c?.k==='T')actions+=btn(`Usar ${show(c.n)}`,'trainer','',!available(p,c)||c.n==='Rare Candy'&&!p.h.some(x=>x.k==='P'&&x.stage===2&&p.b.some((b,j)=>b&&canEvo(p,x,j,true))),'gold');
 if(active){for(let [i,at] of attacks(p,active).entries())actions+=btn(`${show(at.n)} · ${at.fx==='inferno'?'90×':at.dmg||at.d}${payable(active,at)?'':`<small>Falta ${lackText(active,at)}</small>`}`,'attack',`data-j="${i}"`,!attackOK(me,at),'gold');if(target>0&&b)actions+=btn('Recuar para este Pokémon','retreat','',!canRetreat(p))}
 p.b.forEach((x,k)=>{
