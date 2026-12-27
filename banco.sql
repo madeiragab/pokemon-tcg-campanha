@@ -117,3 +117,9 @@ grant execute on function public.criar_sala(text), public.entrar_sala(text, text
 -- Foto do jogador: JPEG pequeno, já reduzido pelo jogo, guardado como texto.
 alter table public.perfis add column foto text not null default '' check (foto = '' or (char_length(foto) <= 40000 and foto ~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
 grant update (foto) on public.perfis to authenticated;
+
+-- Campanha na conta. rev sobe a cada gravação: se outro aparelho gravou antes, o jogo junta os dois em vez de apagar.
+alter table public.perfis
+  add column campanha text not null default '' check (char_length(campanha) <= 400000),
+  add column rev int not null default 0;
+grant update (campanha, rev) on public.perfis to authenticated;
