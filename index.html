@@ -655,7 +655,7 @@ html{overflow-x:clip}
 #tcg .crowd li button{flex:none;width:auto}
 @media(max-width:560px){#tcg .crowd li{flex-wrap:wrap;padding:10px 14px}#tcg .crowd li strong{flex:1 0 100%}#tcg .crowd li button{flex:1}}
 </style>
-<link rel="preload" as="script" href="jogo.js?v=9595631353">
+<link rel="preload" as="script" href="jogo.js?v=d9760c89cd">
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
 #carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
@@ -731,7 +731,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=9595631353';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=d9760c89cd';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();

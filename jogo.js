@@ -754,6 +754,113 @@ VINT.push(
   [/if there are more than 3 Poliwags, Poliwhirls, Poliwraths, and\/or Politoeds in play, that attack does (\d+) more damage/g,'Frog Song $1'],[/^This attack does (\d+) damage for each Koffings, .+$/,'Mass Explosion $1.'],[/[Ww]henever you attach an? ([\w, ]+?) basic Energy card from your hand to this Pokémon, this Pokémon's type becomes the same as that (?:type of Energy|Energy card type) until the end of the turn/g,'Crystal Type $1'],
   [/As long as this Pokémon is in the Active Spot, whenever your opponent's Active Pokémon retreats, discard all Energy attached to your opponent's Active Pokémon when it goes to the Bench/g,'Suction Cups'],[/^(?:This attack does \d+ damage for each heads\. )?If 2 of them are heads, /,'If both of them are heads, ']
 );
+// Quarta leva: Energias especiais, Ferramentas e Estádios antigos, reescritos nas frases que o leitor já conhece.
+VINT.push(
+  // Energias
+  [/\b(?:Doesn't count as a basic Energy card\.)/g,''],[/\bColorless energy\./g,'{C} Energy.'],[/\bColorless Colorless Energy$/,'{C}{C} Energy.'],[/^Provides (\{C\}\{C\}) energy\. ?$/i,'This card provides $1 Energy.'],[/(provides \{C\}\{C\} Energy)$/,'$1.'],
+  [/The Pokémon (?:that )?(?:this card|\{\w\} Energy) attached to takes/g,'The Pokémon this card is attached to takes'],[/\b(?:that )?\{([MD])\} Energy is attached to\b/g,'this card is attached to'],[/(^|\. )\{([MD])\} Energy provides/g,'$1This card provides'],
+  [/Evolved Pokémon that isn't a Pokémon-ex\./g,'Evolved Pokémon excluding Pokémon-ex.'],[/Your opponent's Pokémon by the Pokémon th(?:is card|is Pokémon) is attached to takes (\d+) less damage from attacks\./g,'Attacks used by the Pokémon this card is attached to do $1 less damage.'],[/ When the Pokémon this (?:card|Pokémon) is attached to is no longer an Evolved Pokémon, discard [^.]+\./g,''],
+  [/(When you attach this card from your hand to 1 of your Pokémon)(, heal 10 damage from that Pokémon, and it recovers from all Special Conditions\.) If this (?:card|Pokémon) is attached to Pokémon-ex, this (?:card|Pokémon) has no effect other than providing Energy\./gi,(_,a,b)=>a+' excluding Pokémon-ex'+b.replace('Heal','heal')],
+  [/If (?:the Pokémon this card is attached to|this Pokémon) isn't Metal, whenever it damages a Pokémon(?: by an attack)?, reduce that damage by 10\./g,"If this Pokémon isn't a {M} Pokémon, attacks used by this Pokémon do 10 less damage."],
+  [/If the Pokémon this card is attached to attack, the attack does (\d+) more damage to the Active Pokémon\./g,"Attacks used by the Pokémon this card is attached to do $1 more damage to your opponent's Active Pokémon."],
+  [/If the Pokémon this card is attached to (?:damages your opponent's Active Pokémon|does damage with an attack), the attack does (\d+) more damage(?: to your opponent's Active Pokémon)?\./g,"Attacks used by the Pokémon this card is attached to do $1 more damage to your opponent's Active Pokémon."],
+  [/At the end of every turn, put 1 damage counter on the Pokémon this card is attached to, unless it's Darkness or has Dark in its name\./g,'At the end of each turn, if this Pokémon is neither {D} nor Dark, put 1 damage counter on this Pokémon.'],
+  [/^((?:If you play this card|When you attach this card|The Pokémon this card is attached to|Attacks used by the Pokémon).+?) (This card provides (?:\{\w\})+ Energy\.)$/,'$2 $1'],
+  [/put (\d+) damage counters on the Attacking Pokémon-EX/g,'put $1 damage counters on the Attacking Pokémon'],
+  [/damage done by that Pokémon's attack isn't affected by Resistance/g,"damage from this Pokémon's attacks isn't affected by Resistance"],[/damage done by your opponent's Pokémon-ex is reduced by (\d+)/g,"this Pokémon takes $1 less damage from attacks from your opponent's Pokémon-ex"],[/prevent all effects, excluding damage, done to that Pokémon by your opponent's Pokémon/g,"prevent all effects of attacks from your opponent's Pokémon done to this Pokémon"],[/If this Pokémon is attached to Pokémon-ex|if this Pokémon is attached to Pokémon-ex/g,w=>w.replace('this Pokémon','this card')],
+  [/If the Pokémon this card is attached to has any other Special Energy attached, this card provides \{C\} Energy instead\./g,'This card provides {C} Energy when attached to a Pokémon that already has Special Energy attached to it.'],[/Multi energy provides \{C\}/gi,'This card provides {C}'],
+  [/put that Pokémon(?: back)? into your hand(?=\.)/g,'put it into your hand instead of the discard pile'],
+  [/discarded by an attack of the/g,'discarded by an effect of an attack used by the'],
+  [/ You can attach this card to your Pokémon that has basic Energy attached to it\./g,''],[/When you play this card from your hand and attach it to 1 of your Pokémon, return a basic Energy attached to that Pokémon to your hand\./g,'When you attach this card from your hand to 1 of your Pokémon, put a basic Energy attached to that Pokémon into your hand.'],
+  [/When you play this card from your hand and attach it to your Active Pokémon, /g,'When you attach this card from your hand to your Active Pokémon, '],[/When you play this card from your hand and attach it to 1 of your Evolved Pokémon, you may Heal 20 damage from that Pokémon and discard the top card from it\./gi,'When you attach this card from your hand to 1 of your Evolved Pokémon, retro devolve.'],
+  [/^(?:Crystal Energy|This card) provides 1 Energy of all types of basic Energy attached to .+$/,'This card provides the types of the basic Energy.'],
+  [/Whenever the (\{\w\} Pokémon) this card is attached to is in the Active Spot and is damaged/g,'If the $1 this card is attached to is in the Active Spot and is damaged'],
+  // Ferramentas: a frase "Ligue a 1 dos seus X" vira o dono da carta.
+  [/^Attach a Pokémon Tool to 1 of your Pokémon that doesn't already have a Pokémon Tool attached to it\. (?=Your turn does not end)/,''],
+  [/^Attach .+? to 1 of your (.+?) that (?:doesn't|does not) (?:already )?have a Pokémon Tool (?:card )?attached to it\. (.+)$/,(_,w,s)=>{
+    s=s.replace(/If that Pokémon is Knocked Out, discard this card\. /g,'').replace(/(?:If|When) the Pokémon this (?:Pokémon|card) is attached to is (?:no longer )?(?:a |an )?(?:Pokémon|Basic)[^.]*?, discard [^.]+\. /g,'').replace(/\b(?:As|as) long as (?:this (?:Pokémon|card)|[A-Z]\w+ Berry) is attached to a Pokémon, (that Pokémon|the attack cost of that Pokémon's attacks)/g,(a,b)=>/cost/.test(b)?"the cost of the Pokémon this card is attached to's attacks":'The Pokémon this card is attached to')
+      .replace(/\b([Tt])he Pokémon (?:that )?(?:this Pokémon|this card|[A-Z][\w ]*?) is attached to\b/g,'$1he Pokémon this card is attached to').replace(/\bThen,? discard (?!this card)[^.]+\./g,'Then discard this card.').replace(/\bdiscard (?:Focus Band|Balloon Berry|Strength Charm|Star Piece|Solid Rage|Counterattack Claws|Gold Berry|Miracle Berry|Berry|EXP\. ?ALL)(?=[.,]|$)/g,'discard this card').replace(/^t/,'T');
+    return w==='Pokémon'?s:s.replace(/\b([Tt])he Pokémon this card is attached to\b/g,(_,t)=>t+'he '+w+' this card is attached to');}],
+  [/^When the Pokémon this card is attached to is no longer a Pokémon SP, discard this card\. As long as this card is attached to a Pokémon, the attack cost of that Pokémon's attacks is \{C\} less\./,'Attacks used by the Pokémon SP this card is attached to cost {C} less.'],[/Between turns, if the Pokémon this card is attached to has at least (\d) damage counters on it, heal (\d+) damage from it\. Then,? discard this card\./,'During Pokémon Checkup, if the Pokémon this card is attached to has $1 or more damage counters on it, heal $2 damage from that Pokémon and discard this card.'],
+  [/^Attach this card to 1 of your (.+?)(?: in play)?\. That Pokémon may use this card's attack instead of its own\. (?:At the end of your turn, discard [^.]+\.|When the Pokémon this card is attached to is no longer Pokémon SP, discard this card\.)$/,(all,w)=>'The '+w.replace(/^Pokémon that has "(.+?)" in its name$/,'$1 Pokémon')+' this card is attached to can use the attack on this card.'+(/end of your turn/.test(all)?' If this card is attached to 1 of your Pokémon, discard it at the end of your turn.':'')],
+  [/this card is attached to can also use the attack on this card/g,'this card is attached to can use the attack on this card'],
+  [/^As long as this (?:Pokémon|card) is attached to an Active Pokémon, each player's Pokémon «both» can't use Abilities\./,'As long as this Pokémon is in the Active Spot, each Pokémon «both» has no Abilities.'],
+  [/Whenever an attack from the Pokémon this card is attached to does damage(?: to the Active Pokémon)?, the attack does (\d+) more damage\. At the end of (?:the|your) turn in which this happens, discard this card\./g,"The attacks of the Pokémon this card is attached to do $1 more damage to your opponent's Active Pokémon. If the Pokémon this card is attached to attacks, discard this card at the end of the turn."],
+  [/Between turns, if the (.*?Pokémon.*?) this card is attached to is affected by any Special Conditions, remove all of them\. Then,? discard this card\./g,'During Pokémon Checkup, if the $1 this card is attached to is affected by a Special Condition, it recovers from all Special Conditions, and discard this card.'],
+  [/^Between turns, if the Pokémon this card is attached to is Asleep, Confused, Paralyzed, or Poisoned, .+$/,'During Pokémon Checkup, if the Pokémon this card is attached to is affected by a Special Condition, it recovers from all Special Conditions, and discard this card.'],
+  [/^Between turns, if there are at least (\d) damage counters on the Pokémon this card is attached to, .+$/,(_,n)=>'During Pokémon Checkup, if the Pokémon this card is attached to has '+n+' or more damage counters on it, heal '+n+'0 damage from that Pokémon and discard this card.'],
+  [/^Between turns, if the (.+?) this card is attached to has at least (\d) damage counters on it, heal (\d+) damage from it\. Then,? discard this card\.$/,'During Pokémon Checkup, if the $1 this card is attached to has $2 or more damage counters on it, heal $3 damage from that Pokémon and discard this card.'],
+  [/^(Prevent all damage from and effects of attacks from your opponent's Pokémon-ex done to the .+? this card is attached to\.) Discard this card at the end of your opponent's next turn\./,"$1 If this card is attached to 1 of your Pokémon, discard it at the end of your opponent's turn."],
+  [/(The .+? this card is attached to) gets \+(\d+) HP and can't use Abilities\./,'$1 gets +$2 HP. $1 has no Abilities.'],
+  [/When (?:this Pokémon|the Pokémon this card is attached to) retreats, discard this card\./,'When this Pokémon retreats, the card stays behind.'],
+  [/If the (.+? this card is attached to) would be Knocked Out by your opponent's attack, flip a coin\. If heads, that Pokémon is not Knocked Out and its remaining HP becomes? 10 instead\. If heads, discard this card\./,'The $1 is saved by a coin and the band.'],
+  [/^If you have more Prize cards left than your opponent, the (.+?) this card is attached to does (\d+) more damage to (?:the|your opponent's) Active Pokémon\./,"If you have more Prize cards remaining than your opponent, attacks used by the $1 this card is attached to do $2 more damage to your opponent's Active Pokémon."],
+  [/^During your opponent's turn, if your Active Pokémon (?:is|would be) Knocked Out by your opponent's attack, you may take 1 (?:of the )?basic Energy attached to .+? and attach it to the Pokémon with EXP\. ?ALL attached to it\. If you do, discard (?:EXP\. ?ALL|this card)\./,'Exp All.'],
+  [/^During your opponent's turn, if the Pokémon this card is attached to is your Active Pokémon and your opponent's attack damages it, flip a coin\. If heads, put (\d) damage counters on your opponent's Active Pokémon\. If heads, discard this card\./,"If the Pokémon this card is attached to is in the Active Spot and is damaged by an attack from your opponent's Pokémon, flip a coin. If heads, put $1 damage counters on the Attacking Pokémon. If heads, discard this card."],
+  [/^Damage from attacks from the Pokémon this card is attached to is affected by Weakness and Resistance for your opponent's Benched Pokémon\./,'Attacks used by this Pokémon also apply Weakness and Resistance for Benched Pokémon.'],
+  [/^Prevent all damage done to the Pokémon this card is attached to by attacks it uses\./,'Prevent all damage this Pokémon does to itself.'],
+  [/^the cost of the (.+?) this card is attached to's attacks is \{C\} less\./i,'Attacks used by the $1 this card is attached to cost {C} less.'],
+  [/^At the end of any turn, if the Pokémon this card is attached to has 20 HP or less, /,'At the end of each turn, if the Pokémon this card is attached to has 20 HP or less remaining, '],
+  [/can use any attack from its Basic Pokémon card or any Evolution card from which the Pokémon evolved\. Discard this card at the end of any turn the Pokémon attacks\./,'can use any attack from its previous Evolutions. If the Pokémon this card is attached to attacks, discard this card at the end of the turn.'],
+  [/ has no Weakness\. If that Pokémon is damaged by an attack from your opponent's Pokémon, discard this card at the end of the turn\./," has no Weakness. If this Pokémon is damaged by an attack from your opponent's Pokémon, discard this card."],
+  [/^If this card is attached to Victini-EX, Victini-EX can use its attacks regardless of the amount or type of Energy attached to it\./,'Ignore all Energy in the cost of attacks used by the Victini-EX this card is attached to.'],
+  [/^If the Pokémon this card is attached to is Knocked Out by damage from your opponent's Active Pokémon's attack during your opponent's turn, you may return up to 2 basic Energy attached to that Pokémon to your hand\./,"If the Pokémon this card is attached to is Knocked Out by damage from an attack from your opponent's Pokémon, put up to 2 basic Energy attached to that Pokémon into your hand."],
+  [/^Between turns, if the Pokémon this card is attached to is Benched and has 2 or more damage counters on it, .+$/,'Star Piece.'],
+  [/^If this card is attached to Black Kyurem-EX, its maximum HP is 300\./,'The Black Kyurem-EX this card is attached to gets +120 HP.'],
+  [/^If the Retreat Cost of the Pokémon this card is attached to is 3 or more, that Pokémon gets \+20 HP and can't be Confused\./,'Heavy Boots.'],
+  [/^At the end of your opponent's turn, heal (\d+) damage from the Basic Pokémon this card is attached to\./,"At the end of your opponent's turn, heal $1 from this Basic Pokémon."],
+  [/^The Pokémon this card is attached to is a Team Plasma Pokémon\./,'This Pokémon wears the Plasma badge.'],
+  [/^If the (.+?) this card is attached to has full HP and would be Knocked Out by damage from an attack from your opponent's Pokémon, that Pokémon is not Knocked Out and its remaining HP becomes 10 instead\. Then, discard this card\./,'The $1 this card is attached to is saved by the sash.'],
+  // Estádios
+  [/^(?:This card stays in play (?:when you play it|after being played)\. )(?:Discard this card if another Stadium card comes into play\. )?(?:If another card with the same name is in play, you can't play this card\. )?/,''],[/ This card stays in play when you play it\. Discard this card if another Stadium card comes into play\. If another card with the same name is in play, you can't play this card\./,''],
+  [/^Once during (?:each player's turn, when that player|each of their turns, whenever a player) attaches an Energy card from their hand to 1 of their Benched Pokémon, they removes 1 damage counter,? from that Pokémon\./,'Whenever any player attaches an Energy card from their hand to 1 of their Benched Pokémon, heal 10 damage from that Pokémon.'],
+  [/^If the effect of a Pokémon Power, attack, Energy card, or Trainer card would put a card in a discard pile into its owner's hand, that card stays in that discard pile instead\./,"Cards in discard piles can't be put into hands."],
+  [/^(Once during each player's turn), they may flip a coin\. If heads, that player removes 2 damage counters from their Active Pokémon\./,'$1, that player may flip a coin. If heads, heal 20 damage from their Active Pokémon.'],
+  [/^Between turns, each player puts 1 damage counter on their Pokémon that has a Poké-Power\./,'During Pokémon Checkup, put 1 damage counter on each Pokémon «both» that has any Poké-Powers.'],
+  [/^Between turns, put 4 damage counters instead of 2 on each Burned Pokémon\. The Special Condition Burned can't be removed by .+$/,'Burns deal 40 damage.'],
+  [/^(Once during each player's turn, if )the player has no Special Energy cards in their discard pile, that player searches .+$/,'$1they have no Special Energy in their discard pile, that player may put a basic Energy card from their discard pile into their hand.'],
+  [/ Treat the new Benched Pokémon as Basic Pokémon\.$/,''],[/may put an Omanyte, .+? onto their Bench from their hand\./,'may put a cave Pokémon from their hand onto their Bench.'],
+  [/^Each Pokémon that does not have Team Aqua in its name pays \{C\} more to retreat\./,"The Retreat Cost of each Pokémon «both» excluding Team Aqua Pokémon is {C} more."],
+  [/^Once during each player's turn, if that player's opponent has 6 or more Pokémon in the Lost Zone, the player may choose to win the game\./,"Once during each player's turn, if their opponent has 6 or more Pokémon in the Lost Zone, that player may win the game."],
+  [/^Whenever any player plays a Basic Pokémon that doesn't have Team Magma in its name from their hand, that player puts 1 damage counter on that Pokémon\./,'Whenever any player puts a Basic Pokémon excluding Team Magma Pokémon onto their Bench, put 1 damage counter on that Pokémon.'],
+  [/^Each Pokémon LEGEND in play «both» gets/,'Each Pokémon LEGEND «both» gets'],
+  [/^Between turns, each player puts 1 damage counter on their Pokémon-ex with maximum HP of at least 100\./,'During Pokémon Checkup, put 1 damage counter on each big Pokémon-ex «both».'],
+  [/^Whenever any player attaches an Energy card from their hand to (\{\w\}) Pokémon, (\{\w\}) Pokémon, or (\{\w\}) Pokémon, remove any Special Conditions from that Pokémon\./,'Whenever any player attaches an Energy card from their hand to 1 of their $1, $2, or $3 Pokémon, that Pokémon recovers from all Special Conditions.'],
+  [/^Each player's Active Evolved Pokémon excluding Pokémon-ex can use any attack from its Basic Pokémon or its Stage 1 Evolution card\./,'Each Active Evolved Pokémon «both» excluding Pokémon-ex can use any attack from its previous Evolutions.'],
+  [/^During each player's turn, (?:the|that) player may move an Energy attached to 1 of their Benched Pokémon to their Active Arceus as often as they likes\./,'As often as they like during their turn, if their Active Pokémon is Arceus, that player may move an Energy from 1 of their Benched Pokémon to their Active Pokémon.'],
+  [/^Any damage done by attacks from (\{\w\}) Pokémon and (\{\w\}) Pokémon «both» isn't affected by Resistance\./,"Damage from attacks used by each $1 or $2 Pokémon «both» isn't affected by Resistance."],
+  [/^Ignore Poké-Bodies for all Basic Pokémon in play «both» excluding Pokémon-ex and Owned Pokémon\./,'Each Basic Pokémon «both» excluding Pokémon-ex and Owned Pokémon has no Abilities.'],
+  [/^Each player pays \{C\} more to retreat a Baby Pokémon or Basic Pokémon\./,'The Retreat Cost of each Basic Pokémon «both» is {C} more.'],[/^Each player pays \{C\} more to retreat their Active Pokémon\./,"The Retreat Cost of each player's Active Pokémon is {C} more."],
+  [/^If the (.+? this card is attached to) would be Knocked Out by your opponent's attack, flip a coin\. If heads, .+$/,'The $1 is saved by a coin and the band.'],
+  [/^Once during each player's turn, if that player's Bench isn't full, (?:the|that) player may flip a coin\. If heads, that player searches their deck for a Basic Pokémon and puts it onto their Bench\. If the player does, .+$/,"Once during each player's turn, if their Bench isn't full, that player may flip a coin. If heads, search their deck for a contest Pokémon."],
+  [/^Any Pokémon «both» with maximum HP less than 70 can't use any Poké-Powers\./,'Each Pokémon «both» that has a maximum HP of 60 has no Abilities.'],
+  [/^Each player's basic Energy attached to Pokémon that has δ on its card are both their usual Energy type and \{M\} type but provide only 1 Energy at a time\./,'Basic Energy on δ Pokémon also counts as {M}.'],
+  [/^Any damage done by attacks from \{L\} Pokémon «both» to your opponent's Active Pokémon isn't affected by Resistance\. Each \{L\} Pokémon in play «both» has no Weakness\./,"Damage from attacks used by each {L} Pokémon «both» isn't affected by Resistance. Each {L} Pokémon «both» has no Weakness."],
+  [/look at the top 2 cards of their deck and put them back in the same order\./,'look at the top 2 cards of their deck.'],
+  [/^Once during each player's turn, if (?:you's|that player's|your) Active Pokémon is Asleep, they may remove that Special Condition and heal 30 damage from that Pokémon\./,"Once during each player's turn, if their Active Pokémon is Asleep, that player may wake up their Active Pokémon and heal 30 damage from it."],
+  [/^Each player that has any Pokémon in play that has δ on its card may draw a card once during their turn\. If the player does, they discard a card from their hand\./,"Once during each player's turn, if that player has any δ Pokémon in play, that player may draw a card. If they do, they discard a card from their hand."],
+  [/^All damage done by \{C\} Pokémon's attacks is reduced by 30\./,'Attacks used by {C} Pokémon «both» do 30 less damage.'],
+  [/ the player puts a Restored Pokémon from their hand onto their Bench\./,' put a Restored Pokémon from their hand onto their Bench.'],
+  [/^Each player may evolve a Pokémon that they just played or evolved during that turn\./,'Each Pokémon «both» can evolve during the turn it comes into play.'],
+  [/^During each player's turn, that player may choose to discard an Energy attached to 1 of their Pokémon that has "Erika" in its name\. If that player does so, that Pokémon is no longer .+$/,"Once during each player's turn, that player may discard an Energy from 1 of their Pokémon that has \"Erika\" in its name. If they do, that Pokémon recovers from all Special Conditions."],
+  [/^Each Pokémon's Resistance is reduced by 20\./,'Resistance is 20 weaker.'],
+  [/^(Once during each player's turn, that player may discard a \{R\} or \{F\} Energy card from their hand\.) If (?:you|they) does so, they draw 2 cards\./,'$1 If they do, they draw 2 cards.'],
+  [/^Ignore Weakness when a \{W\} Pokémon does damage to a Pokémon that has "Blaine" in its name\./,"Blaine's Pokémon have no Weakness to {W} Pokémon."],
+  [/^Don't apply Resistance to any attacks made by Pokémon with Brock in their names\./,"Damage from attacks used by each Brock's Pokémon «both» isn't affected by Resistance."],
+  [/If heads, that player may shuffle 1 of their Pokémon that has "Koga" in its name and any cards attached to it into their deck\./,'If heads, that player shuffles 1 of their Pokémon that has "Koga" in its name and all attached cards into their deck.'],
+  [/^Once during each player's turn, if that player's Bench isn't full, that player (?:flips|may flip) a coin\. If heads, that player shows their opponent a basic Energy card.+$/,"Once during each player's turn, if their Bench isn't full, that player may flip a coin. If heads, search their deck for an apricorn Pokémon."],
+  [/^Whenever a player puts a Basic Pokémon onto their Bench from their hand, they flip a coin\. If tails, put damage counters on that Pokémon\./,'Whenever any player puts a Basic Pokémon onto their Bench, flip a coin. If tails, put 2 damage counters on that Pokémon.'],
+  [/^Once during each player's turn, if (?:they have|that player has) not played a Supporter card, that player may reveal their hand to their opponent\. If that player reveals .+$/,"Once during each player's turn, if they have no Supporter this turn or in hand, that player may draw a card."],
+  [/^As often as each player likes? during their turn, that player may return 1 basic Energy attached to 1 of their Pokémon that has "Sabrina" in its name to their hand\./,'As often as they like during their turn, that player may put a basic Energy attached to 1 of their Pokémon that has "Sabrina" in its name into their hand.'],
+  [/^Whenever a Pokémon that has "Giovanni" in its name evolves, its owner removes 2 damage counters from that Pokémon\./,"Whenever Giovanni's Pokémon evolve, heal 20 damage."],
+  [/^Whenever any player plays any Pokémon from their hand to Level-Up 1 of their Pokémon, heal 40 damage from that Pokémon\./,'Whenever a Pokémon levels up, heal 40 damage.'],
+  [/^Whenever a player tries to retreat a Pokémon during their turn, that player flips a coin\. .+$/,'Every retreat needs a coin.'],
+  [/may choose a (\{\w\}) or (\{\w\}) Energy attached to 1 of their Pokémon and move that Energy to 1 of their Pokémon\./,'may move a $1 or $2 Energy from 1 of their Pokémon to another of their Pokémon.'],
+  [/^(Once during each player's turn, if )that player has an Evolution card in their hand, they may search their deck for a basic Energy card,? .+$/,'$1they have an Evolution card in their hand, that player may search their deck for a basic Energy card and put it into their hand. Shuffle an Evolution card from their hand into their deck.'],
+  [/If heads, that player chooses 1 of their Evolved Pokémon in play and discards the top Evolution card from that Pokémon, devolving it\./,'If heads, undersea devolve.'],
+  [/^Once during each of their turns, a player may discard a basic Energy card from their hand\. If that player does, .+$/,"Once during each player's turn, that player may discard a basic Energy card from their hand. If they do, they put a basic Energy card from their discard pile into their hand."],
+  [/^(Once during each player's turn, that player may draw cards until they have 7 cards in their hand\.) If they does, you's turn ends\./,'$1 If they do, their turn ends.']
+);
 // Segunda leitura: só para o texto que a primeira não entendeu. Reescreve redações raras na forma que os leitores conhecem.
 let relido=false;
 const braced=w=>(w.match(new RegExp(typeNames,'g'))||[]).map(t=>'{'+TYPE_CODE[t]+'}').join('');
@@ -1038,6 +1145,7 @@ function silenced(b){
   for(const p of S.ps)for(const o of p.b)if(o)for(const e of abilityAuras(o))if(e.type==='mute'&&o!==b&&(!e.cond||e.cond(contextOf(sideOf(o),o)))&&e.test(me,contextOf(sideOf(o),o)))return true;
   for(const e of S.timed||[])if(e.type==='mute'&&e.round===S.round&&e.test(me,contextOf(e.i,e.self||b)))return true;
   for(const e of trainerSim[S.stadium]?.auras||[])if(e.type==='mute'&&e.test(me,contextOf(me.i,b)))return true;
+  for(const p of S.ps){const a=p.b[0],r=a?.tool&&toolFx[a.tool.n];for(const e of r?.auras||[])if(e.type==='mute'&&(!r.fits||r.fits(a.c,a))){const x=contextOf(sideOf(a),a);if((!e.cond||e.cond(x))&&e.test(me,x))return true;}}
   return false;
 }
 const power=b=>b&&!silenced(b)?b.c.ability:'';
@@ -1058,7 +1166,7 @@ function listAuras(type){
     if(b.tool&&type!=='noTools'&&toolFx[b.tool.n]?.auras&&toolOf(b))add(toolRule(b).auras,i,b,'tool',b.tool);
     for(const c of b.en)if(c.special){const r=energyRule(c);if(r.auras&&(!r.fits||r.fits(b.c,b)))add(r.auras,i,b,'energy',c);}
   }));
-  for(const e of trainerSim[S.stadium]?.auras||[])if(e.type===type){const x=contextOf(S.t,S.ps[S.t].b[0],{from:'stadium'});if(!e.cond||e.cond(x))out.push({e:e.test&&type!=='shade'?{...e,test:(u,o)=>!shaded(u)&&e.test(u,o)}:e,x});}
+  for(const e of trainerSim[S.stadium]?.auras||[])if(e.type===type){const who=e.face==null?S.t:e.face?1-S.stadiumUp:S.stadiumUp,x=contextOf(who,S.ps[who].b[0],{from:'stadium'});if(!e.cond||e.cond(x))out.push({e:e.test&&type!=='shade'?{...e,test:(u,o)=>!shaded(u)&&e.test(u,o)}:e,x});}
   for(const e of S.timed||[])if(e.type===type&&(e.round===S.round||e.round===Infinity)){const x=contextOf(e.i,e.self||e.b||S.ps[e.i].b[0],{from:'timed'});if(!e.b||sideOf(e.b)>=0)out.push({e,x});}
   return out;
 }
@@ -1493,7 +1601,7 @@ const prevented=(v,b,d)=>{const u=unitOf(v),a=unitOf(b);return now(v,'shield')||
 const weakOf=v=>{const w=auras('weak').find(({e,x})=>e.test(unitOf(v),x));return w?[w.e.n].filter(Boolean):[v.c.weak].filter(Boolean);};
 const stuck=p=>!p.b[0]||['Adormecido','Paralisado'].includes(p.b[0].cond)&&!any('awakeRetreat',p.b[0])||any('noRetreat',p.b[0])||p.b[0].c.fossil;
 const locked_=(i,c)=>auras('noPlay').some(({e,x})=>(e.side==='both'||(e.side==='foe')===(x.i!==i))&&e.f(c));
-const noRecover=p=>auras('noRecover').some(({x})=>S.ps[x.i]!==p);
+const noRecover=p=>auras('noRecover').some(({e,x})=>e.all||S.ps[x.i]!==p);
 // ---- Operações ----
 // Dano de ataque em quem não é o alvo principal (banco, outro Pokémon, o próprio).
 function hit(x,u,n){
@@ -1731,7 +1839,7 @@ const clauses=[
   [/^you may do (\d+) more damage$/i,([n])=>({may:true,label:'causar '+n+' de dano a mais',then:[dealt(+n,' more')]})],
   [/^this attack's base damage is (\d+)(?: instead of \d+)?$/i,([n])=>({dmg:()=>+n})],
   [/^(?:this attack (?:also )?does|do) (\d+) damage to (.+?)(?: for each (.+))?$/i,([n,w,e])=>{const t=targetOf(w),f=e&&amountOf(e);return t&&(!e||f)&&damageTo(+n,t,f);}],
-  [/^this Pokémon (?:also )?does (\d+) damage to itself(?: for each (.+))?$/i,([n,e])=>{const f=e&&amountOf(e);return (!e||f)&&act(x=>{const d=n*(f?f(x):1);x.b.dmg+=d;say(x,d+' de dano em si mesmo.');},{self:+n,...val(-n/4)});}],
+  [/^this Pokémon (?:also )?does (\d+) damage to itself(?: for each (.+))?$/i,([n,e])=>{const f=e&&amountOf(e);return (!e||f)&&act(x=>{const d=any('noSelf',x.b)?0:n*(f?f(x):1);x.b.dmg+=d;say(x,d+' de dano em si mesmo.');},{self:+n,...val(-n/4)});}],
   [/^this attack does nothing$/i,()=>({nil:true,dmg:(d,x)=>{x.stop=true;return 0;}})],
   [/^this (?:attack's )?damage isn't affected by (.+)$/i,([w])=>/^(?:Weakness|Resistance|(?:any )?effects|Poké-Powers|Poké-Bodies|Pokémon Powers|other|Weakness or Resistance|or by|any|on|,| |your|opponent's|Active|Pokémon|those|that|by|effects|or)+$/i.test(w)&&{flags:{pierce:/effects/i.test(w),noWeak:/Weakness/.test(w),noResist:/Resistance/.test(w)}}],
   [/^this damage isn't affected by Weakness or Resistance$/i,()=>({flags:{noWeak:true,noResist:true}})],
@@ -2836,6 +2944,63 @@ triggers.push(
   [/^Crystal Type (.+)$/,([w])=>{const l=w.split(/, (?:or )?| or /).map(TIPO).filter(Boolean);return l.length&&[{type:'onEnergy',test:who('this Pokémon'),f:c=>basicEnergy(c)&&l.includes(c.t),ops:[act(x=>{const b=x.b,c=b.en.at(-1);if(c){timedAura(x,{type:'types',test:u=>u.b===b,n:[c.t]},S.round,b);log(show(b.c.n)+' é do tipo '+c.t+' neste turno.');}})]}];}],
   [/^Suction Cups$/,()=>[{type:'onBack',foe:true,fled:true,cond:x=>x.b===x.p.b[0],ops:[act(x=>{const u=x.last?.[0];if(u&&sideOf(u.b)>=0&&u.b.en.length)dropEn(x,u.b,[...u.b.en]);})]}]]
 );
+// Quarta leva: Energias especiais, Ferramentas e Estádios antigos.
+const dropSelf=(x,why)=>{if(x.card&&sideOf(x.b)>=0&&(x.b.tool===x.card||x.b.en.includes(x.card))){detach(x.b,x.card);x.p.discard.push(x.card);log(show(x.card.n)+(why||' foi descartada.'));}};
+const caveNames=['Omanyte','Kabuto','Aerodactyl','Aerodactyl ex','Lileep','Anorith'],isDelta=c=>/ δ$/.test(evoName(c));
+moreFilters.push(
+  [/^(Evolved )?Pokémon excluding Pokémon-ex and Owned or Dark Pokémon$/i,([ev])=>{const o=filterOf('Owned Pokémon');return c=>c.k==='P'&&(!ev||c.stage>0)&&!/ ex( δ)?$/.test(evoName(c))&&!/^Dark /.test(evoName(c))&&!o(c);}],
+  [/^Pokémon LEGEND$/i,()=>c=>/ LEGEND$/.test(evoName(c))],
+  [/^(?:Basic )?Shining or Light Pokémon$/i,()=>c=>c.k==='P'&&/^(?:Shining|Light) /.test(evoName(c))],
+  [/^cave Pokémon$/i,()=>c=>c.k==='P'&&caveNames.includes(evoName(c))],
+  [/^Restored Pokémon$/i,()=>c=>c.k==='P'&&c.stage===1&&!c.prev],
+  [/^δ Pokémon$/i,()=>c=>c.k==='P'&&isDelta(c)],
+  [/^big Pokémon-ex$/i,()=>(c,b)=>/ ex( δ)?$/.test(evoName(c))&&(b?hpOf(b):c.h)>=100]
+);
+moreConditions.push(
+  [/^your Active Pokémon is ([A-Z][\w'’.é -]+)$/,([w])=>/^(?:Asleep|Burned|Confused|Paralyzed|Poisoned|Evolved)$/.test(w)?null:x=>{const b=x.p.b[0];return !!b&&evoName(b.c).replace(/ (?:LV\.X|ex|EX|V|VMAX|VSTAR)$/,'')===w;}],
+  [/^this Pokémon is neither \{(\w)\} nor (\w+)$/i,([t,w])=>x=>!!x.b&&!typesOf(x.b).includes(LETTER[t])&&!new RegExp('\\b'+w+'\\b').test(evoName(x.b.c))],
+  [/^(?:you have|that player has) no Special Energy in (?:your|their) discard pile$/i,()=>x=>!x.p.discard.some(c=>c.k==='E'&&c.special)],
+  [/^your opponent has (\d+) or more Pokémon in the Lost Zone$/i,([n])=>x=>(x.q.lost||[]).filter(c=>c.k==='P').length>=n],
+  [/^you have any δ Pokémon in play$/i,()=>x=>unitsOf(x.p).some(u=>isDelta(u.b.c))],
+  [/^you have no Supporter this turn or in hand$/i,()=>x=>x.p.support!==x.p.turn&&!x.p.h.some(c=>c.sup)],
+  [/^your Bench isn't full$/i,()=>x=>freeSlots(x.p)>0],
+  [/^you have an Evolution card in your hand$/i,()=>x=>x.p.h.some(c=>c.k==='P'&&c.stage>0)]
+);
+clauses.push(
+  [/^win the game$/i,()=>act(x=>win(x.i,'O Estádio '+show(S.stadium)+' decidiu a partida'),val(999))],
+  [/^retro devolve$/i,()=>op(function*(x){const b=x.b;if(!b||b.stack.length<2)return;
+    if((yield* ask(x,askOption('Curar 20 de dano e descartar a carta de cima de '+show(b.c.n)+'?',['Sim','Não'],{pick:()=>1})))===0){heal(b,20);devolve(x,unitOf(b),'discard');}},val(0))],
+  [/^undersea devolve$/i,()=>op(function*(x){const l=unitsOf(x.p).filter(u=>u.b.stack.length>1);if(!l.length)return;const u=l.length>1?yield* ask(x,askUnit('Qual Pokémon regride?',l)):l[0];if(u)devolve(x,u,'discard');},val(-10))],
+  [/^search your deck for a contest Pokémon$/i,()=>op(function*(x){yield* fetch(x,[{f:c=>c.k==='P'&&!c.stage,min:1,max:1}],'onto your Bench');const u=x.last?.[0],tl=filterOf('Pokémon Tool card');if(!x.got?.length||!u||!x.p.d.some(tl))return;
+    const l=yield* choose(x,x.p.d,[{f:c=>tl(c)&&(!toolFx[c.n]?.fits||toolFx[c.n].fits(u.b.c,u.b)),min:1,max:1}],{hidden:true,title:'Ferramenta para '+show(u.b.c.n)+': escolha'});if(l[0]){take(x.p.d,l[0].id);u.b.tool=l[0];u.b.toolTurn=x.p.turn;log(show(u.b.c.n)+' recebeu '+show(l[0].n)+'.');}shuffle(x.p.d);},val(20))],
+  [/^search your deck for an apricorn Pokémon$/i,()=>op(function*(x){const [e]=yield* choose(x,x.p.h,[{f:basicEnergy,min:1,max:1}],{title:'Mostre uma Energia Básica: escolha'});if(!e)return;log(names[x.i]+' mostrou '+show(e.n)+'.');yield* fetch(x,[{f:c=>c.k==='P'&&!c.stage&&c.t===e.t,min:1,max:1}],'onto your Bench');},{can:x=>x.p.h.some(basicEnergy),...val(20)})],
+  [/^wake up your Active Pokémon and heal (\d+) damage from it$/i,([n])=>act(x=>{const b=x.p.b[0];if(!b||b.cond!=='Adormecido')return;b.cond='';heal(b,+n);log(show(b.c.n)+' acordou.');},val(30))]
+);
+statics.push(
+  [/^this Pokémon is saved by (a coin and the band|the sash)$/i,([w])=>[{type:'sturdy',test:who('this Pokémon'),n:10,spend:true,...(/coin/.test(w)?{coin:true}:{full:true})}]],
+  [/^each Pokémon LEGEND «both» gets \+(\d+) HP$/i,([n])=>[{type:'hp',test:u=>/ LEGEND$/.test(evoName(u.b.c)),n:+n}]],
+  [/^whenever any player attaches an Energy card from their hand to 1 of their ((?:\{\w\}, )+or \{\w\}|Benched) Pokémon, (.+)$/i,([k,rest])=>{const l=[...k.matchAll(/\{(\w)\}/g)].map(m=>LETTER[m[1]]),run=readSeq(rest);return run&&[{type:'onEnergy',f:()=>true,test:l.length?u=>typesOf(u.b).some(t=>l.includes(t)):u=>u.j>0,ops:run}];}],
+  [/^damage from (?:attacks used by (.+?)|this Pokémon's attacks) isn't affected by Resistance$/i,([w])=>{const t=who(w||'this Pokémon');return t&&[{type:'bare',test:t,resist:true}];}],
+  [/^Blaine's Pokémon have no Weakness to \{(\w)\} Pokémon$/i,([t])=>[{type:'bare',test:u=>typesOf(u.b).includes(LETTER[t]),on:u=>/\bBlaine\b/.test(evoName(u.b.c)),weak:true}]],
+  [/^when this Pokémon retreats, the card stays behind$/i,()=>[{type:'onBack',fled:true,test:()=>true,cond:x=>!!x.b,ops:[act(x=>{if(x.last?.[0]?.b===x.b)dropSelf(x);})]}]],
+  [/^Exp All$/i,()=>[{type:'onKO',test:(u,x)=>u.i===x.i&&u.j===0&&u.b!==x.b,by:(a,x)=>a.i!==x.i,ops:[op(function*(x){const v=x.last?.[0]?.b,l=v?v.en.filter(basicEnergy):[];if(!l.length||!x.card||x.b.tool!==x.card)return;
+    const [c]=yield* ask(x,askCards('Passar 1 Energia básica de '+show(v.c.n)+' para '+show(x.b.c.n)+'?',l,1,{need:0,who:x.i,pick:l=>l.slice(0,1)}));if(!c)return;detach(v,c);x.b.en.push(c);log(show(c.n)+' passou para '+show(x.b.c.n)+'.');dropSelf(x);})]}]],
+  [/^attacks used by this Pokémon also apply Weakness and Resistance for Benched Pokémon$/i,()=>[{type:'lens',test:who('this Pokémon')}]],
+  [/^prevent all damage this Pokémon does to itself$/i,()=>[{type:'noSelf',test:who('this Pokémon')}]],
+  [/^Star Piece$/i,()=>[{type:'onCheckup',ops:[op(function*(x){const b=x.b,u=unitOf(b);if(u.j<1||b.dmg<20||!x.card)return;const l=x.p.d.filter(c=>c.k==='P'&&comesFrom(c.prev,b.c));
+    const [c]=l.length?yield* ask(x,askCards('Star Piece: evoluir '+show(b.c.n)+' para qual carta?',l,1,{need:0,who:x.i,pick:l=>l.slice(0,1)})):[];if(c){take(x.p.d,c.id);evolveOnto(x,b,c);}shuffle(x.p.d);dropSelf(x);})]}]],
+  [/^Heavy Boots$/i,()=>{const t=(u,x)=>u.b===x.b&&retreatCost(u.b)>=3;return [{type:'hp',test:t,n:20},{type:'noStatus',test:t,kinds:['Confuso']}];}],
+  [/^at the end of your opponent's turn, heal (\d+) from this Basic Pokémon$/i,([n])=>[{type:'onCheckup',ops:[act(x=>{if(S.t!==x.i&&x.b&&!x.b.c.stage)heal(x.b,+n);})]}]],
+  [/^cards in discard piles can't be put into hands$/i,()=>[{type:'noRecover',all:true}]],
+  [/^damage counters on$/i,()=>null],
+  [/^basic Energy on δ Pokémon also counts as \{(\w)\}$/i,([t])=>[{type:'paint',test:u=>isDelta(u.b.c),t:LETTER[t],basic:true}]],
+  [/^each Pokémon «both» can evolve during the turn it comes into play$/i,()=>[{type:'quick',test:()=>true,late:true}]],
+  [/^burns deal 40 damage$/i,()=>[{type:'flame',test:()=>true}]],
+  [/^Resistance is 20 weaker$/i,()=>[{type:'resistAs',test:()=>true,n:10}]],
+  [/^whenever Giovanni's Pokémon evolve, heal (\d+) damage$/i,([n])=>[{type:'onEvolve',ops:[act(x=>{const b=x.last?.[0]?.b;if(b&&/\bGiovanni\b/.test(evoName(b.c)))heal(b,+n);})]}]],
+  [/^whenever a Pokémon levels up, heal (\d+) damage$/i,([n])=>[{type:'onEvolve',ops:[act(x=>{const b=x.last?.[0]?.b;if(b&&/ LV\.X$/.test(evoName(b.c)))heal(b,+n);})]}]],
+  [/^every retreat needs a coin$/i,()=>[{type:'slip',all:true}]]
+);
 const usedLimit=(x,a)=>a.limit&&(x.p.limits||[]).some(([n,t])=>n===a.limit&&(a.game||t===x.p.turn));
 const energyFilter=t=>e=>basicEnergy(e)&&e.t===LETTER[t];
 // Habilidades das cartas que já vinham no jogo e só o adversário conseguia ativar.
@@ -2887,6 +3052,7 @@ function useOwnPower(i,c){
 // "The Basic {W} Pokémon this card is attached to" vira "this Pokémon" mais a condição de quem pode usar.
 function hostOf(text){
   let fits=null,bad=false;
+  text=text.replace(/\b([Tt]he) ([^.]*?(?:\{\w\}, |\{\w\} or \{| excluding |Pokémon SP|LEGEND)[^.]*?) this card is attached to\b/g,(all,a,w)=>{const f=filterOf(w);if(!f){bad=true;return all;}fits=f;return 'this Pokémon';});
   const s=text.replace(/\b([Tt]he|an?) ((?:(?:[A-Z][\w'é.-]*|\d|\{\w\}|non-\{\w\}) )*?)(Pokémon(?: ex| V)?|[A-Z][\w'é-]+(?: ex)?) (?:that )?this card is attached to\b/g,(all,_,a,b)=>{
     const w=(a+b).trim();if(!/^Pokémon$/i.test(w)){const f=filterOf(w);if(!f)bad=true;fits=f;}return 'this Pokémon';}).replace(/\bthis Pokémon uses do/gi,'this Pokémon uses do');
   return bad?null:{fits,text:cap(s)};
@@ -2909,7 +3075,10 @@ function spent1(e){
 function parseToolBase(text){
   if(/^Your turn (?:does not|doesn't) end if the Pokémon this card is attached to becomes/i.test(norm(text)))return {auras:[],fits:null};
   const list=sentences(norm(text)).filter(s=>!/^(?:You may attach any number of .+|If .+ already (?:has|have) .+|Attach .+ to 1 of your .+|Pokémon Tool cards? .+)$/i.test(s));
-  return list.length?parseHeld(list):null;
+  const at=list.findIndex(s=>/^This card can only be attached to an? [^.]+\.$/i.test(s));let only=null;
+  if(at>=0){only=filterOf(list[at].match(/^This card can only be attached to an? (.+)\.$/i)[1]);if(!only)return null;list.splice(at,1);}
+  const held=list.length?parseHeld(list):null;
+  return held&&only?{...held,fits:held.fits?(c,b)=>held.fits(c,b)&&only(c,b):only}:held;
 }
 // Deixa o texto das Energias especiais numa forma só, para o leitor não depender de como cada coleção escreveu.
 const thisCard=(text,own)=>text.replace(new RegExp('(?<=(?:^|\\. |\\) |Attach |discard |Pokémon |that |than 1 |if |when |by |attached, |energy, |while in play, |tribe, |, ))'+own+'(?! cards?)','gi'),'this card');
@@ -2942,6 +3111,8 @@ function parseEnergyBase(text,name){
   let host=null;
   for(let k=0;k<list.length;k++){
     const s=list[k];let m;
+    if(/^This card provides the types of the basic Energy\.$/i.test(s)){out.gives=b=>{const l=[...new Set((b?.en||[]).filter(e=>!e.special).map(e=>e.t))];return [l.length?l:['Incolor']];};continue;}
+    if(/^This card provides \{C\} Energy (?:when|if) (?:it's )?attached to a Pokémon that already has Special Energy attached to it\.$/i.test(s)){const old=out.gives;out.gives=b=>b.en.filter(e=>e.special).length>1?[['Incolor']]:old?old(b):[['Incolor']];continue;}
     if(m=s.match(/^(?:As long as this card is attached to (?:a|an) (.*?)Pokémon( ex)?, it provides|This card (?:provides|counts as)) (.+?)(?: Energy)?(?: but (?:provides only|only provides|provides) (\d) Energy at a time)?\.$/i)){
       m[3]=m[3].replace(/ Energy(?= and| or|,)/g,'');
       const f=m[1]?.trim()?filterOf(m[1]+'Pokémon'+(m[2]||'')):null;if(m[1]?.trim()&&!f)return null;const w=m[3];let g;
@@ -3063,19 +3234,26 @@ const oldKind=t=>/stays in play when you play it|another Stadium card/.test(t)?'
 function parseStadiumBase(text){
   if(/^Once during each player's turn/i.test(text))text=text.replace(/(?<=turn, )(?:that player|they)|(?<=, )(?:that player|they)(?= may)/i,'that player').replace(/^(Once during each player's turn, )(.*)$/is,(_,a,b)=>a+yours(b).replace(/\byou may/,'that player may'));
   const list=sentences(norm(text).replace(/^This Stadium stays in play .+?\. ?/i,'').replace(/ ?\(?(?:When this card leaves play, (?:each player|both players)|If a player no longer has any [^.,]+ in play, that player) discards? (?:Benched )?Pokémon [^.]+\.(?: The owner of this card discards first\.)?\)?/gi,'').trim());if(!list.length)return null;
+  if(/^Choose which way this card faces before you play it\.$/i.test(list[0])){
+    // Carta virada: cada metade vale para um dos lados da mesa (face 0 = quem ficou com o primeiro efeito).
+    const auras=[];for(let k=1;k<list.length;k++){const n=list[k].match(/^This ↓ player can't have more than (\d) Benched Pokémon\.$/i);if(n){auras.push({type:'bench',n:+n[1],face:2-k});continue;}
+      const l=staticOf(cap(list[k].replace(/This ↓ player's/i,'Your').replace(/(?<=of |by )Your/,'your')));if(!l)return null;auras.push(...l.map(e=>({...e,face:k-1})));}
+    return {stadium:true,faces:true,auras};
+  }
+  const often=/^As often as they like during their turn, /i.test(list[0]);if(often)list[0]=list[0].replace(/^As often as they like during their turn, /i,"Once during each player's turn, ");
   const m=list[0].match(/^Once during each player's turn, (?:(?:if|when) (.+?), )?(?:that player|they) may (.+)$/i);
   if(m){
     const rest=[m[2],...list.slice(1)].map(yours),cond=m[1]&&conditionOf(yours(m[1]));if(m[1]&&!cond)return null;
     const must=rest.length&&rest[0].match(/^(.+?) in order to (.+)$/i),ops=readOps(rest.map(cap));if(!ops)return null;
-    return {stadium:true,auras:[],run:x=>exec(ops,x),can:x=>(!cond||cond(x))&&usable(ops,x),want:x=>valueOf(ops,x)>4};
+    return {stadium:true,often,auras:[],run:x=>exec(ops,x),can:x=>(!cond||cond(x))&&usable(ops,x),want:x=>valueOf(ops,x)>4};
   }
-  const auras=[];
+  const auras=[],whole=list.length>1&&!list.every(s=>staticOf(s))&&staticOf(list.join(' '));if(whole)return {stadium:true,auras:whole};
   for(const s of list){const t=s.replace(/^(.*?) «both» (recovers? from all Special Conditions and )/i,'$1 «both» $2');
     const l=staticOf(t);if(!l)return null;auras.push(...l);}
   return {stadium:true,auras};
 }
 const stadiumContext=i=>contextOf(i,S.ps[i].b[0],{src:'trainer',loose:true,used:false,c:{n:S.stadium},use(){this.used=true;S.ps[i].stadiumUse=S.ps[i].turn;log(names[i]+' usou o Estádio '+show(S.stadium)+'.');}});
-const canStadium=i=>{const s=trainerSim[S.stadium];return !!s?.run&&!!s.stadium&&S.ps[i].stadiumUse!==S.ps[i].turn&&s.can(stadiumContext(i));};
+const canStadium=i=>{const s=trainerSim[S.stadium];return !!s?.run&&!!s.stadium&&(s.often||S.ps[i].stadiumUse!==S.ps[i].turn)&&s.can(stadiumContext(i));};
 function useStadium(i){const x=stadiumContext(i);play(i,trainerSim[S.stadium].run(x),()=>settled(i));}
 // ---- Treinadores ----
 const cardAttacks=c=>c&&(customCards[c.n]?.att||[])||[];
@@ -3127,7 +3305,7 @@ function* checkup(i){
     if(auras('noStatus').some(({e,x})=>!e.kinds&&e.test(unitOf(b),x)))cure(b);
     for(const {e,x} of auras('noStatus'))if(e.kinds&&e.test(unitOf(b),x)){if(e.kinds.includes(b.cond))b.cond='';if(e.kinds.includes('Envenenado'))b.poison=0;if(e.kinds.includes('Queimado'))b.burn=false;}
     if(b.poison){b.dmg+=10*b.poison;log(show(b.c.n)+' está Envenenado: '+10*b.poison+' de dano.');}
-    if(b.burn){b.dmg+=20;const up=flip({i:S.ps.indexOf(p)});log(show(b.c.n)+' está Queimado: 20 de dano. Moeda: '+(up?'cara, curou':'coroa')+'.');if(up&&!any('ember',b))b.burn=false;}
+    if(b.burn){const d=any('flame',b)?40:20;b.dmg+=d;const up=flip({i:S.ps.indexOf(p)});log(show(b.c.n)+' está Queimado: '+d+' de dano. Moeda: '+(up?'cara, curou':'coroa')+'.');if(up&&!any('ember',b))b.burn=false;}
     if(b.cond==='Adormecido'){const i2=S.ps.indexOf(p),up=flip({i:i2})&&(!any('deep',b)||flip({i:i2}));log(show(b.c.n)+' está Adormecido. Moeda: '+(up?'cara, acordou':'coroa')+'.');if(up)b.cond='';}
     if(b.cond==='Paralisado'&&p===S.ps[i]){b.cond='';log(show(b.c.n)+' não está mais Paralisado.');}
     const nap=b.mark?.nap;if(nap?.[1]===S.round)afflict(contextOf(1-S.ps.indexOf(p),S.ps[1-S.ps.indexOf(p)].b[0]),b,nap[0]);
@@ -3229,7 +3407,7 @@ let library;
 function allCards(){
   if(!library){
     const block=document.getElementById('card-data');
-    library=(window.cartasProntas||JSON.parse(block.textContent)).map(c=>({...c,...(c.category==='Trainer'&&!c.trainerType&&oldKind(c.effect||'')&&{trainerType:oldKind(c.effect)}),...(c.trainerType!=='Tool'&&/That Pok.mon may use this card.s attack instead of its own/.test(c.effect||'')&&{trainerType:'Tool'}),key:searchKey(c.name),ptKey:searchKey(c.pt||oldName(c.name)),seen:searchKey(oldName(c.name))}));
+    library=(window.cartasProntas||JSON.parse(block.textContent)).map(c=>({...c,...(c.category==='Trainer'&&!c.trainerType&&oldKind(c.effect||'')&&{trainerType:oldKind(c.effect)}),...(c.trainerType!=='Tool'&&/That Pok.mon may use this card.s attack instead of its own/.test(c.effect||'')&&{trainerType:'Tool'}),...CONSERTOS[c.id],key:searchKey(c.name),ptKey:searchKey(c.pt||oldName(c.name)),seen:searchKey(oldName(c.name))}));
     window.cartasProntas=null;block?.remove();
   }
   return library;
@@ -3292,7 +3470,9 @@ function bringCard(text){
   const pick=pinned&&options.find(c=>byId?c.id===byId[2]:setCodes[bySet[2]].some(set=>c.id.startsWith(set+'-'))&&localNumber(c.localId)===localNumber(bySet[3]));
   if(known&&!pick)return known;
   const card=pick||options[0],edition=editionOf(card);
-  if(known&&catalogCard(known).k!=='P'&&!mixed){
+  // Metal e Darkness Energy existem como básica e como especial: a especial é outra carta.
+  const apart=card.category==='Energy'&&!!card.effect&&catalogCard(known)?.k==='E'&&!catalogCard(known).special;
+  if(known&&catalogCard(known).k!=='P'&&!mixed&&!apart){
     if(card.pic===undefined||cardImages[known]?.edition===edition)return known;
     const key=card.name+' ('+card.id+')';
     skins[key]={base:known,name:card.name,tcg:card.id};
@@ -3318,6 +3498,8 @@ function bringCard(text){
   if(cardAliases.has(normalizeCardName(record.n)))record.n+=' ('+card.id+')';
   return registerCard(record);
 }
+// Cartas que a base traz com um dado trocado ou faltando.
+const CONSERTOS={...Object.fromEntries(['me06-080','me06-115'].map(id=>[id,{abilities:[],attacks:[{name:'Bouncy-Bounce Charge',cost:[],effect:'Search your deck for an Energy card and attach it to 1 of your Benched Pokémon. Then, shuffle your deck.'}]}])),'swsh9tg-TG27':{effect:'You can play this card only when it is the last card in your hand. Put a Rapid Strike Pokémon from your discard pile onto your Bench. If you do, draw 5 cards.'},'swsh9tg-TG28':{effect:'You can play this card only when it is the last card in your hand. Search your deck for a Single Strike Pokémon and put it onto your Bench. Then, shuffle your deck. If you searched your deck in this way, draw 5 cards.'},'ecard1-139':{trainerType:'Item'},'ex11-98':{trainerType:'Item'},'bw10-92':{effect:'The Genesect-EX this card is attached to can use the attack on this card.',attacks:[{name:'G Booster',cost:['Grass','Colorless','Colorless'],damage:200,effect:"Discard 2 Energy attached to this Pokémon. This attack's damage isn't affected by any effects on the Defending Pokémon."}]},'bw10-93':{effect:'The Genesect-EX this card is attached to can use the attack on this card.',attacks:[{name:'G Scope',cost:['Grass','Colorless','Colorless'],effect:"This attack does 100 damage to 1 of your opponent's Benched Pokémon. (Don't apply Weakness and Resistance for Benched Pokémon.)"}]}};
 const origins=Object.fromEntries(Object.entries({"Team Aqua's Cacnea":"ex4-1","Team Aqua's Corphish":"ex4-2 ex4-14","Team Aqua's Electrike":"ex4-4 ex4-29","Team Aqua's Chinchou":"ex4-28","Team Magma's Houndour":"ex4-10 ex4-34","Team Magma's Rhyhorn":"ex4-11 ex4-22","Lileep":"ex4-90","Grovyle":"ex4-93","Bulbasaur":"bog-6","Dark Ivysaur":"bog-7","Lt. Surge's Magnemite":"gym1-8","Dark Pupitar":"30th-c-006","Mysterious Fossil":"neo4-37 base3-1 base3-16 base3-50 base3-52 ecard3-1 ecard3-37 ecard3-41 lc-48 lc-57 neo2-56 neo2-60 neo3-15","Pikachu":"ex4-13 bwp-BW78","Nidoran♀":"ex15-34","Nidoran♂":"ex15-35","Flaaffy":"ex3-89","Dragonair":"ex3-90","Graveler":"ex3-91","Seadra":"ex3-92","Slugma":"ex3-95","Grimer":"ex3-96","Gardevoir EX":"30th-c-023","Charmeleon":"sm3-150 smp-SM226","Meltan":"smp-SM181","Meowth":"smp-SM182","Wartortle":"smp-SM189","Misdreavus":"smp-SM222","Alolan Sandshrew":"smp-SM236","Eevee":"smp-SM237 smp-SM238","Tirtouga":"smp-SM239","Root Fossil Lileep":"bw10-3","Cover Fossil":"bw3-25 bw10-27","Plume Fossil":"bw10-53 bw3-66","Old Amber Aerodactyl":"bw5-53","Claw Fossil Anorith":"xy11-56"}).flatMap(([prev,ids])=>ids.split(' ').map(id=>[id,prev])));
 const teraIds=new Set('me02.5-038 me02.5-057 me02.5-073 me02.5-121 me02.5-160 me02.5-179 me02.5-277 sv01-032 sv01-045 sv01-224 sv01-225 sv02-005 sv02-086 sv02-093 sv02-230 sv02-238 sv02-239 sv03-042 sv03-066 sv03-096 sv03-125 sv03-159 sv03-179 sv03-210 sv03-211 sv03-212 sv03-215 sv03-222 sv03-223 sv03-228 sv04-003 sv04-038 sv04-046 sv04-058 sv04-098 sv04-100 sv04-137 sv04-217 sv04-219 sv04-220 sv04-226 sv04-227 sv04-245 sv04-260 sv04.5-002 sv04.5-006 sv04.5-054 sv04.5-212 sv04.5-214 sv04.5-234 sv05-060 sv05-108 sv05-190 sv05-194 sv06-025 sv06-029 sv06-040 sv06-064 sv06-106 sv06-112 sv06-130 sv06-190 sv06-191 sv06-192 sv06-194 sv06-198 sv06-199 sv06-200 sv06-211 sv06-212 sv06-213 sv06-214 sv06-215 sv06-221 sv06.5-015 sv06.5-081 sv07-028 sv07-032 sv07-051 sv07-128 sv07-157 sv07-158 sv07-159 sv07-168 sv07-170 sv07-173 sv08-036 sv08-057 sv08-086 sv08-091 sv08-106 sv08-119 sv08-133 sv08-142 sv08-159 sv08-219 sv08-221 sv08-222 sv08-223 sv08-225 sv08-226 sv08-228 sv08-238 sv08-240 sv08-242 sv08-247 sv08-248 sv08.5-006 sv08.5-012 sv08.5-014 sv08.5-017 sv08.5-023 sv08.5-026 sv08.5-027 sv08.5-028 sv08.5-030 sv08.5-034 sv08.5-041 sv08.5-058 sv08.5-060 sv08.5-073 sv08.5-075 sv08.5-092 sv08.5-144 sv08.5-145 sv08.5-146 sv08.5-147 sv08.5-148 sv08.5-149 sv08.5-150 sv08.5-152 sv08.5-153 sv08.5-155 sv08.5-156 sv08.5-160 sv08.5-161 sv08.5-165 sv08.5-167 sv08.5-169 sv08.5-177 sv08.5-179 sv08.5-180 svp-056 svp-074 svp-163 svp-164 svp-165 svp-166 svp-174 svp-175 svp-176 svp-196'.split(' '));
 function pokemonRecord(card){
@@ -3504,9 +3686,10 @@ function playOtherTrainer(p,c){
   const i=S.ps.indexOf(p),n=c.n,place_=stadiums.includes(n);
   if(!available(p,c)||isBot(i)&&!trainerSim[n])return false;
   // A carta fica em jogo (S.stadiumCard) e só vai ao descarte do dono quando o Estádio sai.
-  if(place_){if(S.stadiumCard)S.ps[S.stadiumBy].discard.push(S.stadiumCard);p.stadiumTurn=p.turn;S.stadium=n;S.stadiumBy=i;}
+  if(place_){if(S.stadiumCard)S.ps[S.stadiumBy].discard.push(S.stadiumCard);p.stadiumTurn=p.turn;S.stadium=n;S.stadiumBy=S.stadiumUp=i;}
   spend(p,c);if(place_)S.stadiumCard=take(p.discard,c.id);log(names[i]+' usou '+show(n)+'.');
   if(!trainerSim[n])log('Efeito não simulado de '+show(n)+': '+pt(trainerText[n]));
+  if(place_&&trainerSim[n]?.faces){play(i,(function*(){const x=contextOf(i,p.b[0],{src:'trainer',c}),k=yield* ask(x,askOption(show(n)+'. '+pt(trainerText[n]),['Primeiro efeito para mim','Segundo efeito para mim'],{pick:()=>0}));if(k===1)S.stadiumUp=1-i;log(show(n)+': '+names[S.stadiumUp]+' ficou com o primeiro efeito.');})(),()=>settled(i));return true;}
   flush(i);
   return true;
 }
@@ -4037,7 +4220,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='eb184a9d';
+const gameVersion='b0f96d0d';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -4795,7 +4978,7 @@ const canRetreat=p=>!p.retreated&&!stuck(p)&&energyCount(p.b[0])>=retreatCost(p.
 // Paga e recua. Devolve falso quando um efeito do adversário fez a tentativa falhar.
 function retreatPaid(i){
   const p=S.ps[i];p.retreated=true;
-  if(auras('slip').some(({x})=>x.i!==i)&&!flip({i})){log(show(p.b[0].c.n)+' não conseguiu recuar: coroa.');return false;}
+  if(auras('slip').some(({e,x})=>e.all||x.i!==i)&&!flip({i})){log(show(p.b[0].c.n)+' não conseguiu recuar: coroa.');return false;}
   payRetreat(p,p.b[0],retreatCost(p.b[0]));S.fleeing=true;return true;
 }
 // Energias que ainda faltam para pagar o ataque, por tipo.
@@ -4899,7 +5082,7 @@ function resolveKnockouts(endAfter=true,blow=null){
 function attackDamage(p,b,v,at,discarded=0,kieran=0,bench=false){
   if(!v||!b||bench&&v.c.tera)return 0;
   const i=S.ps.indexOf(p),q=S.ps[1-i],u=unitOf(v),a=unitOf(b),flags={...at.sim?.flags},pierce=flags.pierce||any('pierce',b),types=typesOf(b);
-  const bare=auras('bare').filter(({e,x})=>e.test(a,x));if(bare.some(({e})=>e.resist))flags.noResist=true;if(flags.benchToo)bench=false;
+  const bare=auras('bare').filter(({e,x})=>e.test(a,x)&&(!e.on||e.on(u,x)));if(bare.some(({e})=>e.resist))flags.noResist=true;if(flags.benchToo||any('lens',b))bench=false;
   let d=at.done?at.d:baseDamage(b,at);
   if(at.fx==='inferno')d=90*discarded;
   if(at.fx==='darkness'||at.fx==='blazing')d+=(at.fx==='darkness'?30:50)*(6-q.pr.length);
