@@ -1396,7 +1396,7 @@ function readAmount(phrase){
   if(m=s.match(/^Pokémon Tools?(?: cards?)? attached to (.+)$/i)){const g=targetOf(/^all Pokémon$/i.test(m[1])?m[1]+' «both»':m[1]);return g&&(x=>targets(g,x).filter(u=>u.b.tool).length);}
   if(/^Special Condition affecting your opponent's Active Pokémon$/i.test(s))return x=>conditionsOf(x.v).length;
   if(/^different type of Pokémon you (?:revealed|discarded) in this way$/i.test(s))return uses(x=>new Set((x.got||[]).map(c=>c.t)).size);
-  if(/^(?:different )?type of (?:Basic )?Pokémon on your Bench$|^different type of Pokémon on your Bench$/i.test(s))return x=>new Set(benched(x.p).map(u=>u.b.c.t)).size;
+  if(/^(?:different )?type of (?:Basic )?Pokémon on your Bench$|^different type of Pokémon on your Bench$/i.test(s))return x=>new Set(benched(x.p).flatMap(u=>typesOf(u.b))).size;
   if(m=s.match(/^(?:of )?your remaining Prize cards?$|^Prize cards? (?:you have left|you have remaining)$/i))return x=>x.p.pr.length;
   if(/^(?:of )?your opponent's remaining Prize cards?$/i.test(s))return x=>x.q.pr.length;
   if(m=s.match(/^Prize cards? (your opponent has|you have) taken$/i))return m[1].toLowerCase()==='you have'?x=>6-x.p.pr.length:x=>6-x.q.pr.length;
@@ -2795,7 +2795,7 @@ clauses.push(
 const evens=w=>{const l=w.match(/\d+/g).map(Number);return d=>l.includes(d);};
 statics.push(
   [/^prevent all damage done to (.+?) by attacks(?: from (.+?))? if that damage is exactly (.+)$/i,([w,by,l])=>{const t=who(w),f=byOf(by);return t&&f&&[{type:'prevent',test:t,by:by?f:null,amt:evens(l)}];}],
-  [/^if all of your Pokémon(?: in play)? are \{(\w)\} (?:type|Pokémon), you can have up to (\d) Pokémon on your Bench, and you can't put non-\{\w\} Pokémon into play$/i,([k,n])=>{const f=x=>unitsOf(x.p).every(u=>typesOf(u.b).includes(LETTER[k]));return [{type:'room',side:'own',n:+n,cond:f},{type:'noPlay',side:'self',f:c=>c.k==='P'&&c.t!==LETTER[k],cond:f}];}],
+  [/^if all of your Pokémon(?: in play)? are \{(\w)\} (?:type|Pokémon), you can have up to (\d) Pokémon on your Bench, and you can't put non-\{\w\} Pokémon into play$/i,([k,n])=>{const f=x=>unitsOf(x.p).every(u=>typesOf(u.b).includes(LETTER[k]));return [{type:'room',side:'own',n:+n,cond:f},{type:'noPlay',side:'self',f:c=>c.k==='P'&&!cardTypes(c).includes(LETTER[k]),cond:f}];}],
   [/^damage from (?:attacks used by )?(.+?) isn't affected by Weakness(?: or|,) Resistance$/i,([w])=>{const t=who(w);return t&&[{type:'bare',test:t,weak:true,resist:true}];}],
   [/^damage from attacks used by (.+?) isn't affected by your opponent's Active Pokémon's Resistance$/i,([w])=>{const t=who(w);return t&&[{type:'bare',test:t,resist:true}];}],
   [/^don't apply \{(\w)\} Weakness when Pokémon «both» take damage from attacks$/i,([k])=>[{type:'bare',test:()=>true,weak:LETTER[k]}]],
@@ -3008,7 +3008,7 @@ clauses.push(
   [/^undersea devolve$/i,()=>op(function*(x){const l=unitsOf(x.p).filter(u=>u.b.stack.length>1);if(!l.length)return;const u=l.length>1?yield* ask(x,askUnit('Qual Pokémon regride?',l)):l[0];if(u)devolve(x,u,'discard');},val(-10))],
   [/^search your deck for a contest Pokémon$/i,()=>op(function*(x){yield* fetch(x,[{f:c=>c.k==='P'&&!c.stage,min:1,max:1}],'onto your Bench');const u=x.last?.[0],tl=filterOf('Pokémon Tool card');if(!x.got?.length||!u||!x.p.d.some(tl))return;
     const l=yield* choose(x,x.p.d,[{f:c=>tl(c)&&(!toolFx[c.n]?.fits||toolFx[c.n].fits(u.b.c,u.b)),min:1,max:1}],{hidden:true,title:'Ferramenta para '+show(u.b.c.n)+': escolha'});if(l[0]){take(x.p.d,l[0].id);u.b.tool=l[0];u.b.toolTurn=x.p.turn;log(show(u.b.c.n)+' recebeu '+show(l[0].n)+'.');}shuffle(x.p.d);},val(20))],
-  [/^search your deck for an apricorn Pokémon$/i,()=>op(function*(x){const [e]=yield* choose(x,x.p.h,[{f:basicEnergy,min:1,max:1}],{title:'Mostre uma Energia Básica: escolha'});if(!e)return;log(names[x.i]+' mostrou '+show(e.n)+'.');yield* fetch(x,[{f:c=>c.k==='P'&&!c.stage&&c.t===e.t,min:1,max:1}],'onto your Bench');},{can:x=>x.p.h.some(basicEnergy),...val(20)})],
+  [/^search your deck for an apricorn Pokémon$/i,()=>op(function*(x){const [e]=yield* choose(x,x.p.h,[{f:basicEnergy,min:1,max:1}],{title:'Mostre uma Energia Básica: escolha'});if(!e)return;log(names[x.i]+' mostrou '+show(e.n)+'.');yield* fetch(x,[{f:c=>c.k==='P'&&!c.stage&&cardTypes(c).includes(e.t),min:1,max:1}],'onto your Bench');},{can:x=>x.p.h.some(basicEnergy),...val(20)})],
   [/^wake up your Active Pokémon and heal (\d+) damage from it$/i,([n])=>act(x=>{const b=x.p.b[0];if(!b||b.cond!=='Adormecido')return;b.cond='';heal(b,+n);log(show(b.c.n)+' acordou.');},val(30))]
 );
 statics.push(
@@ -3244,7 +3244,7 @@ clauses.push(
   [/^undevelop$/i,()=>act(x=>{begin(x);devolve(x,unitOf(x.b),'hand');},{can:x=>x.b.stack.length>1,want:()=>false})],
   [/^Stockpile (\d+)$/,([n])=>act(x=>{const b=x.b;timedAura(x,{type:'add',test:u=>u.b===b&&['Spit Up','Swallow'].includes(u.b.used?.[0])&&u.b.used[1]===x.p.turn,vs:(u,o)=>u.i!==o.i,n:+n},S.round+2,b);log(show(b.c.n)+' estocou força para o próximo turno.');},val(15))],
   [/^Take Out$/,()=>({seq:[act(x=>{if(x.v&&!evolved(x.v)){x.out=x.v;x.base=0;}},{pre:true}),act(x=>{if(x.out)kill(x,unitOf(x.out));},val(x=>x.v&&!evolved(x.v)?left(x.v):0))]})],
-  [/^Type Match$/,()=>op(function*(x){const [e]=yield* ask(x,askCards('Mostre uma Energia básica',x.p.h.filter(basicEnergy),1,{who:x.i,need:1,pick:l=>[l[0]]}));if(!e)return;log(names[x.i]+' mostrou '+show(e.n)+'.');yield* fetch(x,[{f:c=>c.k==='P'&&c.t===e.t,min:1,max:1}],'into your hand');},{can:x=>x.p.h.some(basicEnergy),...val(18)})],
+  [/^Type Match$/,()=>op(function*(x){const [e]=yield* ask(x,askCards('Mostre uma Energia básica',x.p.h.filter(basicEnergy),1,{who:x.i,need:1,pick:l=>[l[0]]}));if(!e)return;log(names[x.i]+' mostrou '+show(e.n)+'.');yield* fetch(x,[{f:c=>c.k==='P'&&cardTypes(c).includes(e.t),min:1,max:1}],'into your hand');},{can:x=>x.p.h.some(basicEnergy),...val(18)})],
   [/^Flare Up (\d+)$/,([n])=>act(x=>{const l=x.p.discard.filter(c=>c.k==='E'&&c.t==='Fogo').slice(0,+n);if(l.length<n){x.stop=true;return;}for(const c of l)x.p.d.push(take(x.p.discard,c.id));shuffle(x.p.d);log(l.length+' Energias de Fogo voltaram ao baralho.');},{pre:true,want:x=>x.p.discard.filter(c=>c.k==='E'&&c.t==='Fogo').length>=n})],
   [/^Ramming Strike (\d+)$/,([n])=>cutThen(function*(x){for(let k=0;k<20;k++){toss(x,Infinity);x.cut=x.heads;const again=yield* ask(x,askOption(x.heads+' cara(s): '+n*x.heads+' de dano. Jogar de novo por 2 contadores neste Pokémon?',['Ficar com esse','Jogar de novo'],{who:x.i,pick:()=>x.cut||left(x.b)<=40?0:1}));if(again!==1)break;counters(x,unitOf(x.b),2);}},+n,'',()=>1)],
   [/^Parade$/,()=>dealt(10,'more',x=>sum(benched(x.p),u=>({Swinub:1,Piloswine:2,Mamoswine:4})[evoName(u.b.c)]||0))],
@@ -3356,14 +3356,14 @@ A1(/^Night Tether$/,()=>clause('Shady copy'));
 const a1copy=(filt,all)=>()=>{const c=copier(all?"1 of your opponent's Pokémon":"your opponent's Active Pokémon");return c&&{...c,copy:x=>c.copy(x).filter(({a})=>filt(x,a))};};
 A1(/^Echo Trick$/,a1copy((x,a)=>payable(x.b,a)));
 A1(/^Shade Mimic$/,a1copy((x,a)=>!/[ -]GX$/.test(a.n)&&!a.gx));
-A1(/^Dragon Summit \{(\w)\}$/,([t])=>copyFrom(x=>x.p.discard.filter(c=>c.k==='P'&&c.t===LETTER[t]).map(c=>({u:{b:{c}},c}))));
+A1(/^Dragon Summit \{(\w)\}$/,([t])=>copyFrom(x=>x.p.discard.filter(c=>c.k==='P'&&cardTypes(c).includes(LETTER[t])).map(c=>({u:{b:{c}},c}))));
 A1(/^Hand Study$/,()=>{const c=copyFrom(x=>x.skill?[{u:{b:{c:x.skill}},c:x.skill}]:[]);return {seq:[op(function*(x){x.skill=null;const l=x.p.h.filter(c=>c.k==='P');const [k]=yield* a1cards(x,'Descarte um Pokémon para copiar um ataque',l,1,{pick:l=>[[...l].sort((a,b)=>Math.max(0,...b.att.filter(z=>payable(x.b,z)).map(z=>z.d||0))-Math.max(0,...a.att.filter(z=>payable(x.b,z)).map(z=>z.d||0)))[0]]});if(!k)return;send(x,x.p,[take(x.p.h,k.id)],'discard');log(names[x.i]+' descartou '+show(k.n)+'.');x.skill=k;},{pre:true}),{...c,copy:x=>c.copy(x).filter(({a})=>payable(x.b,a))}]};});
 const a1mark=w=>op(function*(x){const u=yield* a1pick(x,'Marcar qual Pokémon?',open(x,unitsOf(x.q)).filter(u=>!u.b.tags?.[w]),{pick:prey(0)});if(!u)return;(u.b.tags||={})[w]=true;log(show(u.b.c.n)+' recebeu um marcador '+w+'.');},{val:x=>15});
 A1(/^Rod Tag$/,()=>a1mark('Lightning Rod'));
 A1(/^Quake Verdict$/,()=>op(function*(x){const w='Shock-wave',u=yield* a1pick(x,'Nocautear qual Pokémon marcado?',unitsOf(x.q).filter(u=>u.b.tags?.[w]),{pick:prey(999)});if(u)kill(x,u);},{val:x=>unitsOf(x.q).some(u=>u.b.tags?.['Shock-wave'])?120:0}));
 A1(/^Raw Snipe (\d+)$/,([n])=>a1snipe(a1any,()=>+n,null,{raw:true}));
 A1(/^Kind Hands$/,()=>op(function*(x){const u=yield* a1pick(x,'Curar qual Pokémon do adversário?',open(x,unitsOf(x.q)).filter(u=>u.b.dmg),{skip:'Nenhum',pick:l=>[...l].sort((a,b)=>a.b.dmg-b.b.dmg)[0]});if(!u)return;const m=u.b.dmg/10,k=yield* ask(x,askOption('Tirar quantos contadores?',Array.from({length:m},(_,k)=>String(k+1)),{who:x.i,pick:()=>0}));const got=heal(u.b,(k+1)*10)/10;draws(x,got);},{val:x=>unitsOf(x.q).some(u=>u.b.dmg)?8:0}));
-A1(/^Kindred Call$/,()=>op(function*(x){const u=yield* a1pick(x,'Escolha um Pokémon do adversário',unitsOf(x.q),{pick:l=>l.find(u=>x.p.d.some(c=>c.k==='P'&&typesOf(u.b).includes(c.t)))||l[0]});if(!u)return;const t=typesOf(u.b);yield* fetch(x,[{f:c=>c.k==='P'&&t.includes(c.t),min:0,max:1}],'into your hand');shuffle(x.p.d);},{val:x=>15}));
+A1(/^Kindred Call$/,()=>op(function*(x){const u=yield* a1pick(x,'Escolha um Pokémon do adversário',unitsOf(x.q),{pick:l=>l.find(u=>x.p.d.some(c=>c.k==='P'&&typesOf(u.b).some(t=>cardTypes(c).includes(t))))||l[0]});if(!u)return;const t=typesOf(u.b);yield* fetch(x,[{f:c=>c.k==='P'&&t.some(z=>cardTypes(c).includes(z)),min:0,max:1}],'into your hand');shuffle(x.p.d);},{val:x=>15}));
 A1(/^Gear Barrage (\d+)$/,([n])=>a1snipe(a1any,x=>n*x.b.dmg/10));
 const a1strip=function*(x,u){const b=u.b;if(sideOf(b)<0||blocked(b,x))return;const l=b.en;if(!l.length)return;const [c]=yield* ask(x,askCards('Descarte 1 Energia de '+show(b.c.n),l,1,{who:1-x.i,need:1,pick:l=>[l[0]]}));if(c)a1drop(x,b,[c]);};
 A1(/^Target Strip (\d+)$/,([n])=>a1snipe(a1any,()=>+n,function*(x,u){const up=flip(x);log('Moeda: '+(up?'cara':'coroa')+'.');if(up)yield* a1strip(x,u);}));
@@ -6162,7 +6162,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='1a7ecd5b';
+const gameVersion='cf9cccd3';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
