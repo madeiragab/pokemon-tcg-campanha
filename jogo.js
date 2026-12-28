@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='0aaeae44';
+const gameVersion='010e9246';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7936,9 +7936,21 @@ function pokeHTML(b,j,i){
     +`<div class="energies">${b.en.map(e=>orbHTML(e,b)).join('')}</div>`
     +Z14.all(b).map((c,k)=>`<button type="button" class="card-info tool"${k?` style="--k:${k}"`:''} data-inspect="${c.id}" aria-label="Ver ${escapeCardText(show(c.n))}">${escapeCardText(show(c.n))}</button>`).join('')+(conditionsOf(b).length?`<span class="cond">${conditionsOf(b).join(' · ')}</span>`:'')+'</div>';
 }
+// Foto de quem joga ao lado do nome: a da conta, a do rival na sala, ou o Pokémon principal do baralho para NPC.
+let rostos={S:null,l:[]};
+function faceHTML(i){
+  if(cfg.online&&session&&link&&rostos.S!==S){const r=rostos={S,l:[]};call('fotos_sala',{p_codigo:link.codigo}).then(l=>{r.l=l||[];if(rostos===r&&S===r.S)render();}).catch(()=>{});}
+  const foto=cfg.online?rostos.l[i]||(!cfg.watch&&i===cfg.seat?session?.foto:''):i===0?session?.foto:'';
+  if(/^data:image\//.test(foto||''))return '<img class="avatar face" src="'+escapeCardText(foto)+'" alt="">';
+  if(cfg.bot&&i!==0){
+    const lead=Object.keys(cfg.lists?.[i]||{}).map(catalogCard).filter(c=>c.k==='P').sort((x,y)=>y.prize-x.prize||y.h-x.h)[0],art=lead&&cardImages[lead.art||lead.n]?.small;
+    if(art)return '<span class="avatar face npc" aria-hidden="true"><img src="'+escapeCardText(art)+'" alt="" referrerpolicy="no-referrer"></span>';
+  }
+  return '<span class="avatar face" aria-hidden="true"></span>';
+}
 const monteHTML=i=>{const n=S.ps[i].d.length,agora=performance.now();if(mexeuS!==S.ps){mexeuS=S.ps;const t0=Math.max(agora+300,moedaAte-150);mexeu=[t0,t0];}const t=Math.round(mexeu[i]-agora),mexe=animated&&n>1&&t>-1300;
   return '<div class="monte'+(n?'':' vazio')+(mexe?' mexe':'')+'" role="img" aria-label="Baralho de '+escapeCardText(names[i])+': '+n+' carta(s)">'+Array.from({length:Math.min(6,Math.ceil(n/8)+(n>1?1:0))},(_,k)=>'<i style="--k:'+k+(mexe?';animation-delay:'+(t+k*22)+'ms':'')+'"></i>').join('')+'<b>'+n+'</b></div>';};
-function stats(i){let p=S.ps[i];return `<div class="stats"><strong>${escapeCardText(names[i])}</strong><span class="deckname">${escapeCardText(deckName(i))}</span><span class="statpill">${monteHTML(i)}Deck <b>${p.d.length}</b></span><span class="statpill ${audit(i)?'audit-ok':'audit-fail'}">${audit(i)?'60/60 íntegras':'Inventário inconsistente'}</span><span class="statpill">Mão <b>${p.h.length}</b></span>${i!==me&&S.phase==='play'&&auras('openHand').some(({x})=>x.i===me)?`<span class="muted">Mão aberta: ${escapeCardText(listed(p.h))}</span>`:''}${pileHTML(i)}<span class="prizes"><span class="prize-count" title="Prêmios já pegos"><span>Prêmios </span><b>${6-Math.min(6,p.pr.length)}/6</b></span>${Array.from({length:6},(_,j)=>`<i class="prize ${j<6-p.pr.length?'won':''}"></i>`).join('')}</span></div>`}
+function stats(i){let p=S.ps[i];return `<div class="stats"><strong>${faceHTML(i)}<span>${escapeCardText(names[i])}</span></strong><span class="deckname">${escapeCardText(deckName(i))}</span><span class="statpill">${monteHTML(i)}Deck <b>${p.d.length}</b></span><span class="statpill ${audit(i)?'audit-ok':'audit-fail'}">${audit(i)?'60/60 íntegras':'Inventário inconsistente'}</span><span class="statpill">Mão <b>${p.h.length}</b></span>${i!==me&&S.phase==='play'&&auras('openHand').some(({x})=>x.i===me)?`<span class="muted">Mão aberta: ${escapeCardText(listed(p.h))}</span>`:''}${pileHTML(i)}<span class="prizes"><span class="prize-count" title="Prêmios já pegos"><span>Prêmios </span><b>${6-Math.min(6,p.pr.length)}/6</b></span>${Array.from({length:6},(_,j)=>`<i class="prize ${j<6-p.pr.length?'won':''}"></i>`).join('')}</span></div>`}
 function hand(i=me){return S.ps[i].h.map(c=>`<div class="handcard ${sel===c.id?'chosen':''}" style="--pc:${color[c.t]}" role="button" tabindex="0" aria-label="Selecionar ${escapeCardText(cardName(c))}" aria-pressed="${sel===c.id}" data-act="hand" data-id="${c.id}"><strong>${escapeCardText(cardName(c))}</strong>${cardArt(c)}<em>${c.k==='P'?`${c.h} PV · ${c.stage?'Estágio '+c.stage:'Básico'}`:c.k==='E'?(c.special?'Energia especial':'Energia básica'):c.sup?'Apoiador':stadiums.includes(c.n)?'Estádio':toolsInGame.includes(c.n)?'Ferramenta':'Item'}</em>${sel===c.id?cardInfoButton(c):''}</div>`).join('')}
 const btn=(s,act,extra='',disabled=false,cl='')=>`<button class="${cl}" data-act="${act}" ${extra} ${disabled?'disabled':''}>${s}</button>`;
 function choiceHTML(){if(!pending||locked||actor()!==me)return '';let p=mine(),r=pending,c=p.h.find(x=>x.id===r.card),html='';
