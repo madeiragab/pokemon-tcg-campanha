@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='49652af6';
+const gameVersion='16384acf';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7964,7 +7964,7 @@ function faceShake(i,wait){
   root.querySelector(i===me?'.half.me .face':'.half.opp .face')?.animate([0,-7,7,-6,6,-4,3,0].map((x,k)=>({transform:'translateX('+x+'px) rotate('+x+'deg)',filter:k&&k<7?'grayscale(1) brightness(.75)':'none'})),{delay:wait,duration:620});
 }
 // Brilho da mesa na cor do Pokémon ativo de cada lado.
-const brasa={Fogo:'#ff5a1f',Água:'#2f8cff',Elétrica:'#ffcf1f',Psíquica:'#c04bff',Sombrio:'#5a4bd8',Incolor:'#a9a4b5',Planta:'#46c23c',Luta:'#d8662a',Metal:'#8fa6c8',Dragão:'#e0a81f',Fada:'#ff6fb8'};
+const brasa={Fogo:'#ff5a1f',Água:'#2f8cff',Elétrica:'#ffcf1f',Psíquica:'#c04bff',Sombrio:'#5a4bd8',Incolor:'#a9a4b5',Planta:'#46c23c',Luta:'#d8662a',Metal:'#8fa6c8',Dragão:'#e0a81f',Fada:'#ff6fb8',ultimo:'#e0282e'};
 const glowOf=i=>{const c=S.ps[i].b[0]?.c;return !c||c.Z14down?'transparent':brasa[c.t]||'transparent';};
 // Condições desenhadas sobre a carta e festa do fim de partida; tudo só visual.
 const malesHTML=b=>conditionsOf(b).map(c=>'<span class="mal st-'+String(c).slice(0,3).toLowerCase()+'" aria-hidden="true"></span>').join('');
@@ -7989,6 +7989,15 @@ cardDialogBody.addEventListener('pointermove',e=>{
   el.style.transform='perspective(900px) rotateY('+(x-.5)*24+'deg) rotateX('+(.5-y)*24+'deg)';
 });
 cardDialogBody.addEventListener('pointerout',e=>{const el=e.target.closest?.('.card-detail-grid>.card-art-frame');if(el&&!el.contains(e.relatedTarget)){el.classList.remove('inclina');el.style.transform='';}});
+// Coluna de luz que sobe da carta na evolução; clarão e tremor no dano de 200 ou mais.
+function luz(box,tone,wait){
+  const el=shape('fx-luz',tone);el.style.transformOrigin='50% 100%';
+  spark(el,{x:box.x-box.w*.05,y:box.y-box.h*1.3,w:box.w*1.1,h:box.h*2.3},wait,950,[{opacity:0,transform:'scale(.3,0)'},{opacity:1,transform:'scale(1,1)',offset:.3},{opacity:.9,transform:'scale(.8,1.05)',offset:.65},{opacity:0,transform:'scale(.1,1.15)'}]);
+}
+function golpao(wait){
+  spark(shape('fx-clarao','#fff'),{x:0,y:0,w:table.clientWidth,h:table.clientHeight},wait,420,[{opacity:0},{opacity:.6,offset:.12},{opacity:0}]);
+  quake(wait,15);sfx('ko',wait,.8);vibra([140,50,160],wait);
+}
 let rostos={S:null,l:[]};
 function faceHTML(i){
   if(cfg.online&&session&&link&&rostos.S!==S){const r=rostos={S,l:[]};call('fotos_sala',{p_codigo:link.codigo}).then(l=>{r.l=l||[];if(rostos===r&&S===r.S)render();}).catch(()=>{});}
@@ -8002,7 +8011,7 @@ function faceHTML(i){
   return '<span class="avatar face'+vez+'" aria-hidden="true"></span>';
 }
 const monteHTML=i=>{const n=S.ps[i].d.length,agora=performance.now();if(mexeuS!==S.ps){mexeuS=S.ps;const t0=Math.max(agora+300,moedaAte-150);mexeu=[t0,t0];}const t=Math.round(mexeu[i]-agora),mexe=animated&&n>1&&t>-1300;
-  return '<div class="monte'+(n?'':' vazio')+(mexe?' mexe':'')+'" role="img" aria-label="Baralho de '+escapeCardText(names[i])+': '+n+' carta(s)">'+Array.from({length:Math.min(6,Math.ceil(n/8)+(n>1?1:0))},(_,k)=>'<i style="--k:'+k+(mexe?';animation-delay:'+(t+k*22)+'ms':'')+'"></i>').join('')+'<b>'+n+'</b></div>';};
+  return '<div class="monte'+(n?'':' vazio')+(n<6&&S.phase==='play'?' acabando':'')+(mexe?' mexe':'')+'" role="img" aria-label="Baralho de '+escapeCardText(names[i])+': '+n+' carta(s)">'+Array.from({length:Math.min(6,Math.ceil(n/8)+(n>1?1:0))},(_,k)=>'<i style="--k:'+k+(mexe?';animation-delay:'+(t+k*22)+'ms':'')+'"></i>').join('')+'<b>'+n+'</b></div>';};
 function stats(i){let p=S.ps[i];return `<div class="stats"><strong>${faceHTML(i)}<span>${escapeCardText(names[i])}</span></strong><span class="deckname">${escapeCardText(deckName(i))}</span><span class="statpill">${monteHTML(i)}Deck <b>${p.d.length}</b></span><span class="statpill ${audit(i)?'audit-ok':'audit-fail'}">${audit(i)?'60/60 íntegras':'Inventário inconsistente'}</span><span class="statpill">Mão <b>${p.h.length}</b></span>${i!==me&&S.phase==='play'&&auras('openHand').some(({x})=>x.i===me)?`<span class="muted">Mão aberta: ${escapeCardText(listed(p.h))}</span>`:''}${pileHTML(i)}<span class="prizes"><span class="prize-count" title="Prêmios já pegos"><span>Prêmios </span><b>${6-Math.min(6,p.pr.length)}/6</b></span>${Array.from({length:6},(_,j)=>`<i class="prize ${j<6-p.pr.length?'won':''}"></i>`).join('')}</span></div>`}
 function hand(i=me){return S.ps[i].h.map(c=>`<div class="handcard ${sel===c.id?'chosen':''}" style="--pc:${color[c.t]}" role="button" tabindex="0" aria-label="Selecionar ${escapeCardText(cardName(c))}" aria-pressed="${sel===c.id}" data-act="hand" data-id="${c.id}"><strong>${escapeCardText(cardName(c))}</strong>${cardArt(c)}<em>${c.k==='P'?`${c.h} PV · ${c.stage?'Estágio '+c.stage:'Básico'}`:c.k==='E'?(c.special?'Energia especial':'Energia básica'):c.sup?'Apoiador':stadiums.includes(c.n)?'Estádio':toolsInGame.includes(c.n)?'Ferramenta':'Item'}</em>${sel===c.id?cardInfoButton(c):''}</div>`).join('')}
 const btn=(s,act,extra='',disabled=false,cl='')=>`<button class="${cl}" data-act="${act}" ${extra} ${disabled?'disabled':''}>${s}</button>`;
@@ -8183,12 +8192,13 @@ function evolveInto(unit,x,old,before,start,now){
     start=Math.max(start,cinemaFree);
     // A forma anterior continua no lugar até a nova cair sobre ela.
     const ghost=spark(ghostOf(old.node),box,start-now,cinemaTime*.84,[{opacity:1,filter:'none'},{opacity:1,filter:'brightness(2.4)'}]);ghost.style.opacity=1;
+    luz(box,tone,start-now+cinemaTime*.84);
     return enter(unit,x,before,start,now);
   }
   const ghost=spark(ghostOf(old.node),box,start-now,420,[{opacity:1,filter:'brightness(1)'},{opacity:1,filter:'brightness(4)',offset:.6},{opacity:0,filter:'brightness(5)',transform:'scale(1.15)'}]);ghost.style.opacity=1;
   if(card)spark(shape('fx-burst',tone),around(centerOf(card),70),start-now,300,[{opacity:1,transform:'none'},{opacity:1,transform:'translate('+(at.x-centerOf(card).x)+'px,'+(at.y-centerOf(card).y)+'px) scale(.6)'}]);
   move(unit,start,760,[{filter:'brightness(4)'},{filter:'brightness(4)',transform:'scale(1.12)',offset:.45},{filter:'none',transform:'none'}]);
-  burst(at,190,start-now+260,tone);ring(at,200,start-now+300,tone);
+  luz(box,tone,start-now+120);burst(at,190,start-now+260,tone);ring(at,200,start-now+300,tone);
   return start+760;
 }
 function before(){
@@ -8222,7 +8232,7 @@ function wounds(unit,old,box,wait){
       }
       hitAt=wait+250+n*60;
     }
-    floatText('−'+d,blow?'blow':'counter',blow?box:{...box,y:box.y-box.h*.3},hitAt,size);
+    const gigante=blow&&d>=200;if(gigante)golpao(hitAt);floatText('−'+d,blow?gigante?'blow gigante':'blow':'counter',blow?box:{...box,y:box.y-box.h*.3},hitAt,gigante?size*1.5:size);
     if(shown.has(unit))move(unit,now+hitAt,420,[{transform:'none'},{transform:'translateX(9px) rotate(1.5deg)',filter:'brightness(1.7)',offset:.2},{transform:'translateX(-8px)',offset:.45},{transform:'translateX(5px)',offset:.7},{transform:'none'}]);
     end=Math.max(end,hitAt-wait+(blow?820:900));
   }else if(d<0){
@@ -8312,9 +8322,10 @@ function dealCards(){
     const h=S.ps[i].h,cartas=nodes.filter(n=>!!n.closest('.hand.foe')===(i!==me)),ve=i===me||cartas.length>0,velhas=r.vistos[i];
     const novas=ve?cartas.filter(n=>!velhas?.has(Number(n.dataset.id))):Array(Math.max(0,h.length-r.mao[i])).fill(null);
         const doBaralho=ve&&!velhas||S.ps[i].d.length<r.deck[i];
+    const ultimo=!novo&&r.pr[i]>1&&S.ps[i].pr.length===1;
     const levou=novo?0:Math.min(novas.length,Math.max(0,r.pr[i]-S.ps[i].pr.length)),premios=levou?novas.splice(-levou):[];r.pr[i]=S.ps[i].pr.length;
     if(ve)r.vistos[i]=new Set(h.map(c=>c.id));r.deck[i]=S.ps[i].d.length;r.mao[i]=h.length;
-    return {i,novas,doBaralho,premios};
+    return {i,novas,doBaralho,premios,ultimo};
   });
   if(off)return;
   const juntos=lados.every(l=>l.novas.length&&l.doBaralho);let fim=0;
@@ -8335,6 +8346,7 @@ function dealCards(){
   pousando=pousando.filter(p=>p.t+200>now);
   for(const p of pousando){const n=nodes.find(n=>n.dataset.id===p.id);if(n)n.animate([{opacity:0,transform:'perspective(700px) rotateY(-90deg)'},{opacity:1,transform:'perspective(700px) rotateY(-80deg)',offset:.05},{opacity:1,transform:'none'}],{delay:p.t-now,duration:190,easing:'ease-out',fill:'backwards'});}
   quietAt=Math.max(quietAt,fim);
+  for(const l of lados)if(l.ultimo&&S.phase!=='end')golpeNome('Último prêmio!','ultimo',l.i,Math.max(0,quietAt-now));
 }
 // Prêmio pego: a pokébola sai do placar, cresce girando no meio da mesa e vira a carta na mão.
 function flyPrizes(i,cartas,box,area,base){

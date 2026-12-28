@@ -736,8 +736,14 @@ html{overflow-x:clip}
 #card-detail .card-detail-grid>.card-art-frame::before{content:'';position:absolute;inset:0;z-index:3;opacity:0;transition:opacity .2s;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff73,#ffffff1f 28%,#0000 55%)}
 #card-detail .card-detail-grid>.card-art-frame.holo::before{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff80,#ffe98a40 18%,#ff9be038 32%,#8ac8ff30 46%,#0000 64%)}
 #card-detail .card-detail-grid>.card-art-frame.inclina::before{opacity:1}
+#tcg .fx-luz{background:linear-gradient(90deg,#0000,var(--pc) 22%,#fff 50%,var(--pc) 78%,#0000);-webkit-mask-image:linear-gradient(#0000,#000 45%);mask-image:linear-gradient(#0000,#000 45%)}
+#tcg .fx-clarao{background:#fff}
+#tcg .fx-num.gigante{color:#ffd84d;text-shadow:0 0 22px #ff8a1f,0 3px 0 #7a2b00,0 0 4px #000}
+#tcg .monte.acabando{filter:drop-shadow(0 0 9px #ff3b30)}#tcg .monte.acabando b{background:#c4201c;color:#fff}
+#tcg .prizes:not(:has(.prize:not(.won)~.prize:not(.won))) .prize:not(.won){box-shadow:0 0 0 2px #ff3b30,0 0 12px 3px #ff3b30b0}
+#tcg .anima .prizes:not(:has(.prize:not(.won)~.prize:not(.won))) .prize:not(.won),#tcg .anima .monte.acabando b{animation:perigo .8s ease-in-out infinite alternate;animation-delay:var(--relogio,0ms)}
 </style>
-<link rel="preload" as="script" href="jogo.js?v=55ce00f030">
+<link rel="preload" as="script" href="jogo.js?v=93d8fc25a9">
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
 #carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
@@ -813,7 +819,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=55ce00f030';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=93d8fc25a9';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
