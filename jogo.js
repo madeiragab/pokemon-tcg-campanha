@@ -54,7 +54,7 @@ const skins={};
 const baseOf=key=>skins[key]?.base??key;
 const printBase=n=>customCards[n]?.name?{base:customCards[n].name}:{};
 const mk=n=>skins[n]?{...mk(skins[n].base),art:n}:db[n]?{...db[n],id:++uid}:energyTypes.includes(n)?{n,id:++uid,k:'E',t:n}:{n,id:++uid,k:'T',t:'Treinador',sup:supporters.includes(n),...printBase(n)};
-let mexeu=[0,0],mexeuS=null;
+let mexeu=[0,0],mexeuS=null,moedaAte=0;
 const shuffle=x=>{const dono=S?.ps?S.ps.findIndex(p=>p?.d===x):-1;if(dono>=0)mexeu[dono]=performance.now();for(let i=x.length-1;i>0;i--){let j=Math.floor(rnd()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
 let S,sel=null,target=0,pending=null,locked=false,fx=null;
 const traits=['Agressividade','Preservação de recursos','Exploração de fraquezas','Planejamento','Tolerância ao risco','Proteção do banco'];
@@ -6567,7 +6567,7 @@ function coinCall(face,winner){
   const who=cfg.local||cfg.watch?names[winner]+' ganhou a moeda':winner===(cfg.seat||0)?'Você ganhou a moeda':'Você perdeu a moeda. '+names[winner]+' decide quem começa.';
   const el=document.createElement('div');el.className='fx-toss'+(animated?'':' still');el.setAttribute('role','status');
   el.innerHTML='<b>Deu '+(face?'coroa':'cara')+'!</b><span>'+escapeCardText(who)+'</span>';
-  table.append(el);setTimeout(()=>el.remove(),2600);
+  table.append(el);moedaAte=performance.now()+2600;setTimeout(()=>el.remove(),2600);
 }
 function callTurn(){
   if(S.phase!=='play')table.querySelector('.fx-turn')?.remove();
@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='8704c483';
+const gameVersion='0aaeae44';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7936,7 +7936,7 @@ function pokeHTML(b,j,i){
     +`<div class="energies">${b.en.map(e=>orbHTML(e,b)).join('')}</div>`
     +Z14.all(b).map((c,k)=>`<button type="button" class="card-info tool"${k?` style="--k:${k}"`:''} data-inspect="${c.id}" aria-label="Ver ${escapeCardText(show(c.n))}">${escapeCardText(show(c.n))}</button>`).join('')+(conditionsOf(b).length?`<span class="cond">${conditionsOf(b).join(' · ')}</span>`:'')+'</div>';
 }
-const monteHTML=i=>{const n=S.ps[i].d.length,agora=performance.now();if(mexeuS!==S.ps){mexeuS=S.ps;mexeu=[agora+600,agora+600];}const t=Math.round(mexeu[i]-agora),mexe=n>1&&t>-1300;
+const monteHTML=i=>{const n=S.ps[i].d.length,agora=performance.now();if(mexeuS!==S.ps){mexeuS=S.ps;const t0=Math.max(agora+300,moedaAte-150);mexeu=[t0,t0];}const t=Math.round(mexeu[i]-agora),mexe=animated&&n>1&&t>-1300;
   return '<div class="monte'+(n?'':' vazio')+(mexe?' mexe':'')+'" role="img" aria-label="Baralho de '+escapeCardText(names[i])+': '+n+' carta(s)">'+Array.from({length:Math.min(6,Math.ceil(n/8)+(n>1?1:0))},(_,k)=>'<i style="--k:'+k+(mexe?';animation-delay:'+(t+k*22)+'ms':'')+'"></i>').join('')+'<b>'+n+'</b></div>';};
 function stats(i){let p=S.ps[i];return `<div class="stats"><strong>${escapeCardText(names[i])}</strong><span class="deckname">${escapeCardText(deckName(i))}</span><span class="statpill">${monteHTML(i)}Deck <b>${p.d.length}</b></span><span class="statpill ${audit(i)?'audit-ok':'audit-fail'}">${audit(i)?'60/60 íntegras':'Inventário inconsistente'}</span><span class="statpill">Mão <b>${p.h.length}</b></span>${i!==me&&S.phase==='play'&&auras('openHand').some(({x})=>x.i===me)?`<span class="muted">Mão aberta: ${escapeCardText(listed(p.h))}</span>`:''}${pileHTML(i)}<span class="prizes"><span class="prize-count" title="Prêmios já pegos"><span>Prêmios </span><b>${6-Math.min(6,p.pr.length)}/6</b></span>${Array.from({length:6},(_,j)=>`<i class="prize ${j<6-p.pr.length?'won':''}"></i>`).join('')}</span></div>`}
 function hand(i=me){return S.ps[i].h.map(c=>`<div class="handcard ${sel===c.id?'chosen':''}" style="--pc:${color[c.t]}" role="button" tabindex="0" aria-label="Selecionar ${escapeCardText(cardName(c))}" aria-pressed="${sel===c.id}" data-act="hand" data-id="${c.id}"><strong>${escapeCardText(cardName(c))}</strong>${cardArt(c)}<em>${c.k==='P'?`${c.h} PV · ${c.stage?'Estágio '+c.stage:'Básico'}`:c.k==='E'?(c.special?'Energia especial':'Energia básica'):c.sup?'Apoiador':stadiums.includes(c.n)?'Estádio':toolsInGame.includes(c.n)?'Ferramenta':'Item'}</em>${sel===c.id?cardInfoButton(c):''}</div>`).join('')}
@@ -8234,10 +8234,44 @@ root.addEventListener('click',event=>{
   el.outerHTML=soundHTML();root.querySelector('[data-sound]')?.focus();
 });
 let finished=null;
-// Depois de cada desenho: música do momento, compra de carta e fim de jogo.
+// Embaralhada com som e cartas repartidas uma a uma: o verso voa do baralho e vira na mão.
+let repartido={S:null},pousando=[];
+function dealCards(){
+  if(!S.ps||!root.querySelector('.field'))return;
+  const now=performance.now(),off=!animated||calm(),novo=repartido.S!==S;
+  if(novo){repartido={S,vistos:[null,null],deck:[99,99],mao:[0,0],mexeu:[0,0]};pousando=[];}
+  const r=repartido,area=table.getBoundingClientRect(),box=n=>{const b=n.getBoundingClientRect();return {x:b.x-area.x,y:b.y-area.y,w:b.width,h:b.height};};
+  if(!off){const l=mexeu.filter((t,i)=>t>r.mexeu[i]&&t>now-250);if(l.length){const t=Math.max(0,Math.min(...l)-now);sfx('clash',t);sfx('clash',t+640,.8);}}
+  r.mexeu=[...mexeu];
+  const nodes=[...root.querySelectorAll('[data-act=hand]')],lados=[me,1-me].map(i=>{
+    const h=S.ps[i].h,cartas=nodes.filter(n=>!!n.closest('.hand.foe')===(i!==me)),ve=i===me||cartas.length>0,velhas=r.vistos[i];
+    const novas=ve?cartas.filter(n=>!velhas?.has(Number(n.dataset.id))):Array(Math.max(0,h.length-r.mao[i])).fill(null);
+    const doBaralho=ve&&!velhas||S.ps[i].d.length<r.deck[i];
+    if(ve)r.vistos[i]=new Set(h.map(c=>c.id));r.deck[i]=S.ps[i].d.length;r.mao[i]=h.length;
+    return {i,novas,doBaralho};
+  });
+  if(off)return;
+  const juntos=lados.every(l=>l.novas.length&&l.doBaralho);let fim=0;
+  for(const {i,novas,doBaralho} of lados){
+    if(!novas.length)continue;
+    const monte=[...root.querySelectorAll(i===me?'.half.me .monte':'.half.opp .monte')].find(n=>n.offsetWidth);
+    if(!doBaralho||!monte){if(i===me)novas.slice(0,7).forEach((_,k)=>sfx('draw',k*90));continue;}
+    const de=box(monte),base=Math.max(now,S.phase==='setup'?mexeu[i]+1200:0),passo=juntos?210:novas.length>8?90:150;
+    novas.slice(0,20).forEach((n,k)=>{
+      const start=base+k*passo+(juntos&&i!==me?passo/2:0),para=n?box(n):{x:area.width/2-de.w/2,y:i===me?area.height:-de.h*1.2,w:de.w,h:de.h};if(!para.w)return;
+      const c=document.createElement('div');c.className='voa';
+      const sai='translate('+(de.x+de.w/2-para.x-para.w/2)+'px,'+(de.y+de.h/2-para.y-para.h/2)+'px) scale('+de.w/para.w+')';
+      spark(c,para,start-now,n?460:420,n?[{opacity:1,transform:sai},{opacity:1,transform:'translate(0,-14px) rotate(-3deg)',offset:.72},{opacity:1,transform:'perspective(700px) rotateY(90deg)'}]:[{opacity:1,transform:sai},{opacity:1,offset:.75},{opacity:0,transform:'none'}],{easing:'cubic-bezier(.3,.7,.3,1)'});
+      sfx('draw',start-now);if(n)pousando.push({id:n.dataset.id,t:start+450});fim=Math.max(fim,start+640);
+    });
+  }
+  pousando=pousando.filter(p=>p.t+200>now);
+  for(const p of pousando){const n=nodes.find(n=>n.dataset.id===p.id);if(n)n.animate([{opacity:0,transform:'perspective(700px) rotateY(-90deg)'},{opacity:1,transform:'perspective(700px) rotateY(-80deg)',offset:.05},{opacity:1,transform:'none'}],{delay:p.t-now,duration:190,easing:'ease-out',fill:'backwards'});}
+  quietAt=Math.max(quietAt,fim);
+}
+// Depois de cada desenho: música do momento e fim de jogo.
 function soundAfter(past){
   playTune();
-  if(past&&S.phase==='play'){const n=root.querySelectorAll('[data-act=hand]').length-past.hand.size;for(let k=0;k<Math.min(n,7);k++)sfx('draw',k*90);}
   if(S.phase==='end'&&finished!==S&&!calm()){finished=S;if(S.winner!=='draw'&&(!cfg.bot&&!cfg.online||cfg.watch||S.winner===me))sfx('win',settle(0));}
 }
 // ---- Enfeites do menu: pokébolas em 3D caindo no fundo, entrada das telas e resposta ao clique. Seguem o botão Animações. ----
@@ -8425,7 +8459,7 @@ addEventListener('beforeunload',event=>{if(S.phase!=='menu'&&S.phase!=='end'&&!c
 function render(){
   // Enquanto a jogada do outro aparelho é repetida, a tela continua sendo a desta pessoa.
   const hold=[me,sel,target];if(cfg?.online&&S.phase!=='menu'&&me!==cfg.seat){me=cfg.seat;sel=null;target=0;}
-  const past=before(),held=heldFocus();painting=true;try{paint();}finally{painting=false;}giveFocus(held);tellNews();animate(past);soundAfter(past);decorate();showAddress();recordMatch();callTurn();presentMatch();tutorSync();
+  const past=before(),held=heldFocus();painting=true;try{paint();}finally{painting=false;}giveFocus(held);tellNews();animate(past);soundAfter(past);dealCards();decorate();showAddress();recordMatch();callTurn();presentMatch();tutorSync();
   [me,sel,target]=hold;
 }
 // Histórico: fechado até a pessoa abrir; clicar fora fecha.
