@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='c23d99a0';
+const gameVersion='49652af6';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7564,7 +7564,7 @@ function perform(i,at,discardMap=[],energyId=null){
     resolveKnockouts(true,x);
     const again=p.twice!==p.turn&&p.b[0]===b&&any('twice',b);
     if(again){p.twice=p.turn;Z13.link(b,at.n);if(pending)pending.endAfter=false;}
-    fx={d,i,miss:!d&&at.d>0};locked=true;render();
+    fx={d,i,miss:!d&&at.d>0,nome:show(at.n),tipo:b.c.t};locked=true;render();
     later(()=>{
       fx=null;locked=false;
       if(S.winner!==null||S.phase==='promote'){render();return;}
@@ -7945,6 +7945,7 @@ const golpes={
   Fada:['brilho',14,['#ffd9ef','#ff8fcb','#ffffff']],Incolor:['brilho',10,['#ffffff','#e6e6e6','#ffe9ad']]};
 function golpe(unit,old,box,wait){
   const de=S.ps[1-old.i]?.b?.[0]?.c?.t,[kind,n,tons]=golpes[de]||golpes.Incolor,at=centerOf(box),raio=box.w,sorte=(a,b)=>a+Math.random()*(b-a);
+  vibra(35,wait);
   burst(at,raio*1.7,wait,tons[1],480);ring(at,raio*1.9,wait+60,tons[0],520);
   for(let k=0;k<n;k++){
     const g=shape('fx-golpe '+kind,tons[k%3]),lado=raio*sorte(.13,.26);let b=around(at,lado),q,dur=sorte(480,800),dly=wait+sorte(0,110);
@@ -7959,6 +7960,7 @@ function golpe(unit,old,box,wait){
 }
 // A foto de quem perdeu o Pokémon treme e perde a cor por um instante.
 function faceShake(i,wait){
+  vibra([90,40,120],wait);
   root.querySelector(i===me?'.half.me .face':'.half.opp .face')?.animate([0,-7,7,-6,6,-4,3,0].map((x,k)=>({transform:'translateX('+x+'px) rotate('+x+'deg)',filter:k&&k<7?'grayscale(1) brightness(.75)':'none'})),{delay:wait,duration:620});
 }
 // Brilho da mesa na cor do Pokémon ativo de cada lado.
@@ -7969,6 +7971,24 @@ const malesHTML=b=>conditionsOf(b).map(c=>'<span class="mal st-'+String(c).slice
 const perdi=()=>S.winner===1-me&&!cfg.local&&!cfg.watch;
 const heroiHTML=()=>{const c=S.ps[S.winner]?.b?.[0]?.c;return c&&!perdi()?'<div class="heroi" aria-hidden="true">'+cardArt(c).replace(' loading="lazy"','')+'</div>':'';};
 const festaHTML=()=>S.winner==='draw'||perdi()?'':'<div class="festa" aria-hidden="true">'+Array.from({length:36},(_,k)=>'<i style="left:'+(k*37%100)+'%;--d:'+(k*53%17)*110+'ms;--t:'+(2600+k*71%1500)+'ms;--g:'+(k%2?540:-620)+'deg;--c:'+['#ffc93c','#fff1b8','#ff9f1c','#ffffff'][k%4]+'"></i>').join('')+'</div>';
+// Estádio em jogo vira o cenário da mesa, bem apagado.
+const arenaHTML=()=>{const c=S.stadium&&catalogCard(S.stadium),art=c&&cardImages[c.art||c.n]?.small;return art?'<div class="arena" aria-hidden="true"><img src="'+escapeCardText(imageLink(art))+'" alt="" decoding="async" referrerpolicy="no-referrer"></div>':'';};
+const vibra=(ms,wait)=>setTimeout(()=>{try{navigator.vibrate?.(ms);}catch{}},wait);
+// Nome do ataque passando na cor do tipo, do lado de quem atacou.
+function golpeNome(nome,tipo,i,wait){
+  const campo=boxOf(root.querySelector('.field')),h=Math.max(30,Math.min(64,campo.w*.045)),lado=i===me?-1:1,el=shape('fx-nome',brasa[tipo]||'#ffc93c');
+  el.textContent=nome;el.style.fontSize=h*Math.min(1,26/Math.max(1,nome.length))+'px';el.style.lineHeight=h*1.5+'px';
+  const x=k=>'translateX('+lado*campo.w*k+'px) skewX(-8deg)';
+  spark(el,{x:campo.x,y:campo.y+campo.h*(i===me?.7:.3)-h*.75,w:campo.w,h:h*1.5},wait,1100,[{opacity:0,transform:x(.6)},{opacity:1,transform:x(.02),offset:.2},{opacity:1,transform:x(-.02),offset:.78},{opacity:0,transform:x(-.6)}],{easing:'ease-in-out'});
+}
+// Carta expandida inclina com o mouse e o reflexo acompanha.
+cardDialogBody.addEventListener('pointermove',e=>{
+  const el=e.target.closest?.('.card-detail-grid>.card-art-frame');if(!el||!animated||e.pointerType==='touch')return;
+  const q=el.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-q.x)/q.width)),y=Math.max(0,Math.min(1,(e.clientY-q.y)/q.height));
+  el.classList.add('inclina');el.style.setProperty('--mx',x*100+'%');el.style.setProperty('--my',y*100+'%');
+  el.style.transform='perspective(900px) rotateY('+(x-.5)*24+'deg) rotateX('+(.5-y)*24+'deg)';
+});
+cardDialogBody.addEventListener('pointerout',e=>{const el=e.target.closest?.('.card-detail-grid>.card-art-frame');if(el&&!el.contains(e.relatedTarget)){el.classList.remove('inclina');el.style.transform='';}});
 let rostos={S:null,l:[]};
 function faceHTML(i){
   if(cfg.online&&session&&link&&rostos.S!==S){const r=rostos={S,l:[]};call('fotos_sala',{p_codigo:link.codigo}).then(l=>{r.l=l||[];if(rostos===r&&S===r.S)render();}).catch(()=>{});}
@@ -8476,6 +8496,7 @@ function animate(past){
   const coins=tosses.length?tossCoins(tosses):0;tosses=[];
   root.style.setProperty('--fx-wait',coins+'ms');
   let wait=coins,step=0;
+  if(fx?.nome){const nome=fx.nome;fx.nome='';golpeNome(nome,fx.tipo,fx.i,coins);}
   if(fx?.miss){fx.miss=false;const node=nodeAt(1-fx.i,0);if(node)floatText('Sem dano','sick',boxOf(node),coins,Math.max(20,node.offsetWidth*.2));}
   // O número aparece primeiro; o nocaute quebra a carta logo depois.
   for(const [unit,old] of past.units)if(!shown.has(unit)){const hurtFor=wounds(unit,old,old.box,coins);wait=Math.max(wait,coins+shatter(old,coins+hurtFor*.6));faceShake(old.i,coins+hurtFor*.6);}
@@ -8568,7 +8589,7 @@ let summary=S.phase==='setup'?'Preparação inicial':`${escapeCardText(names[S.t
 root.innerHTML=`${titleHTML()}
 <div class="field" style="--slots:${Math.max(...S.ps.map(slotsOf))};--meu:${glowOf(me)};--dele:${glowOf(1-me)}"><div class="table"><section class="half opp" aria-label="Banco de ${escapeCardText(names[1-me])}">${stats(1-me)}<div class="bench">${benchHTML(1-me)}</div>${monteHTML(1-me)}</section>
 <section class="duel" aria-label="Pokémon ativos"><div class="active" data-owner="${escapeCardText(names[1-me])}">${pokeHTML(opp().b[0],0,1-me)}</div>${stadiumHTML()}<div class="active own" data-owner="${cfg.local||cfg.watch?escapeCardText(names[me]):'Você'}">${pokeHTML(active,0,me)}</div></section>
-<section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${benchHTML(me)}</div>${monteHTML(me)}</section>${fx?'<div class="burn"></div>':''}</div></div>
+<section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${benchHTML(me)}</div>${monteHTML(me)}</section>${arenaHTML()}${fx?'<div class="burn"></div>':''}</div></div>
 <div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&rules?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?(p.b[0]?'Coloque mais Básicos no banco, se tiver, e conclua a preparação':'Escolha na mão um Pokémon Básico para ser o ativo'):!rules?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}</div>
 ${cfg.watch?`<div class="hand foe" aria-label="Mão de ${escapeCardText(names[1-me])}">${hand(1-me)}</div>`:''}<div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${cfg.watch?'':choiceHTML()||momentHTML()}</div>
 ${S.phase==='end'?`${festaHTML()}<div class="victory${perdi()?' derrota':''}">${heroiHTML()}<h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${cfg.online?againHTML():btn('Jogar de novo','reset','','','gold')} ${btn('Copiar log','copyResult')} ${cfg.online?btn(cfg.watch?'Sair':'Voltar para a sala','menu'):''}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;

@@ -729,8 +729,15 @@ html{overflow-x:clip}
 #game:has(.victory.derrota) .table,#game:has(.victory.derrota) .hand{filter:grayscale(.85) brightness(.5)}
 #tcg .victory.derrota h2{color:#c9c9c9}
 @media(max-height:560px){#tcg .heroi{display:none}}
+#tcg .arena{position:absolute;inset:0;z-index:-2;overflow:hidden;border-radius:22px;opacity:.34;pointer-events:none;-webkit-mask-image:radial-gradient(75% 90% at 50% 50%,#000 40%,#0000);mask-image:radial-gradient(75% 90% at 50% 50%,#000 40%,#0000)}
+#tcg .arena img{width:100%;height:100%;object-fit:cover;object-position:50% 27%;filter:blur(3px) saturate(1.2)}
+#tcg .fx-nome{overflow:hidden;color:#fff;font-weight:900;text-align:center;text-transform:uppercase;white-space:nowrap;letter-spacing:.04em;background:linear-gradient(90deg,#0000,color-mix(in srgb,var(--pc) 75%,#000) 25% 75%,#0000);text-shadow:0 2px 0 #0008,0 0 16px #000a}
+#card-detail .card-detail-grid>.card-art-frame{transition:transform .18s ease-out}
+#card-detail .card-detail-grid>.card-art-frame::before{content:'';position:absolute;inset:0;z-index:3;opacity:0;transition:opacity .2s;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff73,#ffffff1f 28%,#0000 55%)}
+#card-detail .card-detail-grid>.card-art-frame.holo::before{background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#ffffff80,#ffe98a40 18%,#ff9be038 32%,#8ac8ff30 46%,#0000 64%)}
+#card-detail .card-detail-grid>.card-art-frame.inclina::before{opacity:1}
 </style>
-<link rel="preload" as="script" href="jogo.js?v=fb4da8d563">
+<link rel="preload" as="script" href="jogo.js?v=55ce00f030">
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
 #carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
@@ -806,7 +813,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=fb4da8d563';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=55ce00f030';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
