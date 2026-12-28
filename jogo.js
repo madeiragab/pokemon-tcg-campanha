@@ -6474,7 +6474,7 @@ const pages={
     return pageHead('Singleplayer','home',(tutorSeen()?btn('Tutorial','tutorial'):'')+go('Campanha','campaign','gold')+go('Meus baralhos','decks'))
       +(tutorSeen()?'':'<section class="tut-intro" aria-label="Tutorial"><div><strong>Primeira vez? Aprenda jogando</strong><span>Uma partida guiada de 3 minutos</span></div><div class="actions">'+btn('Começar tutorial','tutorial','',false,'gold')+btn('Já sei jogar','tutorialSkip','',false,'quiet')+'</div></section>')
       +'<div class="lobby"><section><h3>Você</h3><ul class="roster">'+seatHTML(0)+'</ul></section><section><h3>Escolha o adversário</h3>'
-      +'<div class="foe-bar"><div><label for="foe-level">Dificuldade</label><select id="foe-level"><option value="">Aleatória</option>'+optionList(Object.keys(npcLevels),foeLevel)+'</select></div>'+btn('Adversário aleatório','npc','data-j="-1"',off,'gold')+'</div>'
+      +'<div class="foe-bar"><div><label for="foe-level">Dificuldade</label><select id="foe-level"><option value="">Aleatória</option>'+optionList(Object.keys(npcLevels),foeLevel)+'</select></div>'+btn('Adversário surpresa','npc','data-j="-1"',off,'gold')+'</div>'
       +'<ul class="roster">'+npcs.map(([name,deck],j)=>'<li class="duelist">'+fanOf(ready().get(deck))+'<strong>'+name+'</strong><span class="muted">'+deck+'</span>'+btn('Jogar','npc','data-j="'+j+'" aria-label="Jogar contra '+name+'"',off,'gold')+'</li>').join('')+'</ul></section></div>';
   },
   campaign:()=>campaignHTML(),
@@ -6515,7 +6515,7 @@ function menuAct(act,el){
   else if(act==='tutorial')tutorStart();
   else if(act==='tutorialSkip'){tutorMark();render();}
   else if(act==='npc'){
-    const [foe,deck]=npcs[j<0?Math.floor(Math.random()*npcs.length):j],mine=deckOf(0),level=foeLevel||Object.keys(npcLevels)[Math.floor(Math.random()*4)];
+    const sorte=l=>l[Math.floor(Math.random()*l.length)],[foe,deck]=j<0?[sorte(npcs)[0],sorte([...ready().keys()])]:npcs[j],mine=deckOf(0),level=foeLevel||Object.keys(npcLevels)[Math.floor(Math.random()*4)];
     // Sem baralho escolhido, o botão leva até a escolha em vez de ficar apagado sem explicar.
     if(!mine.list){const pick=document.getElementById('seat-deck-0');pick.scrollIntoView({block:'center'});pick.focus();pick.closest('.duelist').classList.add('look');setTimeout(()=>pick.closest('.duelist')?.classList.remove('look'),1600);return true;}
     if(!listTrouble(mine.list))startMatch({names:[seatName(0),foe],decks:[mine.name,deck],lists:[mine.list,ready().get(deck)],level,values:npcLevels[level],bot:true});
@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='16384acf';
+const gameVersion='84236228';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7197,7 +7197,42 @@ function tutorPlace(){
   const best=spots.find(p=>!hid(p))||spots.reduce((a,b)=>hid(b)<hid(a)?b:a);
   box.style.left=best[0]+'px';box.style.top=best[1]+'px';
 }
-function input(a){
+// ---- Cartas jogáveis acesas, aviso antes de passar a vez e histórico de partidas ----
+const minhaVez=()=>S.phase==='play'&&S.t===me&&!locked&&!pending&&!cfg.watch;
+const ligavel=(p,c)=>c.k==='E'&&(!p.attached||p.wish===S.round)&&!locked_(me,c)&&p.b.some(b=>b&&canEnergy(me,c,b));
+function jogavel(p,c){
+  if(canOwnPower(me,c))return true;
+  if(c.k==='P')return c.stage?p.b.some((b,j)=>b&&canEvo(p,c,j)):findSlot(p)>=0&&canBench(me,c);
+  if(c.k==='E')return ligavel(p,c)||p.b.some((b,j)=>b&&turboOK(p,j,c));
+  if(!available(p,c))return false;
+  if(c.n==='Rare Candy')return p.h.some(x=>x.k==='P'&&x.stage===2&&p.b.some((b,j)=>b&&canEvo(p,x,j,true)));
+  return !toolsInGame.includes(c.n)||p.b.some((b,j)=>b&&Z14.room(b)&&Z11fits(c.n,b,j));
+}
+function luzDaCarta(c,i){
+  if(i!==me||!minhaVez())return '';
+  try{return jogavel(S.ps[me],c)?' pode':' nao-pode';}catch(e){console.error(e);return '';}
+}
+// O que ainda dá para fazer e a pessoa pode ter esquecido.
+function esqueceu(){
+  if(!minhaVez()||cfg.tutor)return '';
+  try{const p=S.ps[me],l=[];if(attacks(p).some(at=>attackOK(me,at)))l.push('atacar');if(p.h.some(c=>ligavel(p,c)))l.push('ligar uma Energia');return l.join(' e ');}catch(e){console.error(e);return '';}
+}
+function avisaFim(texto,passar){
+  const rodada=S.round;leaving=()=>{if(S.round===rodada&&minhaVez())passar();};
+  leaveDialog.querySelector('h2').textContent='Passar mesmo assim?';leaveDialog.querySelector('[data-leave]').textContent='Passar a vez';leaveDialog.querySelector('p').textContent='Você ainda pode '+texto+'.';
+  if(!leaveDialog.open)leaveDialog.showModal();
+}
+const historicoKey=()=>'pokemon-tcg-historico-v1-'+session.id;
+function guardaPartida(result){
+  const i=cfg.seat||0;
+  keep(historicoKey(),[{q:Date.now(),r:result,foe:String(names[1-i]),meu:String(deckName(i)),dele:String(deckName(1-i)),a:6-Math.min(6,S.ps[i].pr.length),b:6-Math.min(6,S.ps[1-i].pr.length),t:S.round,on:!!cfg.online},...stored(historicoKey())||[]].slice(0,20));
+}
+function historicoHTML(){
+  const l=stored(historicoKey())||[],e=escapeCardText,quando=q=>new Date(q).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  return '<section class="duelist historico"><h3>Últimas partidas</h3>'+(l.length?'<ul>'+l.map(x=>'<li class="r-'+(x.r==='v'?'v':x.r==='d'?'d':'e')+'"><b>'+(x.r==='v'?'Vitória':x.r==='d'?'Derrota':'Empate')+'</b><span><strong>contra '+e(x.foe)+'</strong><small class="muted">'+e(x.meu)+' × '+e(x.dele)+'</small></span><span class="placar"><strong>'+Number(x.a)+' × '+Number(x.b)+'</strong><small class="muted">'+(x.on?'Online · ':'')+quando(x.q)+'</small></span></li>').join('')+'</ul>':'<p class="muted">As partidas que você terminar neste aparelho aparecem aqui.</p>')+'</section>';
+}
+function input(a,certo){
+  if(a.act==='end'&&!certo){const falta=esqueceu();if(falta)return avisaFim(falta,()=>input(a,true));}
   if(cfg?.tutor&&S.phase!=='menu'&&!tutorGate(a))return;
   if(a.act==='watchCopy')return copyWatch(root.querySelector('[data-act=watchCopy]'));
   if(cfg?.watch&&S.phase!=='menu'){
@@ -7312,6 +7347,7 @@ function recordMatch(){
   // Telas diferentes não é resultado de ninguém.
   if(!counts()||/^As duas telas/.test(S.reason))return;
   const result=S.winner==='draw'?'e':S.winner===(cfg.seat||0)?'v':'d';
+  guardaPartida(result);
   const entry=cfg.online?['registrar_duelo',{p_codigo:link.codigo,p_partida:link.partida,p_resultado:result,p_usos:S.uses||{}}]
     :['registrar_treino',{p_id:crypto.randomUUID?.()||Date.now()+'-'+Math.random(),p_resultado:result,p_usos:S.uses||{}}];
   keep(resultsKey(),[...stored(resultsKey())||[],entry].slice(-30));
@@ -7360,7 +7396,7 @@ function profileHTML(){
     +'<ul class="stat-tiles">'+statTile(show(games),games===1?'Partida':'Partidas')+statTile(show(mine?.vitorias),'Vitórias')+statTile(show(mine?.derrotas),'Derrotas')+statTile(games?Math.round(mine.vitorias/games*100)+'%':'–','Aproveitamento')+'</ul>'
     +'<button type="button" class="rank-door" data-act="go" data-to="ranking"><span>Ranking global</span><strong>'+(standings?.minha?standings.minha+'º de '+standings.total:standings?'Jogue online para entrar':'–')+'</strong></button>'
     +(notice||statsTrouble?'<p class="deck-feedback" role="status">'+escapeCardText(notice||statsTrouble)+'</p>':'')
-    +'<div class="actions center">'+go('Meus baralhos','decks','gold')+btn('Sair da conta','signOut','',busy)+'</div></section></div>';
+    +'<div class="actions center">'+go('Meus baralhos','decks','gold')+btn('Sair da conta','signOut','',busy)+'</div></section>'+historicoHTML()+'</div>';
 }
 pages.ranking=()=>{
   if(!session)return pageHead('Ranking global','home')+accountHTML();
@@ -8013,7 +8049,7 @@ function faceHTML(i){
 const monteHTML=i=>{const n=S.ps[i].d.length,agora=performance.now();if(mexeuS!==S.ps){mexeuS=S.ps;const t0=Math.max(agora+300,moedaAte-150);mexeu=[t0,t0];}const t=Math.round(mexeu[i]-agora),mexe=animated&&n>1&&t>-1300;
   return '<div class="monte'+(n?'':' vazio')+(n<6&&S.phase==='play'?' acabando':'')+(mexe?' mexe':'')+'" role="img" aria-label="Baralho de '+escapeCardText(names[i])+': '+n+' carta(s)">'+Array.from({length:Math.min(6,Math.ceil(n/8)+(n>1?1:0))},(_,k)=>'<i style="--k:'+k+(mexe?';animation-delay:'+(t+k*22)+'ms':'')+'"></i>').join('')+'<b>'+n+'</b></div>';};
 function stats(i){let p=S.ps[i];return `<div class="stats"><strong>${faceHTML(i)}<span>${escapeCardText(names[i])}</span></strong><span class="deckname">${escapeCardText(deckName(i))}</span><span class="statpill">${monteHTML(i)}Deck <b>${p.d.length}</b></span><span class="statpill ${audit(i)?'audit-ok':'audit-fail'}">${audit(i)?'60/60 íntegras':'Inventário inconsistente'}</span><span class="statpill">Mão <b>${p.h.length}</b></span>${i!==me&&S.phase==='play'&&auras('openHand').some(({x})=>x.i===me)?`<span class="muted">Mão aberta: ${escapeCardText(listed(p.h))}</span>`:''}${pileHTML(i)}<span class="prizes"><span class="prize-count" title="Prêmios já pegos"><span>Prêmios </span><b>${6-Math.min(6,p.pr.length)}/6</b></span>${Array.from({length:6},(_,j)=>`<i class="prize ${j<6-p.pr.length?'won':''}"></i>`).join('')}</span></div>`}
-function hand(i=me){return S.ps[i].h.map(c=>`<div class="handcard ${sel===c.id?'chosen':''}" style="--pc:${color[c.t]}" role="button" tabindex="0" aria-label="Selecionar ${escapeCardText(cardName(c))}" aria-pressed="${sel===c.id}" data-act="hand" data-id="${c.id}"><strong>${escapeCardText(cardName(c))}</strong>${cardArt(c)}<em>${c.k==='P'?`${c.h} PV · ${c.stage?'Estágio '+c.stage:'Básico'}`:c.k==='E'?(c.special?'Energia especial':'Energia básica'):c.sup?'Apoiador':stadiums.includes(c.n)?'Estádio':toolsInGame.includes(c.n)?'Ferramenta':'Item'}</em>${sel===c.id?cardInfoButton(c):''}</div>`).join('')}
+function hand(i=me){return S.ps[i].h.map(c=>`<div class="handcard ${sel===c.id?'chosen':''}${luzDaCarta(c,i)}" style="--pc:${color[c.t]}" role="button" tabindex="0" aria-label="Selecionar ${escapeCardText(cardName(c))}" aria-pressed="${sel===c.id}" data-act="hand" data-id="${c.id}"><strong>${escapeCardText(cardName(c))}</strong>${cardArt(c)}<em>${c.k==='P'?`${c.h} PV · ${c.stage?'Estágio '+c.stage:'Básico'}`:c.k==='E'?(c.special?'Energia especial':'Energia básica'):c.sup?'Apoiador':stadiums.includes(c.n)?'Estádio':toolsInGame.includes(c.n)?'Ferramenta':'Item'}</em>${sel===c.id?cardInfoButton(c):''}</div>`).join('')}
 const btn=(s,act,extra='',disabled=false,cl='')=>`<button class="${cl}" data-act="${act}" ${extra} ${disabled?'disabled':''}>${s}</button>`;
 function choiceHTML(){if(!pending||locked||actor()!==me)return '';let p=mine(),r=pending,c=p.h.find(x=>x.id===r.card),html='';
 if(r.kind==='mulligan')return `<div class="choice">O adversário não tinha Pokémon Básico e embaralhou a mão. Você pode comprar ${r.max===1?'1 carta':'até '+r.max+' cartas'} a mais. <label>Comprar <select id="mulligan-count">${Array.from({length:r.max+1},(_,i)=>'<option'+(i===r.max?' selected':'')+'>'+i+'</option>').join('')}</select></label> ${btn('Confirmar','mulligan','','','gold')}</div>`;
