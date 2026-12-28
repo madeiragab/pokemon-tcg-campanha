@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='8ab89ce6';
+const gameVersion='c23d99a0';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7934,7 +7934,7 @@ function pokeHTML(b,j,i){
   return `<div class="poke ${i===me&&target===j&&(j||sel!==null)?'sel':''} ${fx&&j===0?(fx.i===i?'strike':''):''}" role="button" tabindex="0" aria-label="Ver ${escapeCardText(show(c.n))}${c.Z14down?'':', '+left+' de '+full+' PV'}" data-act="target" data-j="${j}" data-i="${i}" style="--pc:${color[c.t]}"><div class="name">${escapeCardText(show(c.n))}</div>${cardArt(c)}`
     +`<div class="plate"><div class="tiny"><b>${c.Z14down?'?':left}</b>/${c.Z14down?'?':full}</div><div class="hp"><i class="${share>50?'':share>25?'mid':'low'}" style="width:${share}%"></i></div></div>`
     +`<div class="energies">${b.en.map(e=>orbHTML(e,b)).join('')}</div>`
-    +Z14.all(b).map((c,k)=>`<button type="button" class="card-info tool"${k?` style="--k:${k}"`:''} data-inspect="${c.id}" aria-label="Ver ${escapeCardText(show(c.n))}">${escapeCardText(show(c.n))}</button>`).join('')+(conditionsOf(b).length?`<span class="cond">${conditionsOf(b).join(' · ')}</span>`:'')+'</div>';
+    +malesHTML(b)+Z14.all(b).map((c,k)=>`<button type="button" class="card-info tool"${k?` style="--k:${k}"`:''} data-inspect="${c.id}" aria-label="Ver ${escapeCardText(show(c.n))}">${escapeCardText(show(c.n))}</button>`).join('')+(conditionsOf(b).length?`<span class="cond">${conditionsOf(b).join(' · ')}</span>`:'')+'</div>';
 }
 // Foto de quem joga ao lado do nome: a da conta, a do rival na sala, ou o Pokémon principal do baralho para NPC.
 // Golpe com a cara do tipo de quem ataca: partículas desenhadas em CSS, só na camada de efeitos.
@@ -7964,6 +7964,11 @@ function faceShake(i,wait){
 // Brilho da mesa na cor do Pokémon ativo de cada lado.
 const brasa={Fogo:'#ff5a1f',Água:'#2f8cff',Elétrica:'#ffcf1f',Psíquica:'#c04bff',Sombrio:'#5a4bd8',Incolor:'#a9a4b5',Planta:'#46c23c',Luta:'#d8662a',Metal:'#8fa6c8',Dragão:'#e0a81f',Fada:'#ff6fb8'};
 const glowOf=i=>{const c=S.ps[i].b[0]?.c;return !c||c.Z14down?'transparent':brasa[c.t]||'transparent';};
+// Condições desenhadas sobre a carta e festa do fim de partida; tudo só visual.
+const malesHTML=b=>conditionsOf(b).map(c=>'<span class="mal st-'+String(c).slice(0,3).toLowerCase()+'" aria-hidden="true"></span>').join('');
+const perdi=()=>S.winner===1-me&&!cfg.local&&!cfg.watch;
+const heroiHTML=()=>{const c=S.ps[S.winner]?.b?.[0]?.c;return c&&!perdi()?'<div class="heroi" aria-hidden="true">'+cardArt(c).replace(' loading="lazy"','')+'</div>':'';};
+const festaHTML=()=>S.winner==='draw'||perdi()?'':'<div class="festa" aria-hidden="true">'+Array.from({length:36},(_,k)=>'<i style="left:'+(k*37%100)+'%;--d:'+(k*53%17)*110+'ms;--t:'+(2600+k*71%1500)+'ms;--g:'+(k%2?540:-620)+'deg;--c:'+['#ffc93c','#fff1b8','#ff9f1c','#ffffff'][k%4]+'"></i>').join('')+'</div>';
 let rostos={S:null,l:[]};
 function faceHTML(i){
   if(cfg.online&&session&&link&&rostos.S!==S){const r=rostos={S,l:[]};call('fotos_sala',{p_codigo:link.codigo}).then(l=>{r.l=l||[];if(rostos===r&&S===r.S)render();}).catch(()=>{});}
@@ -8566,7 +8571,7 @@ root.innerHTML=`${titleHTML()}
 <section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${benchHTML(me)}</div>${monteHTML(me)}</section>${fx?'<div class="burn"></div>':''}</div></div>
 <div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&rules?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?(p.b[0]?'Coloque mais Básicos no banco, se tiver, e conclua a preparação':'Escolha na mão um Pokémon Básico para ser o ativo'):!rules?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}</div>
 ${cfg.watch?`<div class="hand foe" aria-label="Mão de ${escapeCardText(names[1-me])}">${hand(1-me)}</div>`:''}<div class="hand">${hand()}</div><div class="controls"><div class="target">${c?`${show(c.n)} — ${desc[c.n]||(c.k==='T'&&trainerText[c.n]?escapeCardText(pt(trainerText[c.n])):'')|| (c.k==='P'?c.att.map(a=>show(a.n)+' ('+Object.entries(a.c).map(([t,n])=>n+' '+(t==='C'?'Incolor':t)).join(' + ')+')').join(' / '):'Selecione o Pokémon para ligar')}`:'Selecione uma carta da mão ou um Pokémon do campo.'}</div><div class="actions">${actions}</div>${cfg.watch?'':choiceHTML()||momentHTML()}</div>
-${S.phase==='end'?`<div class="victory"><h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${cfg.online?againHTML():btn('Jogar de novo','reset','','','gold')} ${btn('Copiar log','copyResult')} ${cfg.online?btn(cfg.watch?'Sair':'Voltar para a sala','menu'):''}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
+${S.phase==='end'?`${festaHTML()}<div class="victory${perdi()?' derrota':''}">${heroiHTML()}<h2>${S.winner==='draw'?'Empate':escapeCardText(names[S.winner])+' venceu!'}</h2><p>${escapeCardText(S.reason)}</p><p>Prêmios: ${escapeCardText(names[me])} ${6-p.pr.length} × ${escapeCardText(names[1-me])} ${6-opp().pr.length}<br>Turnos: ${S.round} · Dano de ${escapeCardText(names[me])}: ${p.damage} · Turbo Animado: ${S.turbo}</p>${cfg.online?againHTML():btn('Jogar de novo','reset','','','gold')} ${btn('Copiar log','copyResult')} ${cfg.online?btn(cfg.watch?'Sair':'Voltar para a sala','menu'):''}<p class="deck-feedback" id="report-status" role="status"></p><textarea id="resulttext" rows="12" readonly placeholder=" " aria-label="Relatório da partida"></textarea><details><summary>Histórico completo da partida</summary><div class="log full-log">${S.logs.filter(readable).reverse().map(x=>'<div>'+escapeCardText(x)+'</div>').join('')}</div></details></div>`:''}<aside class="panel-log" id="match-log" aria-label="Histórico"${logOpen?'':' hidden'}><div class="log">${S.logs.filter(readable).slice(0,40).map(x=>`<div>${escapeCardText(x)}</div>`).join('')||'<div>Os baralhos foram embaralhados.</div>'}</div></aside>`;
 }
 function err(m){let el=document.getElementById('err');if(el)el.textContent=m}
 root.addEventListener('change',e=>{

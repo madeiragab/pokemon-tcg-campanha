@@ -699,8 +699,38 @@ html{overflow-x:clip}
 @keyframes perigo{from{opacity:1}to{opacity:.35}}
 #tcg .anima:has(.half.me .face.vez) .active.own>.poke:not(.strike),#tcg .anima:has(.half.opp .face.vez) .active:not(.own)>.poke:not(.strike){animation:flutua 3s ease-in-out infinite;animation-delay:var(--relogio,0ms)}
 @keyframes flutua{0%,100%{transform:none}50%{transform:translateY(-5px)}}
+#tcg .field{background:repeating-linear-gradient(45deg,#ffffff07 0 1px,#0000 1px 4px),repeating-linear-gradient(-45deg,#00000030 0 1px,#0000 1px 4px),radial-gradient(70% 62% at 50% 104%,color-mix(in srgb,var(--meu,transparent) 40%,transparent),transparent 72%),radial-gradient(70% 62% at 50% -4%,color-mix(in srgb,var(--dele,transparent) 40%,transparent),transparent 72%),linear-gradient(#1d1d1f,#121213 50%,#18181a);box-shadow:inset 0 0 0 1.5px #ffc93c5c,inset 0 0 0 5px #0006,inset 0 0 70px #000a}
+#tcg .slot{border:1.5px solid #ffffff1c;background:#ffffff06}
+#tcg .slot::before{content:'';width:52%;aspect-ratio:1;border-radius:50%;opacity:.13;background:radial-gradient(circle,#fff 0 13%,#0000 14% 21%,#fff 22% 27%,#0000 28%),linear-gradient(#0000 47%,#fff 47% 53%,#0000 53%);box-shadow:inset 0 0 0 2px #fff}
+#tcg .mal{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:4.6%/3.4%;pointer-events:none}
+#tcg .mal::before,#tcg .mal::after{position:absolute;pointer-events:none}
+#tcg .st-env{background:linear-gradient(#0000 45%,#9b3bd070);box-shadow:inset 0 0 14px #b05cff}
+#tcg .st-env::before,#tcg .st-env::after{content:'';left:22%;bottom:-12%;width:12%;aspect-ratio:1;border-radius:50%;background:#d79bff;box-shadow:24cqw -9cqw 0 -1px #b05cff,46cqw 4cqw 0 1px #d79bff}
+#tcg .st-env::after{left:34%;width:8%}
+#tcg .st-que{background:linear-gradient(#0000 40%,#ff5a1f80);box-shadow:inset 0 0 16px #ff7a2a}
+#tcg .st-que::before{content:'';inset:55% -10% -14%;background:radial-gradient(18% 60% at 20% 100%,#ffd34d,#0000),radial-gradient(18% 80% at 45% 100%,#ff8a1f,#0000),radial-gradient(18% 60% at 72% 100%,#ffd34d,#0000),radial-gradient(18% 75% at 92% 100%,#ff8a1f,#0000)}
+#tcg .st-ado,#tcg .st-dor{background:#101a4a80}
+#tcg .st-ado::before,#tcg .st-dor::before{content:'Zzz';right:12%;top:12%;color:#cfe0ff;font-size:20cqw;font-weight:900;font-style:italic;text-shadow:0 2px 6px #000}
+#tcg .st-par{box-shadow:inset 0 0 18px #ffe03a}
+#tcg .st-par::before,#tcg .st-par::after{content:'';top:14%;left:14%;width:20%;height:42%;background:#ffe03a;clip-path:polygon(55% 0,12% 46%,44% 46%,20% 74%,46% 74%,36% 100%,84% 62%,56% 62%,86% 36%,58% 36%)}
+#tcg .st-par::after{left:64%;top:36%}
+#tcg .st-con::before{content:'★ ✦ ★';left:0;right:0;top:10%;color:#ffe98a;font-size:14cqw;text-align:center;text-shadow:0 1px 5px #000}
+#tcg .anima .st-env::before,#tcg .anima .st-env::after{animation:bolha 2s linear infinite;animation-delay:var(--relogio,0ms)}#tcg .anima .st-env::after{animation-duration:3s}
+#tcg .anima .st-que::before,#tcg .anima .st-ado::before,#tcg .anima .st-dor::before,#tcg .anima .st-con::before{animation:brasa 1.2s ease-in-out infinite alternate;animation-delay:var(--relogio,0ms)}
+#tcg .anima .st-par::before,#tcg .anima .st-par::after{animation:faisca 1.2s steps(1) infinite;animation-delay:var(--relogio,0ms)}#tcg .anima .st-par::after{animation-duration:.8s}
+@keyframes bolha{from{transform:none;opacity:1}to{transform:translateY(-95cqw);opacity:0}}
+@keyframes brasa{from{transform:none;opacity:1}to{transform:translateY(-4cqw);opacity:.6}}
+@keyframes faisca{0%,30%,60%{opacity:1}15%,45%,70%{opacity:0}}
+#tcg .heroi{position:relative;width:min(150px,20vh);margin:0 auto;border-radius:4.6%/3.4%;box-shadow:0 0 0 2px var(--gold),0 0 44px 8px #ffc93c80}
+#tcg .festa{position:fixed;inset:0;z-index:31;overflow:hidden;pointer-events:none}
+#tcg .festa i{position:absolute;top:-4%;width:9px;height:15px;border-radius:2px;background:var(--c);opacity:0}
+#tcg .anima .festa i{animation:confete var(--t) linear calc(var(--end-wait,0ms) + var(--d)) 2}
+@keyframes confete{0%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(108vh) rotate(var(--g)) rotateX(720deg)}}
+#game:has(.victory.derrota) .table,#game:has(.victory.derrota) .hand{filter:grayscale(.85) brightness(.5)}
+#tcg .victory.derrota h2{color:#c9c9c9}
+@media(max-height:560px){#tcg .heroi{display:none}}
 </style>
-<link rel="preload" as="script" href="jogo.js?v=797e1aeb77">
+<link rel="preload" as="script" href="jogo.js?v=fb4da8d563">
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
 #carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
@@ -776,7 +806,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=797e1aeb77';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=fb4da8d563';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
