@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='8739adaa';
+const gameVersion='733ac7c0';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -8286,8 +8286,8 @@ function dealCards(){
   const nodes=[...root.querySelectorAll('[data-act=hand]')],lados=[me,1-me].map(i=>{
     const h=S.ps[i].h,cartas=nodes.filter(n=>!!n.closest('.hand.foe')===(i!==me)),ve=i===me||cartas.length>0,velhas=r.vistos[i];
     const novas=ve?cartas.filter(n=>!velhas?.has(Number(n.dataset.id))):Array(Math.max(0,h.length-r.mao[i])).fill(null);
-        const levou=novo?0:Math.min(novas.length,Math.max(0,r.pr[i]-S.ps[i].pr.length)),premios=levou?novas.splice(-levou):[];r.pr[i]=S.ps[i].pr.length;
-    if(ve)r.vistos[i]==ve&&!velhas||S.ps[i].d.length<r.deck[i];
+        const doBaralho=ve&&!velhas||S.ps[i].d.length<r.deck[i];
+    const levou=novo?0:Math.min(novas.length,Math.max(0,r.pr[i]-S.ps[i].pr.length)),premios=levou?novas.splice(-levou):[];r.pr[i]=S.ps[i].pr.length;
     if(ve)r.vistos[i]=new Set(h.map(c=>c.id));r.deck[i]=S.ps[i].d.length;r.mao[i]=h.length;
     return {i,novas,doBaralho,premios};
   });
@@ -8515,7 +8515,7 @@ addEventListener('beforeunload',event=>{if(S.phase!=='menu'&&S.phase!=='end'&&!c
 function render(){
   // Enquanto a jogada do outro aparelho é repetida, a tela continua sendo a desta pessoa.
   const hold=[me,sel,target];if(cfg?.online&&S.phase!=='menu'&&me!==cfg.seat){me=cfg.seat;sel=null;target=0;}
-  const past=before(),held=heldFocus();painting=true;try{paint();}finally{painting=false;}giveFocus(held);tellNews();animate(past);soundAfter(past);dealCards();decorate();showAddress();recordMatch();callTurn();presentMatch();tutorSync();
+  const past=before(),held=heldFocus();painting=true;try{paint();}finally{painting=false;}giveFocus(held);tellNews();try{animate(past);soundAfter(past);dealCards();}catch(e){console.error(e);}decorate();showAddress();recordMatch();callTurn();presentMatch();tutorSync();
   [me,sel,target]=hold;
 }
 // Histórico: fechado até a pessoa abrir; clicar fora fecha.
