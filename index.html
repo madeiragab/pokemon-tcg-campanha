@@ -692,8 +692,15 @@ html{overflow-x:clip}
 @media(max-aspect-ratio:11/10),(max-height:720px){#tcg .prize{width:18px}}
 @media(max-width:700px){#tcg .prize{width:13px}}
 @media(max-height:469px) and (min-aspect-ratio:11/10){#tcg .prize{width:13px}}
+#tcg .orb:not(.wild){background-image:radial-gradient(circle at 32% 26%,#ffffffd9 0 9%,#ffffff45 24%,#0000 46%),radial-gradient(circle at 62% 88%,#ffffff45,#0000 45%)}
+#tcg .orb{box-shadow:inset 0 -2px 4px #0007,0 0 9px 1px var(--pc)}
+#tcg .poke:has(.hp>.low)::after{content:'';position:absolute;inset:0;z-index:3;border-radius:4.6%/3.4%;box-shadow:inset 0 0 0 2px #ff3b30,inset 0 0 20px 3px #ff3b3099;pointer-events:none}
+#tcg .anima .poke:has(.hp>.low)::after,#tcg .anima .hp>.low{animation:perigo 1s ease-in-out infinite alternate;animation-delay:var(--relogio,0ms)}
+@keyframes perigo{from{opacity:1}to{opacity:.35}}
+#tcg .anima:has(.half.me .face.vez) .active.own>.poke:not(.strike),#tcg .anima:has(.half.opp .face.vez) .active:not(.own)>.poke:not(.strike){animation:flutua 3s ease-in-out infinite;animation-delay:var(--relogio,0ms)}
+@keyframes flutua{0%,100%{transform:none}50%{transform:translateY(-5px)}}
 </style>
-<link rel="preload" as="script" href="jogo.js?v=e132ee9052">
+<link rel="preload" as="script" href="jogo.js?v=797e1aeb77">
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
 #carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
@@ -769,7 +776,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=e132ee9052';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=797e1aeb77';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
