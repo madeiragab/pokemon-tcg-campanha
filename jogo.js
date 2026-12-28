@@ -459,7 +459,7 @@ function cardArt(c,zoom=false){
   const art=cardImages[c.art||c.n],small=art?.small;
   const description=escapeCardText(zoom?'Ilustração de '+cardName(c):'');
   const img=small?`<img class="card-art" src="${imageLink(zoom&&art.big||small)}"${zoom?` data-low="${imageLink(small)}"`:' loading="lazy"'} alt="${description}" decoding="async" referrerpolicy="no-referrer">`:'';
-  return `<span class="card-art-frame"><span class="symbol" aria-hidden="true">${sym[c.t]}${small?'':'<b>'+escapeCardText(cardName(c))+'</b>'}</span>${img}</span>`;
+  return `<span class="card-art-frame${c.prize>1||/ (SIR|dourado|★)$|^Radiant /.test(c.n)?' holo':''}"><span class="symbol" aria-hidden="true">${sym[c.t]}${small?'':'<b>'+escapeCardText(cardName(c))+'</b>'}</span>${img}</span>`;
 }
 function cardInfoButton(c){
   return `<button type="button" class="card-info" data-inspect="${c.id}" aria-label="Ficha de ${escapeCardText(cardName(c))}">Ficha</button>`;
@@ -6621,7 +6621,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='010e9246';
+const gameVersion='8739adaa';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7937,16 +7937,44 @@ function pokeHTML(b,j,i){
     +Z14.all(b).map((c,k)=>`<button type="button" class="card-info tool"${k?` style="--k:${k}"`:''} data-inspect="${c.id}" aria-label="Ver ${escapeCardText(show(c.n))}">${escapeCardText(show(c.n))}</button>`).join('')+(conditionsOf(b).length?`<span class="cond">${conditionsOf(b).join(' · ')}</span>`:'')+'</div>';
 }
 // Foto de quem joga ao lado do nome: a da conta, a do rival na sala, ou o Pokémon principal do baralho para NPC.
+// Golpe com a cara do tipo de quem ataca: partículas desenhadas em CSS, só na camada de efeitos.
+const golpes={
+  Fogo:['chama',18,['#ffd34d','#ff8a1f','#ff4a1c']],Água:['gota',18,['#bfe9ff','#4fb4ff','#1f7be0']],Elétrica:['raio',9,['#fff7b0','#ffe03a','#ffc400']],
+  Planta:['folha',14,['#b6f26a','#5fc24a','#2f8f3a']],Psíquica:['orbe',12,['#ffc4ff','#d66bff','#8a3be0']],Luta:['pedra',14,['#f0b27a','#c8713a','#8a4a24']],
+  Sombrio:['corte',5,['#8d6bff','#5a3bd0','#c9b8ff']],Metal:['corte',6,['#ffffff','#cfd8e6','#9fb0c8']],Dragão:['chama',20,['#fff0a0','#f2c230','#3fbf8a']],
+  Fada:['brilho',14,['#ffd9ef','#ff8fcb','#ffffff']],Incolor:['brilho',10,['#ffffff','#e6e6e6','#ffe9ad']]};
+function golpe(unit,old,box,wait){
+  const de=S.ps[1-old.i]?.b?.[0]?.c?.t,[kind,n,tons]=golpes[de]||golpes.Incolor,at=centerOf(box),raio=box.w,sorte=(a,b)=>a+Math.random()*(b-a);
+  burst(at,raio*1.7,wait,tons[1],480);ring(at,raio*1.9,wait+60,tons[0],520);
+  for(let k=0;k<n;k++){
+    const g=shape('fx-golpe '+kind,tons[k%3]),lado=raio*sorte(.13,.26);let b=around(at,lado),q,dur=sorte(480,800),dly=wait+sorte(0,110);
+    const ang=Math.PI*2*k/n+sorte(-.25,.25),far=raio*sorte(.55,1.15),dx=Math.cos(ang)*far,dy=Math.sin(ang)*far;
+    if(kind==='chama'){const x=sorte(-.55,.55)*raio;b=around({x:at.x+x,y:at.y+box.h*sorte(.05,.45)},lado*1.5);q=[{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'translateY('+-box.h*.2+'px) scale(1.2)',offset:.3},{opacity:0,transform:'translate('+x*.3+'px,'+-box.h*sorte(.6,1)+'px) scale(.25)'}];}
+    else if(kind==='gota')q=[{opacity:1,transform:'scale(.5)'},{opacity:1,transform:'translate('+dx*.7+'px,'+(dy*.5-raio*.45)+'px) scale(1)',offset:.4},{opacity:0,transform:'translate('+dx*1.1+'px,'+(dy*.5+raio*.7)+'px) scale(.6)'}];
+    else if(kind==='raio'){b={x:at.x-raio*.13,y:at.y-raio*.95,w:raio*.26,h:raio*.95};g.style.transformOrigin='50% 100%';const r='rotate('+(ang*180/Math.PI)+'deg)';dly=wait+k*38;dur=300;q=[{opacity:0,transform:r+' scaleY(.2)'},{opacity:1,transform:r+' scaleY(1.1)',offset:.2},{opacity:.2,transform:r,offset:.4},{opacity:1,transform:r,offset:.55},{opacity:0,transform:r+' scaleY(1.2)'}];}
+    else if(kind==='corte'){b={x:at.x-raio*.9,y:at.y+(k-(n-1)/2)*raio*.2-2,w:raio*1.8,h:Math.max(4,raio*.045)};const r='rotate('+(k%2?28:-32)+'deg)';dly=wait+k*55;dur=340;q=[{opacity:1,transform:r+' scaleX(0)'},{opacity:1,transform:r+' scaleX(1)',offset:.45},{opacity:0,transform:r+' scale(1.1,.1)'}];}
+    else{const giro=sorte(-420,420);q=[{opacity:1,transform:'scale(.3)'},{opacity:1,transform:'translate('+dx*.75+'px,'+dy*.75+'px) rotate('+giro*.6+'deg) scale(1.15)',offset:.5},{opacity:0,transform:'translate('+dx*1.2+'px,'+(dy*1.2+(kind==='pedra'?raio*.4:0))+'px) rotate('+giro+'deg) scale(.4)'}];}
+    spark(g,b,dly,dur,q);
+  }
+}
+// A foto de quem perdeu o Pokémon treme e perde a cor por um instante.
+function faceShake(i,wait){
+  root.querySelector(i===me?'.half.me .face':'.half.opp .face')?.animate([0,-7,7,-6,6,-4,3,0].map((x,k)=>({transform:'translateX('+x+'px) rotate('+x+'deg)',filter:k&&k<7?'grayscale(1) brightness(.75)':'none'})),{delay:wait,duration:620});
+}
+// Brilho da mesa na cor do Pokémon ativo de cada lado.
+const brasa={Fogo:'#ff5a1f',Água:'#2f8cff',Elétrica:'#ffcf1f',Psíquica:'#c04bff',Sombrio:'#5a4bd8',Incolor:'#a9a4b5',Planta:'#46c23c',Luta:'#d8662a',Metal:'#8fa6c8',Dragão:'#e0a81f',Fada:'#ff6fb8'};
+const glowOf=i=>{const c=S.ps[i].b[0]?.c;return !c||c.Z14down?'transparent':brasa[c.t]||'transparent';};
 let rostos={S:null,l:[]};
 function faceHTML(i){
   if(cfg.online&&session&&link&&rostos.S!==S){const r=rostos={S,l:[]};call('fotos_sala',{p_codigo:link.codigo}).then(l=>{r.l=l||[];if(rostos===r&&S===r.S)render();}).catch(()=>{});}
+  const vez=S.phase==='play'&&S.t===i?' vez':'';
   const foto=cfg.online?rostos.l[i]||(!cfg.watch&&i===cfg.seat?session?.foto:''):i===0?session?.foto:'';
-  if(/^data:image\//.test(foto||''))return '<img class="avatar face" src="'+escapeCardText(foto)+'" alt="">';
+  if(/^data:image\//.test(foto||''))return '<img class="avatar face'+vez+'" src="'+escapeCardText(foto)+'" alt="">';
   if(cfg.bot&&i!==0){
     const lead=Object.keys(cfg.lists?.[i]||{}).map(catalogCard).filter(c=>c.k==='P').sort((x,y)=>y.prize-x.prize||y.h-x.h)[0],art=lead&&cardImages[lead.art||lead.n]?.small;
-    if(art)return '<span class="avatar face npc" aria-hidden="true"><img src="'+escapeCardText(art)+'" alt="" referrerpolicy="no-referrer"></span>';
+    if(art)return '<span class="avatar face npc'+vez+'" aria-hidden="true"><img src="'+escapeCardText(art)+'" alt="" referrerpolicy="no-referrer"></span>';
   }
-  return '<span class="avatar face" aria-hidden="true"></span>';
+  return '<span class="avatar face'+vez+'" aria-hidden="true"></span>';
 }
 const monteHTML=i=>{const n=S.ps[i].d.length,agora=performance.now();if(mexeuS!==S.ps){mexeuS=S.ps;const t0=Math.max(agora+300,moedaAte-150);mexeu=[t0,t0];}const t=Math.round(mexeu[i]-agora),mexe=animated&&n>1&&t>-1300;
   return '<div class="monte'+(n?'':' vazio')+(mexe?' mexe':'')+'" role="img" aria-label="Baralho de '+escapeCardText(names[i])+': '+n+' carta(s)">'+Array.from({length:Math.min(6,Math.ceil(n/8)+(n>1?1:0))},(_,k)=>'<i style="--k:'+k+(mexe?';animation-delay:'+(t+k*22)+'ms':'')+'"></i>').join('')+'<b>'+n+'</b></div>';};
@@ -8159,7 +8187,7 @@ function wounds(unit,old,box,wait){
   lost.slice(0,6).forEach((e,k)=>{const orb=shape('fx-orb',color[e.t]);orb.textContent=sym[e.t];spark(orb,{x:box.x+box.w*.2+k*16,y:box.y+box.h*.8,w:24,h:24},wait+k*70,620,[{opacity:1,transform:'scale(1.4)'},{opacity:0,transform:'translateY(70px) rotate(140deg) scale(.7)'}]);end=500;});
   if(d>0&&!unit.effectKO){
     let hitAt=wait;
-    if(blow){burst(at,box.w*1.5,wait,'#ff3b1f',420);sfx('hit',wait,Math.min(1.3,.6+d/250));}
+    if(blow){golpe(unit,old,box,wait);sfx('hit',wait,Math.min(1.3,.6+d/250));}
     else{
       // Um contador para cada 10, caindo sobre a carta.
       const n=Math.min(13,Math.round(d/10)),side=Math.max(18,Math.min(34,box.w*.24)),cols=Math.min(4,n);
@@ -8251,20 +8279,22 @@ let repartido={S:null},pousando=[];
 function dealCards(){
   if(!S.ps||!root.querySelector('.field'))return;
   const now=performance.now(),off=!animated||calm(),novo=repartido.S!==S;
-  if(novo){repartido={S,vistos:[null,null],deck:[99,99],mao:[0,0],mexeu:[0,0]};pousando=[];}
+  if(novo){repartido={S,vistos:[null,null],deck:[99,99],pr:[0,0],mao:[0,0],mexeu:[0,0]};pousando=[];}
   const r=repartido,area=table.getBoundingClientRect(),box=n=>{const b=n.getBoundingClientRect();return {x:b.x-area.x,y:b.y-area.y,w:b.width,h:b.height};};
   if(!off){const l=mexeu.filter((t,i)=>t>r.mexeu[i]&&t>now-250);if(l.length){const t=Math.max(0,Math.min(...l)-now);sfx('clash',t);sfx('clash',t+640,.8);}}
   r.mexeu=[...mexeu];
   const nodes=[...root.querySelectorAll('[data-act=hand]')],lados=[me,1-me].map(i=>{
     const h=S.ps[i].h,cartas=nodes.filter(n=>!!n.closest('.hand.foe')===(i!==me)),ve=i===me||cartas.length>0,velhas=r.vistos[i];
     const novas=ve?cartas.filter(n=>!velhas?.has(Number(n.dataset.id))):Array(Math.max(0,h.length-r.mao[i])).fill(null);
-    const doBaralho=ve&&!velhas||S.ps[i].d.length<r.deck[i];
+        const levou=novo?0:Math.min(novas.length,Math.max(0,r.pr[i]-S.ps[i].pr.length)),premios=levou?novas.splice(-levou):[];r.pr[i]=S.ps[i].pr.length;
+    if(ve)r.vistos[i]==ve&&!velhas||S.ps[i].d.length<r.deck[i];
     if(ve)r.vistos[i]=new Set(h.map(c=>c.id));r.deck[i]=S.ps[i].d.length;r.mao[i]=h.length;
-    return {i,novas,doBaralho};
+    return {i,novas,doBaralho,premios};
   });
   if(off)return;
   const juntos=lados.every(l=>l.novas.length&&l.doBaralho);let fim=0;
-  for(const {i,novas,doBaralho} of lados){
+  for(const {i,novas,doBaralho,premios} of lados){
+    if(premios.length)fim=Math.max(fim,flyPrizes(i,premios,box,area,Math.max(now,quietAt)));
     if(!novas.length)continue;
     const monte=[...root.querySelectorAll(i===me?'.half.me .monte':'.half.opp .monte')].find(n=>n.offsetWidth);
     if(!doBaralho||!monte){if(i===me)novas.slice(0,7).forEach((_,k)=>sfx('draw',k*90));continue;}
@@ -8280,6 +8310,20 @@ function dealCards(){
   pousando=pousando.filter(p=>p.t+200>now);
   for(const p of pousando){const n=nodes.find(n=>n.dataset.id===p.id);if(n)n.animate([{opacity:0,transform:'perspective(700px) rotateY(-90deg)'},{opacity:1,transform:'perspective(700px) rotateY(-80deg)',offset:.05},{opacity:1,transform:'none'}],{delay:p.t-now,duration:190,easing:'ease-out',fill:'backwards'});}
   quietAt=Math.max(quietAt,fim);
+}
+// Prêmio pego: a pokébola sai do placar, cresce girando no meio da mesa e vira a carta na mão.
+function flyPrizes(i,cartas,box,area,base){
+  const now=performance.now(),vagas=[...root.querySelectorAll(i===me?'.half.me .prize.won':'.half.opp .prize.won')].slice(-cartas.length),meio=stagePoint(),tam=Math.max(70,Math.min(130,area.width*.09));let fim=0;
+  cartas.forEach((n,k)=>{
+    const vaga=vagas[k];if(!vaga)return;
+    const de=centerOf(box(vaga)),alvo=n?centerOf(box(n)):{x:de.x,y:-tam},start=base+k*220,c=document.createElement('div');c.className='voa-premio';
+    const em=(p,x)=>'translate('+(p.x-meio.x)+'px,'+(p.y-meio.y)+'px) '+x;
+    spark(c,around(meio,tam),start-now,1050,[{opacity:1,transform:em(de,'scale(.2) rotate(0deg)')},{opacity:1,transform:'translate(0,0) scale(1.15) rotate(540deg)',offset:.45,easing:'ease-in-out'},{opacity:1,transform:'translate(0,-8px) scale(1) rotate(720deg)',offset:.62,easing:'ease-in'},{opacity:n?1:0,transform:em(alvo,'scale(.55) rotate(1080deg)')}],{easing:'cubic-bezier(.2,.7,.3,1)'});
+    ring(meio,tam*2.2,start-now+470,'#ffc93c',520);sfx('evolve',start-now,.7);sfx('draw',start-now+850);
+    if(n){pousando.push({id:n.dataset.id,t:start+1040});ring(alvo,tam*1.6,start-now+1030,'#ffe3a0',420);}
+    fim=Math.max(fim,start+1250);
+  });
+  return fim;
 }
 // Depois de cada desenho: música do momento e fim de jogo.
 function soundAfter(past){
@@ -8407,7 +8451,7 @@ function decorate(){
   const menu=S.phase==='menu';sky.hidden=!menu||!animated;
   if(!sky.hidden&&!running){running=true;if(!sheets.length)bakeShade();fit();lastTick=performance.now();requestAnimationFrame(tick);}
   // Só anima ao trocar de tela: redesenhar a mesma não repete a entrada.
-  root.classList.toggle('enter',menu&&animated&&enteredPage!==page);root.classList.toggle('lively',menu&&animated);
+  root.classList.toggle('enter',menu&&animated&&enteredPage!==page);root.classList.toggle('lively',menu&&animated);root.classList.toggle('anima',animated&&!menu);root.style.setProperty('--relogio',-Math.round(performance.now()%12000)+'ms');
   enteredPage=menu?page:'';
 }
 table.addEventListener('click',event=>{
@@ -8429,7 +8473,7 @@ function animate(past){
   let wait=coins,step=0;
   if(fx?.miss){fx.miss=false;const node=nodeAt(1-fx.i,0);if(node)floatText('Sem dano','sick',boxOf(node),coins,Math.max(20,node.offsetWidth*.2));}
   // O número aparece primeiro; o nocaute quebra a carta logo depois.
-  for(const [unit,old] of past.units)if(!shown.has(unit)){const hurtFor=wounds(unit,old,old.box,coins);wait=Math.max(wait,coins+shatter(old,coins+hurtFor*.6));}
+  for(const [unit,old] of past.units)if(!shown.has(unit)){const hurtFor=wounds(unit,old,old.box,coins);wait=Math.max(wait,coins+shatter(old,coins+hurtFor*.6));faceShake(old.i,coins+hurtFor*.6);}
   let end=now+wait;
   for(const [unit,x] of shown){
     const old=past.units.get(unit),start=now+wait+step*140;
@@ -8517,7 +8561,7 @@ actions+=btn('Encerrar turno','end')
 }
 let summary=S.phase==='setup'?'Preparação inicial':`${escapeCardText(names[S.t])} · Turno ${S.round}`;
 root.innerHTML=`${titleHTML()}
-<div class="field" style="--slots:${Math.max(...S.ps.map(slotsOf))}"><div class="table"><section class="half opp" aria-label="Banco de ${escapeCardText(names[1-me])}">${stats(1-me)}<div class="bench">${benchHTML(1-me)}</div>${monteHTML(1-me)}</section>
+<div class="field" style="--slots:${Math.max(...S.ps.map(slotsOf))};--meu:${glowOf(me)};--dele:${glowOf(1-me)}"><div class="table"><section class="half opp" aria-label="Banco de ${escapeCardText(names[1-me])}">${stats(1-me)}<div class="bench">${benchHTML(1-me)}</div>${monteHTML(1-me)}</section>
 <section class="duel" aria-label="Pokémon ativos"><div class="active" data-owner="${escapeCardText(names[1-me])}">${pokeHTML(opp().b[0],0,1-me)}</div>${stadiumHTML()}<div class="active own" data-owner="${cfg.local||cfg.watch?escapeCardText(names[me]):'Você'}">${pokeHTML(active,0,me)}</div></section>
 <section class="half me" aria-label="Banco de ${escapeCardText(names[me])}">${stats(me)}<div class="bench">${benchHTML(me)}</div>${monteHTML(me)}</section>${fx?'<div class="burn"></div>':''}</div></div>
 <div class="banner"><span class="turn">${setup?'Preparação inicial':S.phase==='promote'&&!locked&&rules?'Escolha o novo ativo':S.phase==='end'?'Partida encerrada':summary}</span><span class="dot"> · </span>${setup?(p.b[0]?'Coloque mais Básicos no banco, se tiver, e conclua a preparação':'Escolha na mão um Pokémon Básico para ser o ativo'):!rules?escapeCardText(names[actor()])+(S.phase==='setup'?' está se preparando':' está jogando'):`Energia: ${p.attached?'usada':'livre'} · Apoiador: ${p.support?'usado':'livre'}`}</div>
