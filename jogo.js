@@ -6469,7 +6469,7 @@ const door=(to,title,text,deck)=>'<button type="button" class="door" data-act="g
 const peekButton=key=>btn(peek===key?'Fechar':'Ver baralho','peekDeck','data-name="'+escapeCardText(key)+'" aria-expanded="'+(peek===key)+'"');
 const peekHTML=(key,list)=>peek!==key?'':'<ul class="deck-cards">'+Object.entries(list).map(([n,q])=>{const c=catalogCard(n),name=escapeCardText(cardName(c));return '<li><button type="button" data-catalog="'+escapeCardText(n)+'" aria-label="Ver '+name+', '+q+' no baralho" title="'+name+'">'+cardArt(c)+'<b>'+q+'</b></button></li>';}).join('')+'</ul>';
 const pages={
-  home:()=>'<div class="top-bar">'+soundHTML()+moedasChip()+'<button type="button" class="deck-chip" data-act="go" data-to="decks" aria-label="Meus baralhos" title="Meus baralhos">'+cardsIcon+'</button><button type="button" class="me-chip" data-act="go" data-to="account">'+avatarHTML()+'<span>'+(session?escapeCardText(own.player):'Entrar ou criar conta')+'</span></button></div><div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+door('loja','Loja','Abra pacotes de todas as coleções',npcs[1][1])+door('colecao','Minha coleção','O fichário com as suas cartas',npcs[2][1])+'</div>'+missoesHTML()+'</div><p class="credit">Música: <a href="https://opengameart.org/content/fun-adventure" target="_blank" rel="noopener">Fun Adventure</a>, de HitCtrl · <a href="https://creativecommons.org/licenses/by/3.0/deed.pt-br" target="_blank" rel="noopener">CC BY 3.0</a>, comprimida</p>',
+  home:()=>'<div class="top-bar">'+soundHTML()+moedasChip()+'<button type="button" class="deck-chip" data-act="go" data-to="decks" aria-label="Meus baralhos" title="Meus baralhos">'+cardsIcon+'</button><button type="button" class="me-chip" data-act="go" data-to="account">'+avatarHTML()+'<span>'+(session?escapeCardText(own.player):'Entrar ou criar conta')+'</span></button></div><div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+'</div>'+missoesHTML()+'</div><p class="credit">Música: <a href="https://opengameart.org/content/fun-adventure" target="_blank" rel="noopener">Fun Adventure</a>, de HitCtrl · <a href="https://creativecommons.org/licenses/by/3.0/deed.pt-br" target="_blank" rel="noopener">CC BY 3.0</a>, comprimida</p>',
   solo:()=>{
     const off=!!deckOf(0).list&&!!listTrouble(deckOf(0).list);
     return pageHead('Singleplayer','home',(tutorSeen()?btn('Tutorial','tutorial'):'')+go('Liga '+ligaN()+'/'+ligaFimN,'liga','gold')+go('Campanha','campaign','gold')+go('Meus baralhos','decks'))
@@ -6481,7 +6481,7 @@ const pages={
   campaign:()=>campaignHTML(),
   multi:()=>pageHead('Multiplayer','home')+'<div class="doors">'+door('local','Local','No mesmo aparelho: a mesa vira na vez de cada um',npcs[4][1])+door('online','Online','Crie uma sala e mande o código',npcs[2][1])+'</div>',
   local:()=>pageHead('Multiplayer local','multi',go('Meus baralhos','decks'))+'<ul class="roster pair-seats">'+seatHTML(0,true)+seatHTML(1,true)+'</ul><div class="actions center">'+btn('Começar','localStart','',[0,1].some(k=>listTrouble(deckOf(k).list)),'gold')+'</div>',
-  decks:()=>pageHead('Meus baralhos',deckBack,btn('Novo baralho','ownDeck','data-name=""',false,'gold'))
+  decks:()=>pageHead('Meus baralhos',deckBack,go('Minha coleção','colecao')+btn('Novo baralho','ownDeck','data-name=""',false,'gold'))
     +(own.decks.size?'':'<p class="muted">Você ainda não tem baralhos. Crie um novo ou copie um dos prontos.</p>')
     +'<ul class="roster">'+[...own.decks].map(([name,list])=>{
       const on=ownHero().deck===name,trouble=session&&lojaOk()&&!deckErrors(list).length?'':listTrouble(list),tag='data-name="'+escapeCardText(name)+'"';
@@ -6625,7 +6625,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='de7d1ebc';
+const gameVersion='fb1accd7';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7363,7 +7363,7 @@ function prateleira(){
   const grupos=new Map();for(const c of r){const g=filtroLoja.ordem==='perto'||filtroLoja.ordem==='desejos'?'':eraDe(c);if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(c);}
   return [...grupos].map(([g,l])=>(g?'<h3>'+g+'</h3>':'')+'<ul class="prateleira">'+l.map(c=>{const [a,b]=progresso(c.id);return '<li><button type="button" data-act="verPacote" data-to="'+c.id+'">'+pacoteHTML(c.id)+'<strong>'+escapeCardText(c.nome)+'</strong><small class="muted">'+c.data.slice(0,4)+(com.get(c.id)?' · '+com.get(c.id)+' com esse nome':'')+'</small>'+barra(a,b)+'</button></li>';}).join('')+'</ul>').join('');
 }
-pages.loja=()=>precisaLoja('Loja')||pageHead('Loja','home',moedasChip()+go('Minha coleção','colecao')+btn('Histórico','historicoPacotes'))+(loja.moedas<100&&!loja.pacotes.length?'<p class="dica-moeda">'+moedaIcon+' Cada pacote custa 100 moedas. Você ganha moedas jogando: a primeira vitória do dia já vale mais de um pacote.</p>':'')+fechadosHTML()+recomendaHTML()
+pages.loja=()=>precisaLoja('Loja')||pageHead('Loja','home',moedasChip()+go('Minha coleção','colecao')+btn('Histórico','historicoPacotes'))+(loja.gratis?'<p class="dica-moeda dica-gratis"><span aria-hidden="true">🎁</span> Seu pacote grátis de hoje está esperando: toque em uma coleção comum e pegue.</p>':loja.moedas<100&&!loja.pacotes.length?'<p class="dica-moeda">'+moedaIcon+' Cada pacote custa 100 moedas. Você ganha moedas jogando: a primeira vitória do dia já vale mais de um pacote.</p>':'')+fechadosHTML()+recomendaHTML()
   +'<div class="loja-filtros"><div><label for="loja-q">Buscar</label><input id="loja-q" type="search" placeholder="Coleção, ano ou Pokémon" autocomplete="off" value="'+escapeCardText(filtroLoja.q)+'"></div><div><label for="loja-era">Geração</label><select id="loja-era"><option value="">Todas</option>'+optionList([...new Set(Object.values(eras))],filtroLoja.era)+'</select></div><div><label for="loja-ordem">Mostrar</label><select id="loja-ordem">'+[['novas','Mais novas primeiro'],['antigas','Mais antigas primeiro'],['perto','Mais perto de completar'],['desejos','Com cartas que eu desejo']].map(([v,n])=>'<option value="'+v+'"'+(v===filtroLoja.ordem?' selected':'')+'>'+n+'</option>').join('')+'</select></div></div><div id="prateleira">'+prateleira()+'</div>';
 // Chance de sair pelo menos uma carta daquela raridade em um pacote.
 function chances(c){
@@ -7375,7 +7375,7 @@ pages.pacotes=()=>{
   const nao=precisaLoja('Pacotes');if(nao)return nao;if(!cat.cols.has(lojaCol))return pages.loja();
   const c=cat.cols.get(lojaCol),[a,b]=progresso(c.id),meus=loja.pacotes.filter(x=>x[1]===c.id).length,ids=idsDe(c.id),quer=ids.filter(id=>loja.desejos[id]).length,por={};for(const id of ids){const n=cat.carta.get(id).nivel;por[n]=(por[n]||0)+1;}
   return pageHead(escapeCardText(c.nome),'loja',moedasChip())+'<div class="produto"><section class="duelist produto-lado"><div class="vitrine">'+pacoteHTML(c.id,'grande')+'</div>'+(meus?btn('Abrir '+(meus===1?'o pacote guardado':'os '+meus+' pacotes guardados'),'abrirCol','data-to="'+c.id+'"',false,'gold'):'')
-    +'<ul class="precos">'+precos.map(([q,p])=>'<li><button type="button" data-act="comprar" data-j="'+q+'"'+(loja.moedas<p||comprando?' disabled':'')+' class="'+(loja.moedas<p?'':'gold')+'"><span>'+(q===36?'Caixa com 36':q===1?'1 pacote':q+' pacotes')+'</span><b>'+moedaIcon+num(p)+'</b></button></li>').join('')+'</ul><p class="deck-feedback" role="status">'+escapeCardText(notice||(loja.moedas<100?'Faltam '+num(100-loja.moedas)+' moedas para um pacote. Ganhe jogando.':''))+'</p></section>'
+    +'<ul class="precos">'+(loja.gratis&&!c.especial?'<li><button type="button" data-act="gratis" class="gratis"'+(comprando?' disabled':'')+'><span>🎁 Pacote de hoje</span><b>Grátis</b></button></li>':'')+precos.map(([q,p])=>'<li><button type="button" data-act="comprar" data-j="'+q+'"'+(loja.moedas<p||comprando?' disabled':'')+' class="'+(loja.moedas<p?'':'gold')+'"><span>'+(q===36?'Caixa com 36':q===1?'1 pacote':q+' pacotes')+'</span><b>'+moedaIcon+num(p)+'</b></button></li>').join('')+'</ul><p class="deck-feedback" role="status">'+escapeCardText(notice||(loja.moedas<100?'Faltam '+num(100-loja.moedas)+' moedas para um pacote. Ganhe jogando.':''))+'</p></section>'
     +'<section class="duelist produto-info"><h3>'+eraDe(c)+(c.data?' · '+c.data.split('-').reverse().join('/'):'')+'</h3><div class="linha-prog">'+barra(a,b)+(quer?'<small>⭐ '+quer+(quer===1?' desejada':' desejadas')+'</small>':'')+'</div><h3>O que vem em cada pacote</h3><p class="muted">'+c.n+' cartas. '+(c.especial&&c.slots[0][0][0]==='TUDO'?'É um pacote especial: qualquer carta da coleção tem a mesma chance.':c.medido?'Chances iguais às medidas em aberturas de pacotes de verdade.':'Chances aproximadas: não há medição confiável desta coleção, então usei a das vizinhas.')+'</p>'
     +(c.slots[0][0][0]==='TUDO'?'':'<table class="chances"><tbody>'+chances(c).filter(([n])=>por[n]).map(([n,p])=>'<tr class="d'+degrau(n)+'"><th scope="row">'+nivelNome[n]+'</th><td>'+umEm(p)+'</td><td class="muted">'+por[n]+(por[n]===1?' carta':' cartas')+'</td></tr>').join('')+'</tbody></table>')+'</section></div><h3>Cartas da coleção</h3>'+bolsos(ids);
 };
@@ -7423,6 +7423,12 @@ function fichaCarta(id){
 }
 const atualizaBolso=id=>{const b=[...root.querySelectorAll('.bolso [data-act=fichaCarta]')].find(x=>x.dataset.to===id);if(b)b.parentElement.outerHTML=bolso(id);};
 function verPacote(col){lojaCol=col;notice='';openPage('pacotes');}
+async function pegaGratis(){
+  if(comprando)return;const col=lojaCol;comprando=true;notice='';render();
+  try{const r=await call('pacote_do_dia',{p_colecao:col});loja.gratis=false;loja.mov=r.mov;if(!loja.pacotes.some(x=>x[0]===r.pacotes[0]))loja.pacotes.push([r.pacotes[0],col]);sfx('win');comprando=false;render();abertura(r.pacotes,col);}
+  catch(e){notice=e.message;if(/já pegou/.test(e.message))loja.gratis=false;}
+  finally{if(comprando){comprando=false;render();}}
+}
 async function comprar(q){
   if(comprando)return;const col=lojaCol;
   // Sem resposta do servidor, repetir o clique usa o mesmo pedido: nunca cobra duas vezes.
@@ -7436,6 +7442,7 @@ function lojaAct(act,el){
   const {to,j}=el.dataset;
   if(act==='lojaDeNovo'){lojaErro='';render();}
   else if(act==='verPacote')verPacote(to);
+  else if(act==='gratis')pegaGratis();
   else if(act==='comprar')comprar(Number(j));
   else if(act==='abrirCol')abertura(loja.pacotes.filter(x=>x[1]===to).map(x=>x[0]),to);
   else if(act==='fichaCarta')fichaCarta(to);
@@ -7585,7 +7592,7 @@ function pedeMissoes(){
   const dono=session.id;
   return missoesBusca||=(async()=>{
     try{const r=await call('minhas_missoes',{});if(!r?.lista||session?.id!==dono)return;
-      missoes={...r,dono,fim:Date.now()+r.falta*1000};missoesErro=0;if(loja?.dono===dono)loja.moedas=r.moedas;}
+      missoes={...r,dono,fim:Date.now()+r.falta*1000};missoesErro=0;if(loja?.dono===dono){loja.moedas=r.moedas;loja.gratis=r.gratis;}}
     catch{missoesErro=Date.now();}
     finally{missoesBusca=null;const el=document.getElementById('missoes');if(el){el.outerHTML=missoesHTML();const c=root.querySelector('.top-bar .moedas span');if(c&&loja?.dono===session?.id)c.textContent=num(loja.moedas);}}
   })();
@@ -7596,7 +7603,7 @@ function missoesHTML(){
   if(pronta&&(!m||m.velha||Date.now()>m.fim)&&Date.now()-missoesErro>60000)pedeMissoes();
   if(!m&&missoesErro)return '<section id="missoes" hidden></section>';
   const l=m?.lista||[[1],[2],[3]],feitas=m?l.filter(x=>x[2]>=x[3]).length:0,h=m?Math.max(1,Math.round((m.fim-Date.now())/36e5)):0;
-  return '<section id="missoes" class="missoes'+(m?'':' espera')+'"><header><h3>Missões de hoje</h3><small class="muted">'+(m?'Novas em '+h+' h':'&nbsp;')+'</small></header><div class="missoes-lista">'
+  return '<section id="missoes" class="missoes'+(m?'':' espera')+'">'+(pronta&&loja.gratis?'<button type="button" class="presente" data-act="go" data-to="loja"><span class="presente-leque" aria-hidden="true">'+['base1','sv03.5','me06'].map(c=>pacoteHTML(c)).join('')+'</span><span class="presente-texto"><b>Pacote grátis de hoje</b><small>Escolha uma coleção e abra</small></span><span class="presente-ir">Pegar</span></button>':'')+'<header><h3>Missões de hoje</h3><small class="muted">'+(m?'Novas em '+h+' h':'&nbsp;')+'</small></header><div class="missoes-lista">'
     +l.map(([n,texto,feito,meta,valor])=>m?'<button type="button" class="missao'+(feito>=meta?' feita':'')+'" data-act="go" data-to="'+(n===3?'loja':'solo')+'"><span class="missao-topo"><b>'+escapeCardText(texto)+'</b><span class="missao-valor">'+moedaIcon+num(valor)+'</span></span><span class="missao-pe"><span class="barrinha" aria-hidden="true"><i style="width:'+feito/meta*100+'%"></i></span><small>'+(feito>=meta?'✅ Recebida':feito+' de '+meta)+'</small></span></button>':'<span class="missao"></span>').join('')
     +'</div><p class="missoes-bonus'+(feitas===3?' feita':'')+'">'+(m?(feitas===3?'✅ Todas feitas! Você ganhou mais '+num(m.bonus)+' moedas.':'Faça as três e ganhe mais <b>'+num(m.bonus)+' moedas</b>'):'&nbsp;')+'</p></section>';
 }
