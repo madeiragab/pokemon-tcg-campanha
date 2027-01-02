@@ -6625,7 +6625,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='fb1accd7';
+const gameVersion='532f5e16';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7307,7 +7307,7 @@ function conquistasHTML(){
 }
 // ---- Loja, pacotes e coleção. O servidor guarda moedas, sorteia e dá as cartas; aqui só se mostra o resultado ----
 const nivelNome={C:'Comum',U:'Incomum',R:'Rara',H:'Rara holográfica',P:'Promocional',EN:'Energia holográfica',UNO:'Unown',ROT:'Rotom',EX:'EX / GX',V:'Pokémon V',VM:'VMAX / VSTAR',DR:'Rara dupla (ex)',ACE:'ACE SPEC',LVX:'LV.X',PRI:'Prime',PRS:'Prism Star',BRK:'BREAK',AM:'Amazing Rare',RAD:'Radiante',IR:'Ilustração rara',CHR:'Arte de personagem',SH:'Brilhante (shiny)',SHL:'Brilhante (shiny)',ARC:'Arceus',RC:'Radiant Collection',RC2:'Radiant Collection rara',TG:'Trainer Gallery',PIK:'Pikachu especial',CC:'Coleção clássica',UR:'Ultra rara de arte completa',MAR:'Mega Attack',SHU:'Brilhante ultra rara',SHV:'Brilhante especial',LEG:'LEGEND',SHI:'Shining',CR:'Crystal',ST:'Gold Star',SEC:'Secreta',TGU:'Trainer Gallery ultra rara',TGS:'Trainer Gallery dourada',SIR:'Ilustração especial rara',HR:'Hiper rara dourada',MHR:'Mega hiper rara',BWR:'Rara preto e branco',FUT:'Futurista',RGB:'RGB'};
-const nivelOrdem=Object.keys(nivelNome),degrau=n=>'SIR HR MHR BWR RGB FUT TGS'.split(' ').includes(n)?4:'UR MAR SHU SHV LEG SHI CR ST SEC TGU'.split(' ').includes(n)?3:nivelOrdem.indexOf(n)>=nivelOrdem.indexOf('EX')?2:nivelOrdem.indexOf(n)>=3&&n!=='P'&&n!=='RC'?1:0;
+const nivelOrdem=Object.keys(nivelNome);nivelNome.E='Energia básica';const degrau=n=>'SIR HR MHR BWR RGB FUT TGS'.split(' ').includes(n)?4:'UR MAR SHU SHV LEG SHI CR ST SEC TGU'.split(' ').includes(n)?3:nivelOrdem.indexOf(n)>=nivelOrdem.indexOf('EX')?2:nivelOrdem.indexOf(n)>=3&&n!=='P'&&n!=='RC'?1:0;
 const tom=['#9fb2c8','#bfe0ff','#ffd257','#ff8fd8','#ffffff'],num=n=>Number(n||0).toLocaleString('pt-BR'),precos=[[1,100],[3,285],[6,550],[10,900],[36,3000]];
 const moedaIcon='<svg class="moeda" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e0a100"/><circle cx="12" cy="11.300" r="10" fill="#ffd24a"/><circle cx="12" cy="11.300" r="7.300" fill="none" stroke="#b97f00" stroke-width="1.300"/><path d="M4.700 11.300h14.600" stroke="#b97f00" stroke-width="1.300"/><circle cx="12" cy="11.300" r="2.300" fill="#ffe9a6" stroke="#b97f00" stroke-width="1.300"/></svg>';
 let cat=null,loja=null,lojaBusca=null,lojaErro='',lojaCol='',pedido=null,comprando=false;
@@ -7316,7 +7316,7 @@ const lojaOk=()=>!!cat&&loja?.dono===session?.id,idsDe=c=>cat.porCol.get(c)||[],
 async function carregaCat(){
   if(cat)return cat;
   const res=await window.fetch((onSite?'/':'https://pokemon-tcg-campanha.vercel.app/')+'loja.json',{signal:AbortSignal.timeout(30000)});if(!res.ok)throw new Error('Não deu para abrir a loja agora.');
-  const j=await res.json(),c={cols:new Map(j.col.map(([id,nome,data,era,n,medido,especial,slots])=>[id,{id,nome,data,era,n,medido,especial,slots}])),carta:new Map(),porCol:new Map(),grupo:new Map(),apelidos:j.apelidos,prontos:j.prontos,iniciais:j.iniciais,pac:j.pac||{},bruto:new Map(allCards().map(x=>[x.id,x]))};
+  const j=await res.json(),c={cols:new Map(j.col.map(([id,nome,data,era,n,medido,especial,slots])=>[id,{id,nome,data,era,n,medido,especial,formatos:Array.isArray(slots)?[slots]:[slots.a,slots.b]}])),carta:new Map(),porCol:new Map(),grupo:new Map(),apelidos:j.apelidos,prontos:j.prontos,iniciais:j.iniciais,pac:j.pac||{},bruto:new Map(allCards().map(x=>[x.id,x]))};
   for(const [id,nivel,grupo] of j.cartas){
     const set=id.slice(0,id.lastIndexOf('-')),col=nivel?j.junto[set]||set:'';c.carta.set(id,{nivel,grupo,col});
     if(nivel){if(!c.porCol.has(col))c.porCol.set(col,[]);c.porCol.get(col).push(id);}
@@ -7367,8 +7367,12 @@ pages.loja=()=>precisaLoja('Loja')||pageHead('Loja','home',moedasChip()+go('Minh
   +'<div class="loja-filtros"><div><label for="loja-q">Buscar</label><input id="loja-q" type="search" placeholder="Coleção, ano ou Pokémon" autocomplete="off" value="'+escapeCardText(filtroLoja.q)+'"></div><div><label for="loja-era">Geração</label><select id="loja-era"><option value="">Todas</option>'+optionList([...new Set(Object.values(eras))],filtroLoja.era)+'</select></div><div><label for="loja-ordem">Mostrar</label><select id="loja-ordem">'+[['novas','Mais novas primeiro'],['antigas','Mais antigas primeiro'],['perto','Mais perto de completar'],['desejos','Com cartas que eu desejo']].map(([v,n])=>'<option value="'+v+'"'+(v===filtroLoja.ordem?' selected':'')+'>'+n+'</option>').join('')+'</select></div></div><div id="prateleira">'+prateleira()+'</div>';
 // Chance de sair pelo menos uma carta daquela raridade em um pacote.
 function chances(c){
-  const nada={};for(const s of c.slots)for(const [n,p] of s){let r=p;if(p===1)r=1-s.slice(0,-1).reduce((t,x)=>t+x[1],0);if(n!=='REV'&&n!=='TUDO')nada[n]=(nada[n]??1)*(1-r);}
-  return Object.entries(nada).map(([n,x])=>[n,1-x]).sort((a,b)=>nivelOrdem.indexOf(a[0])-nivelOrdem.indexOf(b[0]));
+  const tem={};
+  for(const f of c.formatos){
+    const nada={};for(const s of f)for(const [n,p] of s){let r=p;if(p===1)r=1-s.slice(0,-1).reduce((t,x)=>t+x[1],0);if(n!=='REV'&&n!=='TUDO')nada[n]=(nada[n]??1)*(1-r);}
+    for(const n in nada)tem[n]=(tem[n]||0)+(1-nada[n])/c.formatos.length;
+  }
+  return Object.entries(tem).sort((a,b)=>nivelOrdem.indexOf(a[0])-nivelOrdem.indexOf(b[0]));
 }
 const umEm=p=>p>.995?'Em todo pacote':p>=.5?Math.round(p*100)+'% dos pacotes':'1 em '+num(Math.round(1/p))+' pacotes';
 pages.pacotes=()=>{
@@ -7376,8 +7380,8 @@ pages.pacotes=()=>{
   const c=cat.cols.get(lojaCol),[a,b]=progresso(c.id),meus=loja.pacotes.filter(x=>x[1]===c.id).length,ids=idsDe(c.id),quer=ids.filter(id=>loja.desejos[id]).length,por={};for(const id of ids){const n=cat.carta.get(id).nivel;por[n]=(por[n]||0)+1;}
   return pageHead(escapeCardText(c.nome),'loja',moedasChip())+'<div class="produto"><section class="duelist produto-lado"><div class="vitrine">'+pacoteHTML(c.id,'grande')+'</div>'+(meus?btn('Abrir '+(meus===1?'o pacote guardado':'os '+meus+' pacotes guardados'),'abrirCol','data-to="'+c.id+'"',false,'gold'):'')
     +'<ul class="precos">'+(loja.gratis&&!c.especial?'<li><button type="button" data-act="gratis" class="gratis"'+(comprando?' disabled':'')+'><span>🎁 Pacote de hoje</span><b>Grátis</b></button></li>':'')+precos.map(([q,p])=>'<li><button type="button" data-act="comprar" data-j="'+q+'"'+(loja.moedas<p||comprando?' disabled':'')+' class="'+(loja.moedas<p?'':'gold')+'"><span>'+(q===36?'Caixa com 36':q===1?'1 pacote':q+' pacotes')+'</span><b>'+moedaIcon+num(p)+'</b></button></li>').join('')+'</ul><p class="deck-feedback" role="status">'+escapeCardText(notice||(loja.moedas<100?'Faltam '+num(100-loja.moedas)+' moedas para um pacote. Ganhe jogando.':''))+'</p></section>'
-    +'<section class="duelist produto-info"><h3>'+eraDe(c)+(c.data?' · '+c.data.split('-').reverse().join('/'):'')+'</h3><div class="linha-prog">'+barra(a,b)+(quer?'<small>⭐ '+quer+(quer===1?' desejada':' desejadas')+'</small>':'')+'</div><h3>O que vem em cada pacote</h3><p class="muted">'+c.n+' cartas. '+(c.especial&&c.slots[0][0][0]==='TUDO'?'É um pacote especial: qualquer carta da coleção tem a mesma chance.':c.medido?'Chances iguais às medidas em aberturas de pacotes de verdade.':'Chances aproximadas: não há medição confiável desta coleção, então usei a das vizinhas.')+'</p>'
-    +(c.slots[0][0][0]==='TUDO'?'':'<table class="chances"><tbody>'+chances(c).filter(([n])=>por[n]).map(([n,p])=>'<tr class="d'+degrau(n)+'"><th scope="row">'+nivelNome[n]+'</th><td>'+umEm(p)+'</td><td class="muted">'+por[n]+(por[n]===1?' carta':' cartas')+'</td></tr>').join('')+'</tbody></table>')+'</section></div><h3>Cartas da coleção</h3>'+bolsos(ids);
+    +'<section class="duelist produto-info"><h3>'+eraDe(c)+(c.data?' · '+c.data.split('-').reverse().join('/'):'')+'</h3><div class="linha-prog">'+barra(a,b)+(quer?'<small>⭐ '+quer+(quer===1?' desejada':' desejadas')+'</small>':'')+'</div><h3>O que vem em cada pacote</h3><p class="muted">'+c.n+' cartas. '+(c.especial&&c.formatos[0][0][0][0]==='TUDO'?'É um pacote especial: qualquer carta da coleção tem a mesma chance.':(c.formatos.length>1?'Metade dos pacotes traz 3 comuns, 2 incomuns e 1 reverse. A outra metade traz 2 comuns, 1 incomum, 1 energia, 1 reverse e 1 rara ou melhor. ':'')+(c.medido?'Chances medidas em pacotes brasileiros abertos de verdade.':'Chances aproximadas: ninguém mediu o pacote brasileiro desta coleção.'))+'</p>'
+    +(c.formatos[0][0][0][0]==='TUDO'?'':'<table class="chances"><tbody>'+chances(c).filter(([n])=>por[n]).map(([n,p])=>'<tr class="d'+degrau(n)+'"><th scope="row">'+nivelNome[n]+'</th><td>'+umEm(p)+'</td><td class="muted">'+por[n]+(por[n]===1?' carta':' cartas')+'</td></tr>').join('')+'</tbody></table>')+'</section></div><h3>Cartas da coleção</h3>'+bolsos(ids);
 };
 // Página do fichário: um bolso por carta, na ordem do número; a que falta fica apagada.
 const bolso=id=>{const k=cat.carta.get(id),v=loja.cartas[id],n=v?.[0]||0;return '<li class="bolso d'+degrau(k.nivel)+(n?'':' falta')+'"><button type="button" data-act="fichaCarta" data-to="'+escapeCardText(id)+'" aria-label="'+escapeCardText(nomeDe(id))+(n?', você tem '+n:', você ainda não tem')+'"><img src="'+fotoDe(id)+'" alt="" loading="lazy" decoding="async">'+(n>1?'<b>'+n+'</b>':'')+(v?.[1]?'<i title="Tem a versão reverse">R</i>':'')+(loja.desejos[id]?'<em>⭐</em>':'')+'</button><small>'+escapeCardText(id.slice(id.lastIndexOf('-')+1))+'</small></li>';};
@@ -7651,7 +7655,7 @@ function mediaDe(c){
   if(c.media)return c.media;
   const ids=idsDe(c.id),por={},e={};for(const id of ids){const n=cat.carta.get(id).nivel;por[n]=(por[n]||0)+1;}
   const soma=(ns,p)=>{const t=ns.reduce((s,n)=>s+(por[n]||0),0);if(t)for(const n of ns)if(por[n])e[n]=(e[n]||0)+p*por[n]/t;};
-  for(const s of c.slots){let r=1;for(const [n,p] of s){const q=p===1?r:p;r-=q;n==='TUDO'?soma(Object.keys(por),q):n==='REV'?soma(['C','U','R','H'],q):soma([n],q);}}
+  for(const f of c.formatos)for(const s of f){let r=1;for(const [n,p] of s){const k=p===1?r:p,q=k/c.formatos.length;r-=k;n==='TUDO'?soma(Object.keys(por),q):n==='REV'?soma(['C','U','R','H'],q):soma([n],q);}}
   for(const n in e)e[n]/=por[n];return c.media=e;
 }
 const chanceDe=id=>{const k=cat.carta.get(id),c=cat.cols.get(k?.col);return c?mediaDe(c)[k.nivel]||0:0;};
