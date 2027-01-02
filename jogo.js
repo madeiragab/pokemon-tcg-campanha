@@ -6625,7 +6625,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='5708ac19';
+const gameVersion='6e393fc5';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7316,7 +7316,7 @@ const lojaOk=()=>!!cat&&loja?.dono===session?.id,idsDe=c=>cat.porCol.get(c)||[],
 async function carregaCat(){
   if(cat)return cat;
   const res=await window.fetch((onSite?'/':'https://pokemon-tcg-campanha.vercel.app/')+'loja.json',{signal:AbortSignal.timeout(30000)});if(!res.ok)throw new Error('Não deu para abrir a loja agora.');
-  const j=await res.json(),c={cols:new Map(j.col.map(([id,nome,data,era,n,medido,especial,slots])=>[id,{id,nome,data,era,n,medido,especial,slots}])),carta:new Map(),porCol:new Map(),grupo:new Map(),apelidos:j.apelidos,prontos:j.prontos,iniciais:j.iniciais,bruto:new Map(allCards().map(x=>[x.id,x]))};
+  const j=await res.json(),c={cols:new Map(j.col.map(([id,nome,data,era,n,medido,especial,slots])=>[id,{id,nome,data,era,n,medido,especial,slots}])),carta:new Map(),porCol:new Map(),grupo:new Map(),apelidos:j.apelidos,prontos:j.prontos,iniciais:j.iniciais,pac:j.pac||{},bruto:new Map(allCards().map(x=>[x.id,x]))};
   for(const [id,nivel,grupo] of j.cartas){
     const set=id.slice(0,id.lastIndexOf('-')),col=nivel?j.junto[set]||set:'';c.carta.set(id,{nivel,grupo,col});
     if(nivel){if(!c.porCol.has(col))c.porCol.set(col,[]);c.porCol.get(col).push(id);}
@@ -7337,13 +7337,7 @@ function carregaLoja(){
 const moedasChip=(to='loja')=>!session?'':(loja?.dono!==session.id&&!lojaErro&&carregaLoja(),'<button type="button" class="me-chip moedas" data-act="go" data-to="'+to+'" aria-label="Loja. Você tem '+(loja?.dono===session.id?num(loja.moedas):'…')+' moedas" title="Loja de pacotes">'+moedaIcon+'<span>'+(loja?.dono===session.id?num(loja.moedas):'…')+'</span></button>');
 const brutaDe=id=>cat.bruto.get(id),fotoDe=id=>picture(brutaDe(id)),nomeDe=id=>brutaDe(id)?.name||id;
 const chaveDe=id=>{try{return findCardKey(nomeDe(id)+' ('+id+')');}catch{return null;}};
-function capaDe(col){
-  const c=cat.cols.get(col);if(c.capa)return c.capa;
-  let melhor='',p=-1;for(const id of idsDe(col)){const k=cat.carta.get(id),d=brutaDe(id)?.category==='Pokemon'?degrau(k.nivel)*10+(k.nivel==='H'||k.nivel==='EX'||k.nivel==='DR'||k.nivel==='V'||k.nivel==='SIR'?5:0):-.5;if(d>p){p=d;melhor=id;}}
-  return c.capa=melhor;
-}
-const matiz=t=>{let h=7;for(const x of t)h=(h*31+x.charCodeAt(0))%360;return h;};
-const pacoteHTML=(col,cl='')=>{const c=cat.cols.get(col);return '<span class="pacote '+cl+'" style="--h:'+matiz(c.nome+col)+'"><img src="'+fotoDe(capaDe(col))+'" alt="" loading="lazy" decoding="async"><span class="p-nome">'+escapeCardText(c.nome)+'</span><span class="p-pe">'+c.n+' cartas</span></span>';};
+const pacoteHTML=(col,cl='')=>'<span class="pacote '+cl+'" style="--ar:'+(cat.pac[col]||1.850)+'"><img src="'+(onSite?'/':'https://pokemon-tcg-campanha.vercel.app/')+'img/pac/'+(cl?'':'p/')+col+'.avif" alt="" decoding="async"'+(cl?'':' loading="lazy"')+' draggable="false"></span>';
 const progresso=col=>{const l=idsDe(col);return [l.reduce((s,id)=>s+(tenho(id)>0),0),l.length];};
 const barra=(a,b)=>'<span class="barrinha" role="img" aria-label="'+a+' de '+b+' cartas"><i style="width:'+(b?a/b*100:0)+'%"></i></span><small class="muted">'+(a===b&&b?'✅ Completa':a+' de '+b)+'</small>';
 const eras={me:'Mega Evolution',sv:'Scarlet & Violet',swsh:'Sword & Shield',sm:'Sun & Moon',xy:'XY',bw:'Black & White',hgss:'HeartGold & SoulSilver',col:'HeartGold & SoulSilver',pl:'Platinum',dp:'Diamond & Pearl',ex:'EX',ecard:'e-Card',lc:'Clássicas',neo:'Clássicas',gym:'Clássicas',base:'Clássicas',pop:'POP Series',tk:'Kits de treinador',mc:'McDonald’s',misc:'Especiais'};
@@ -7470,7 +7464,7 @@ abreDialog.addEventListener('cancel',e=>{e.preventDefault();fechaAbertura();});
 const abreTopo=t=>'<div class="ab-topo"><span class="ab-conta">'+t+'</span><span class="ab-opcoes"><label><input type="checkbox" data-pref="destaques"'+(prefAbre().destaques?' checked':'')+'> Só destaques</label><label><input type="checkbox" data-pref="pular"'+(prefAbre().pular?' checked':'')+'> Sem animação</label></span><button type="button" data-ab="fechar" aria-label="Fechar">✕</button></div>';
 function telaPacote(){
   const n=abre.fila.length;abre.resumo=false;
-  abreDialog.innerHTML=abreTopo(n===1?'1 pacote':n+' pacotes')+'<div class="ab-palco"><div class="ab-raios"></div><div class="rasgo" tabindex="0" role="button" aria-label="Rasgar o pacote"><div class="rasgo-3d"><div class="corpo" style="clip-path:'+recorte(false)+'">'+pacoteHTML(abre.col,'grande')+'</div><div class="fenda"></div><div class="tampa" style="clip-path:'+recorte(true)+'">'+pacoteHTML(abre.col,'grande')+'</div></div></div></div><div class="ab-pe"><p class="ab-dica"><span class="dedo"></span>Arraste no alto do pacote para rasgar, ou clique</p>'+(n>1?'<button type="button" data-ab="todos">Abrir todos de uma vez</button>':'')+'</div>';
+  abreDialog.innerHTML=abreTopo(n===1?'1 pacote':n+' pacotes')+'<div class="ab-palco"><div class="ab-raios"></div><div class="rasgo" tabindex="0" role="button" aria-label="Rasgar o pacote"><div class="rasgo-3d" style="--ar:'+(cat.pac[abre.col]||1.850)+'"><div class="corpo" style="clip-path:'+recorte(false)+'">'+pacoteHTML(abre.col,'grande')+'</div><div class="fenda"></div><div class="tampa" style="clip-path:'+recorte(true)+'">'+pacoteHTML(abre.col,'grande')+'</div></div></div></div><div class="ab-pe"><p class="ab-dica"><span class="dedo"></span>Arraste no alto do pacote para rasgar, ou clique</p>'+(n>1?'<button type="button" data-ab="todos">Abrir todos de uma vez</button>':'')+'</div>';
   const r=abreSel('.rasgo'),t=abreSel('.tampa'),f=abreSel('.fenda'),c3=abreSel('.rasgo-3d');let x0=null,p=0,lado=1,andou=0,som=0;
   if(!parado())r.animate([{transform:'translateY(60vh) scale(.6) rotate(-14deg)',opacity:0},{transform:'translateY(-18px) scale(1.030) rotate(2deg)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:760,easing:'cubic-bezier(.2,.8,.3,1)'});
   sfx('draw');

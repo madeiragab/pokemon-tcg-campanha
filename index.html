@@ -771,16 +771,11 @@ html{overflow-x:clip}
 #tcg .historico li.conquista.tem{color:#d8d8d8;background:linear-gradient(180deg,color-mix(in srgb,var(--pc) 28%,#161616),#161616)}#tcg .historico li.conquista.tem strong{color:#fff}
 #tcg .historico li.conquista em{position:absolute;top:8px;right:8px}
 #tcg .moeda{width:26px;height:26px;flex:none}#tcg .me-chip.moedas{padding:8px 18px 8px 10px;color:#ffe08a;font-variant-numeric:tabular-nums}
-#tcg .pacote{position:relative;display:block;width:100%;aspect-ratio:10/17.500;overflow:hidden;border-radius:5px;container-type:inline-size;background:linear-gradient(160deg,hsl(var(--h) 75% 58%),hsl(calc(var(--h) + 40) 80% 30%) 60%,hsl(calc(var(--h) + 70) 70% 18%));box-shadow:0 10px 24px #000a}
-#tcg .pacote img{position:absolute;left:50%;top:25%;width:134%;max-width:none;aspect-ratio:1.240;object-fit:cover;object-position:50% 11%;transform:translateX(-50%);-webkit-mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 66%,#0000 100%);mask:radial-gradient(ellipse 50% 50% at 50% 50%,#000 66%,#0000 100%)}
-#tcg .pacote::before,#tcg .pacote::after{content:"";position:absolute;left:0;right:0;height:7.500%;z-index:2;background:repeating-linear-gradient(90deg,#ffffff5c 0 1.400cqw,#ffffff14 1.400cqw 2.800cqw),linear-gradient(#ffffff40,#00000030)}
-#tcg .pacote::before{top:0}#tcg .pacote::after{bottom:0}
-#tcg .p-nome{position:absolute;z-index:1;left:6%;right:6%;top:10%;display:grid;place-items:center;height:14%;color:#fff;font-size:11.500cqw;font-weight:900;line-height:1;text-align:center;text-wrap:balance;text-shadow:0 .5cqw 0 hsl(var(--h) 80% 16%),0 0 3cqw hsl(var(--h) 80% 12%)}
-#tcg .p-pe{position:absolute;z-index:1;left:0;right:0;bottom:9.500%;color:#ffffffd0;font-size:6.500cqw;font-weight:700;text-align:center;text-shadow:0 1px 3px #000}
-#tcg .pacote.grande{border-radius:8px}#tcg .prateleira,#tcg .fichario{display:grid;margin:0 0 26px;padding:0;list-style:none}
+#tcg .pacote{position:relative;display:block;width:100%;aspect-ratio:1/var(--ar);filter:drop-shadow(0 7px 10px #000a)}#tcg .pacote img{display:block;width:100%;height:100%}
+#tcg .prateleira,#tcg .fichario{display:grid;margin:0 0 26px;padding:0;list-style:none}
 #tcg .prateleira{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:18px}#tcg .prateleira li{content-visibility:auto;contain-intrinsic-size:150px 350px}
 #tcg .prateleira button{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%;height:100%;padding:12px;border-radius:16px;background:linear-gradient(#202020,#131313);text-align:center}#tcg .prateleira strong{font-size:15px;line-height:1.2}
-#tcg .prateleira .pacote{width:86%;margin:0 auto 6px;transition:transform .25s}#tcg .prateleira button:hover .pacote,#tcg .mini-pacote:hover .pacote{transform:translateY(-6px) rotate(-2deg) scale(1.030)}
+#tcg .prateleira .pacote{width:86%;margin:auto auto 6px;transition:transform .25s}#tcg .prateleira button:hover .pacote,#tcg .mini-pacote:hover .pacote{transform:translateY(-6px) rotate(-2deg) scale(1.030)}
 #tcg .barrinha{display:block;height:6px;margin-top:auto;border-radius:6px;background:#ffffff1c;overflow:hidden}#tcg .barrinha i{display:block;height:100%;border-radius:6px;background:var(--gold)}
 #tcg .loja-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:14px 0 20px}#tcg .loja-filtros input,#tcg .loja-filtros select{width:100%}
 #tcg .dica-moeda{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;background:#ffc93c1c;color:#ffe9b0}#tcg .loja-vazia{align-items:center;margin:30px auto;max-width:420px;text-align:center}
@@ -807,10 +802,10 @@ html{overflow-x:clip}
 #tcg .ab-palco>.ab-raios{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(150vmin,1200px);aspect-ratio:1;border-radius:50%;opacity:.13;background:repeating-conic-gradient(#fff 0 6deg,#0000 6deg 20deg);-webkit-mask:radial-gradient(#000,#0000 66%);mask:radial-gradient(#000,#0000 66%);animation:roda 40s linear infinite;transition:opacity .4s;pointer-events:none}@keyframes roda{to{transform:rotate(1turn)}}
 #tcg .abrir.tensa .ab-raios{opacity:0}#tcg .abrir.d2 .ab-raios{opacity:.34;background:repeating-conic-gradient(#ffd257 0 6deg,#0000 6deg 20deg)}#tcg .abrir.d3 .ab-raios{opacity:.45;background:repeating-conic-gradient(#ff8fd8 0 6deg,#0000 6deg 20deg);animation-duration:18s}#tcg .abrir.d4 .ab-raios{opacity:.6;background:repeating-conic-gradient(#ff7b7b 0 6deg,#0000 6deg 20deg,#ffe066 20deg 26deg,#0000 26deg 40deg,#7bffb0 40deg 46deg,#0000 46deg 60deg,#7bbcff 60deg 66deg,#0000 66deg 80deg,#d98bff 80deg 86deg,#0000 86deg 100deg,#fff 100deg 106deg,#0000 106deg 120deg);animation-duration:10s}
 #tcg .abrir.d4{background:radial-gradient(circle at 50% 42%,#5a3b8e,#1b1240 55%,#07040f)}#tcg .abrir.d3{background:radial-gradient(circle at 50% 42%,#6a2f5e,#1d0e22 58%,#07040a)}#tcg .abrir.d2{background:radial-gradient(circle at 50% 42%,#6b5220,#1e170a 58%,#070502)}
-#tcg .rasgo{--w:min(64vw,calc((100dvh - 250px)*.571),330px);width:var(--w);cursor:grab;touch-action:none;outline:none;user-select:none}#tcg .rasgo:active{cursor:grabbing}#tcg .rasgo:focus-visible .corpo{filter:drop-shadow(0 0 3px #fff)}
-#tcg .rasgo-3d{position:relative;width:100%;aspect-ratio:10/17.500;transform-style:preserve-3d;transition:transform .12s linear;animation:flutua 3.600s ease-in-out infinite}@keyframes flutua{50%{translate:0 -10px}}
-#tcg .corpo,#tcg .tampa{position:absolute;inset:0;pointer-events:none}#tcg .rasgo .pacote{position:absolute;inset:0;height:100%;box-shadow:none}
-#tcg .corpo .pacote>img,#tcg .tampa .pacote>img{filter:saturate(1.100)}#tcg .corpo::after,#tcg .tampa::after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(105deg,#0000 34%,#ffffff5e 46%,#ffffff12 54%,#0000 64%);background-size:220% 100%;background-position:var(--brilho,40%) 0;mix-blend-mode:screen}
+#tcg .rasgo{--w:min(64vw,calc((100dvh - 250px)*.535),330px);width:var(--w);cursor:grab;touch-action:none;outline:none;user-select:none}#tcg .rasgo:active{cursor:grabbing}#tcg .rasgo:focus-visible .corpo{filter:drop-shadow(0 0 3px #fff)}
+#tcg .rasgo-3d{position:relative;width:100%;aspect-ratio:1/var(--ar,1.850);filter:drop-shadow(0 24px 30px #000a);transform-style:preserve-3d;transition:transform .12s linear;animation:flutua 3.600s ease-in-out infinite}@keyframes flutua{50%{translate:0 -10px}}
+#tcg .corpo,#tcg .tampa{position:absolute;inset:0;pointer-events:none}#tcg .rasgo .pacote{position:absolute;inset:0;height:100%;filter:none}
+#tcg .corpo::after,#tcg .tampa::after{content:"";position:absolute;inset:0;border-radius:8px;background:linear-gradient(105deg,#0000 34%,#ffffff5e 46%,#ffffff12 54%,#0000 64%);background-size:220% 100%;background-position:var(--brilho,40%) 0;mix-blend-mode:screen}
 #tcg .fenda{position:absolute;top:9%;width:0;height:6%;opacity:0;border-radius:50%;background:radial-gradient(ellipse,#fff 20%,#ffe9a0 45%,#ffcf4a55 70%,#0000);filter:blur(3px);box-shadow:0 0 50px 18px #ffe9a088;pointer-events:none}
 #tcg .ab-dica{display:flex;flex-basis:100%;align-items:center;justify-content:center;gap:12px;margin:0;color:#dbe3f7}#tcg .dedo{width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;animation:dedo 1.700s ease-in-out infinite}@keyframes dedo{0%{transform:translateX(-26px);opacity:0}25%{opacity:1}80%{transform:translateX(14px);opacity:1}100%{transform:translateX(18px);opacity:0}}
 #tcg .sai-monte{position:absolute;left:9%;top:12%;width:82%;aspect-ratio:63/88;height:auto;border-radius:4.600%/3.400%}
@@ -840,7 +835,7 @@ html{overflow-x:clip}
 #tcg .ficha-carta{max-height:92dvh;overflow:auto}#tcg .ab-pronto{flex-basis:100%;margin:0;color:#9dffc4;font-size:18px;font-weight:800}
 #tcg .trio-pe.solto{position:static}#tcg .ficha-carta h2{margin:0 0 8px}#tcg .ficha-carta p{margin:0 0 12px;line-height:1.450}#tcg .ficha-carta h3{margin:14px 0 6px}#tcg .ficha-grade{margin-bottom:6px}
 </style>
-<link rel="preload" as="script" href="jogo.js?v=00fae53dde">
+<link rel="preload" as="script" href="jogo.js?v=e8eec5619a">
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
 #carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
@@ -916,7 +911,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=00fae53dde';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=e8eec5619a';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();
