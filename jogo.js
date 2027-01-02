@@ -6469,7 +6469,7 @@ const door=(to,title,text,deck)=>'<button type="button" class="door" data-act="g
 const peekButton=key=>btn(peek===key?'Fechar':'Ver baralho','peekDeck','data-name="'+escapeCardText(key)+'" aria-expanded="'+(peek===key)+'"');
 const peekHTML=(key,list)=>peek!==key?'':'<ul class="deck-cards">'+Object.entries(list).map(([n,q])=>{const c=catalogCard(n),name=escapeCardText(cardName(c));return '<li><button type="button" data-catalog="'+escapeCardText(n)+'" aria-label="Ver '+name+', '+q+' no baralho" title="'+name+'">'+cardArt(c)+'<b>'+q+'</b></button></li>';}).join('')+'</ul>';
 const pages={
-  home:()=>'<div class="top-bar">'+soundHTML()+moedasChip()+'<button type="button" class="deck-chip" data-act="go" data-to="decks" aria-label="Meus baralhos" title="Meus baralhos">'+cardsIcon+'</button><button type="button" class="me-chip" data-act="go" data-to="account">'+avatarHTML()+'<span>'+(session?escapeCardText(own.player):'Entrar ou criar conta')+'</span></button></div><div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+door('loja','Loja','Abra pacotes de todas as coleções',npcs[1][1])+door('colecao','Minha coleção','O fichário com as suas cartas',npcs[2][1])+'</div></div><p class="credit">Música: <a href="https://opengameart.org/content/fun-adventure" target="_blank" rel="noopener">Fun Adventure</a>, de HitCtrl · <a href="https://creativecommons.org/licenses/by/3.0/deed.pt-br" target="_blank" rel="noopener">CC BY 3.0</a>, comprimida</p>',
+  home:()=>'<div class="top-bar">'+soundHTML()+moedasChip()+'<button type="button" class="deck-chip" data-act="go" data-to="decks" aria-label="Meus baralhos" title="Meus baralhos">'+cardsIcon+'</button><button type="button" class="me-chip" data-act="go" data-to="account">'+avatarHTML()+'<span>'+(session?escapeCardText(own.player):'Entrar ou criar conta')+'</span></button></div><div class="home"><h2>Pokémon TCG</h2><div class="doors">'+door('solo','Singleplayer','Contra NPCs ou na sua campanha',npcs[0][1])+door('multi','Multiplayer','Contra um amigo',npcs[3][1])+door('loja','Loja','Abra pacotes de todas as coleções',npcs[1][1])+door('colecao','Minha coleção','O fichário com as suas cartas',npcs[2][1])+'</div>'+missoesHTML()+'</div><p class="credit">Música: <a href="https://opengameart.org/content/fun-adventure" target="_blank" rel="noopener">Fun Adventure</a>, de HitCtrl · <a href="https://creativecommons.org/licenses/by/3.0/deed.pt-br" target="_blank" rel="noopener">CC BY 3.0</a>, comprimida</p>',
   solo:()=>{
     const off=!!deckOf(0).list&&!!listTrouble(deckOf(0).list);
     return pageHead('Singleplayer','home',(tutorSeen()?btn('Tutorial','tutorial'):'')+go('Liga '+ligaN()+'/'+ligaFimN,'liga','gold')+go('Campanha','campaign','gold')+go('Meus baralhos','decks'))
@@ -6625,7 +6625,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='6e393fc5';
+const gameVersion='de7d1ebc';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7485,7 +7485,7 @@ async function abrePacotes(ids){
   const vez=abre.vez,muitos=ids.length>1;abre.ocupado=true;
   try{
     sfx('turn');const r=await call('abrir_pacotes',{p_ids:ids});if(vez!==abre.vez)return void somaCartas(r);
-    const antes=obras(),quis=new Set(r.pacotes.flatMap(x=>x.cartas).filter(c=>desejada(c.c)).map(c=>c.c));abre.precisas=precisas();somaCartas(r);const agora=new Set(obras());abre.prontos=antes.filter(n=>!agora.has(n));abre.fila=abre.fila.filter(x=>!ids.includes(x));abre.completas=r.completas;
+    const antes=obras(),quis=new Set(r.pacotes.flatMap(x=>x.cartas).filter(c=>desejada(c.c)).map(c=>c.c));abre.precisas=precisas();somaCartas(r);const agora=new Set(obras());abre.prontos=antes.filter(n=>!agora.has(n));abre.fila=abre.fila.filter(x=>!ids.includes(x));abre.completas=r.completas;abre.missoes=r.missoes||[];
     abre.cartas=r.pacotes.flatMap(x=>x.cartas).map(c=>({...c,d:degrau(c.n),quer:quis.has(c.c),cheia:quis.has(c.c)&&desejoPronto(c.c)}));
     abre.total=abre.cartas;if(muitos||prefAbre().destaques)abre.cartas=abre.cartas.filter(c=>c.d>1||c.quer);
     await Promise.race([Promise.all(abre.cartas.slice(0,12).map(c=>{const i=new Image();i.src=fotoDe(c.c);return i.decode().catch(()=>{});})),wait(1500)]);
@@ -7497,7 +7497,7 @@ async function abrePacotes(ids){
   }catch(e){if(vez!==abre.vez)return;abre.ocupado=false;abreDialog.innerHTML=abreTopo('')+'<div class="ab-palco"><p>'+escapeCardText(e.message||'Algo deu errado.')+'<br>O pacote continua guardado.</p></div><div class="ab-pe"><button type="button" class="gold" data-ab="denovo">Tentar de novo</button></div>';if(!e.status&&e.status!==0)console.error(e);}
 }
 function somaCartas(r){
-  if(!loja)return;loja.moedas=r.moedas;const hoje=new Date().toISOString().slice(0,10),foi=new Set(r.pacotes.map(x=>x.id)),antes=new Set(loja.pacotes.map(x=>x[0]));
+  if(!loja)return;loja.moedas=r.moedas;if(r.mov)loja.mov=r.mov;missoesVelhas();const hoje=new Date().toISOString().slice(0,10),foi=new Set(r.pacotes.map(x=>x.id)),antes=new Set(loja.pacotes.map(x=>x[0]));
   loja.pacotes=loja.pacotes.filter(x=>!foi.has(x[0]));
   for(const p of r.pacotes)if(antes.has(p.id))for(const c of p.cartas){const v=loja.cartas[c.c]||=[0,0,hoje,'pacote'];v[0]++;if(c.r)v[1]=(v[1]||0)+1;}
 }
@@ -7556,9 +7556,9 @@ async function proximaCarta(){
 }
 function telaResumo(){
   abre.resumo=true;abreDialog.classList.remove('d1','d2','d3','d4','tensa');const l=[...abre.total].sort((a,b)=>b.d-a.d),novas=l.filter(c=>c.nova).length,n=abre.fila.length,muitas=l.length>40;
-  abreDialog.innerHTML=abreTopo(novas?novas+(novas===1?' carta nova':' cartas novas'):'Nenhuma nova desta vez')+'<div class="ab-palco rola"><ul class="ab-todas'+(muitas?' muitas':'')+'">'+l.map((c,i)=>'<li class="d'+c.d+(c.r?' reverse':'')+'" style="--cor:'+tom[c.d]+';--i:'+Math.min(i,24)+'"><button type="button" data-ab="carta" data-id="'+escapeCardText(c.c)+'" aria-label="'+escapeCardText(nomeDe(c.c))+'"><img src="'+fotoDe(c.c)+'" alt="" loading="lazy"><span class="brilho"></span></button><span class="etqs">'+etiquetas(c)+'</span></li>').join('')+'</ul></div><div class="ab-pe">'+(abre.prontos||[]).map(n=>'<p class="ab-pronto">🟢 '+escapeCardText(n)+': baralho completo e disponível para jogar!</p>').join('')+(abre.completas?.length?'<p class="ab-completa">✅ Coleção completa! Você ganhou 2.000 moedas.</p>':'')+(n?'<button type="button" class="gold" data-ab="outro">Abrir próximo ('+n+')</button>'+(n>1?'<button type="button" data-ab="todos">Abrir todos</button>':''):loja.moedas>=100?'<button type="button" class="gold" data-ab="mais">Comprar mais um por 100</button>':'')+'<button type="button" data-ab="album">Ver no fichário</button><button type="button" data-ab="fechar">Fechar</button></div>';
+  abreDialog.innerHTML=abreTopo(novas?novas+(novas===1?' carta nova':' cartas novas'):'Nenhuma nova desta vez')+'<div class="ab-palco rola"><ul class="ab-todas'+(muitas?' muitas':'')+'">'+l.map((c,i)=>'<li class="d'+c.d+(c.r?' reverse':'')+'" style="--cor:'+tom[c.d]+';--i:'+Math.min(i,24)+'"><button type="button" data-ab="carta" data-id="'+escapeCardText(c.c)+'" aria-label="'+escapeCardText(nomeDe(c.c))+'"><img src="'+fotoDe(c.c)+'" alt="" loading="lazy"><span class="brilho"></span></button><span class="etqs">'+etiquetas(c)+'</span></li>').join('')+'</ul></div><div class="ab-pe">'+(abre.prontos||[]).map(n=>'<p class="ab-pronto">🟢 '+escapeCardText(n)+': baralho completo e disponível para jogar!</p>').join('')+(abre.missoes||[]).map(x=>'<p class="ab-completa">🎯 '+escapeCardText(x[1])+' <b>+'+num(x[0])+' moedas</b></p>').join('')+(abre.completas?.length?'<p class="ab-completa">✅ Coleção completa! Você ganhou 2.000 moedas.</p>':'')+(n?'<button type="button" class="gold" data-ab="outro">Abrir próximo ('+n+')</button>'+(n>1?'<button type="button" data-ab="todos">Abrir todos</button>':''):loja.moedas>=100?'<button type="button" class="gold" data-ab="mais">Comprar mais um por 100</button>':'')+'<button type="button" data-ab="album">Ver no fichário</button><button type="button" data-ab="fechar">Fechar</button></div>';
   if(!parado())abreDialog.classList.add('chega'),setTimeout(()=>abreDialog.classList.remove('chega'),1200);
-  sfx(abre.prontos?.length||abre.completas?.length?'win':'turn');if(l[0]?.d>2||abre.prontos?.length)fagulhas(3);
+  sfx(abre.prontos?.length||abre.completas?.length||abre.missoes?.length?'win':'turn');if(l[0]?.d>2||abre.prontos?.length)fagulhas(3);
 }
 abreDialog.addEventListener('change',e=>{const k=e.target.dataset.pref;if(k)keep('pokemon-tcg-abertura',{...prefAbre(),[k]:e.target.checked});});
 abreDialog.addEventListener('click',async e=>{
@@ -7575,14 +7575,36 @@ abreDialog.addEventListener('click',async e=>{
 function abreFicha(){
   if(S.phase==='menu'||!counts())return;
   if(!loja||loja.dono!==session.id)carregaLoja();
-  if(!cfg.premio||cfg.online)return;
+  missoesVelhas();if(!cfg.premio||cfg.online)return;
   const s=S,id=crypto.randomUUID();call('abrir_ficha',{p_id:id,p_npc:cfg.premio[0],p_nivel:cfg.premio[1],p_texto:deckCards(cfg.lists[0])}).then(()=>{s.ficha=id;},()=>{});
+}
+// ---- Missões do dia: o servidor conta e paga sozinho; aqui só aparece o andamento ----
+let missoes=null,missoesBusca=null,missoesErro=0;
+const missoesVelhas=()=>{if(missoes)missoes.velha=true;};
+function pedeMissoes(){
+  const dono=session.id;
+  return missoesBusca||=(async()=>{
+    try{const r=await call('minhas_missoes',{});if(!r?.lista||session?.id!==dono)return;
+      missoes={...r,dono,fim:Date.now()+r.falta*1000};missoesErro=0;if(loja?.dono===dono)loja.moedas=r.moedas;}
+    catch{missoesErro=Date.now();}
+    finally{missoesBusca=null;const el=document.getElementById('missoes');if(el){el.outerHTML=missoesHTML();const c=root.querySelector('.top-bar .moedas span');if(c&&loja?.dono===session?.id)c.textContent=num(loja.moedas);}}
+  })();
+}
+function missoesHTML(){
+  if(!session||lojaErro||loja?.dono===session.id&&!loja.inicio)return '';
+  const pronta=loja?.dono===session.id,m=missoes?.dono===session.id?missoes:null;
+  if(pronta&&(!m||m.velha||Date.now()>m.fim)&&Date.now()-missoesErro>60000)pedeMissoes();
+  if(!m&&missoesErro)return '<section id="missoes" hidden></section>';
+  const l=m?.lista||[[1],[2],[3]],feitas=m?l.filter(x=>x[2]>=x[3]).length:0,h=m?Math.max(1,Math.round((m.fim-Date.now())/36e5)):0;
+  return '<section id="missoes" class="missoes'+(m?'':' espera')+'"><header><h3>Missões de hoje</h3><small class="muted">'+(m?'Novas em '+h+' h':'&nbsp;')+'</small></header><div class="missoes-lista">'
+    +l.map(([n,texto,feito,meta,valor])=>m?'<button type="button" class="missao'+(feito>=meta?' feita':'')+'" data-act="go" data-to="'+(n===3?'loja':'solo')+'"><span class="missao-topo"><b>'+escapeCardText(texto)+'</b><span class="missao-valor">'+moedaIcon+num(valor)+'</span></span><span class="missao-pe"><span class="barrinha" aria-hidden="true"><i style="width:'+feito/meta*100+'%"></i></span><small>'+(feito>=meta?'✅ Recebida':feito+' de '+meta)+'</small></span></button>':'<span class="missao"></span>').join('')
+    +'</div><p class="missoes-bonus'+(feitas===3?' feita':'')+'">'+(m?(feitas===3?'✅ Todas feitas! Você ganhou mais '+num(m.bonus)+' moedas.':'Faça as três e ganhe mais <b>'+num(m.bonus)+' moedas</b>'):'&nbsp;')+'</p></section>';
 }
 const moedasFimHTML=()=>'<div id="moedas-fim">'+(S.ganhos?.length?'<div class="ganhos">'+moedaIcon+'<strong>+'+num(S.ganhos.reduce((t,x)=>t+x[1],0))+' moedas</strong><ul>'+S.ganhos.map(x=>'<li>'+escapeCardText(x[2])+' <b>+'+num(x[1])+'</b></li>').join('')+'</ul></div>':'')+'</div>';
 async function buscaMoedas(s,tentativas=3){
   for(let i=0;i<tentativas&&session;i++){
     if(!loja||loja.dono!==session.id)return;
-    try{const r=await call('minhas_moedas',{p_desde:loja.mov});loja.moedas=r.moedas;
+    try{const r=await call('minhas_moedas',{p_desde:loja.mov});loja.moedas=r.moedas;missoesVelhas();
       if(r.mov.length){loja.mov=r.mov.at(-1)[0];s.ganhos=[...s.ganhos||[],...r.mov.filter(x=>x[1]>0)];if(S===s){const el=document.getElementById('moedas-fim');if(el){el.outerHTML=moedasFimHTML();sfx('win',200);}}if(!cfg?.online)return;}
     }catch{}
     await wait(4000);
