@@ -6,12 +6,12 @@
       "destination": "/index.html"
     },
     {
-      "source": "/:tela(inicio|singleplayer|campanha|multiplayer|multiplayer-local|online|baralhos|perfil|ranking|liga|editor|partida|tutorial)",
+      "source": "/:tela(inicio|singleplayer|campanha|multiplayer|multiplayer-local|online|baralhos|perfil|ranking|liga|loja|colecao|pacotes|comecar|editor|partida|tutorial)",
       "destination": "/index.html"
     }
   ],
   "installCommand": "",
-  "buildCommand": "mkdir -p public && cp index.html 404.html jogo.js dados.json textos.json musica.mp3 luta.mp3 public/ && for f in imagens-*.tar; do tar -xf \"$f\" -C public; done",
+  "buildCommand": "mkdir -p public && cp index.html 404.html jogo.js dados.json textos.json musica.mp3 luta.mp3 loja.json public/ && for f in imagens-*.tar; do tar -xf \"$f\" -C public; done",
   "outputDirectory": "public",
   "headers": [
     {
@@ -24,6 +24,15 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/loja.json",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
         }
       ]
     },
