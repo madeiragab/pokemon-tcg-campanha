@@ -831,8 +831,16 @@ html{overflow-x:clip}
 #tcg .home .doors{grid-template-columns:repeat(4,minmax(0,1fr));width:min(1180px,100%)}#tcg .moedas{flex:none}#tcg .me-chip.moedas span{overflow:visible}#tcg .album-numeros li{padding:12px 16px}
 @media(max-width:1000px){#tcg .home .doors{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(max-width:480px){#tcg .top-bar{gap:7px}#tcg .top-bar .deck-chip{width:50px;height:50px}#tcg .top-bar .me-chip.moedas{padding:6px 12px 6px 7px}#tcg .home .door strong{font-size:19px}}
+#tcg .estado{margin:0;font-weight:700}#tcg .e-ok{color:#8fe6ad}#tcg .e-obra{color:#ffd980}#tcg .e-inv{color:#ff9c92}#tcg .duelist>.barrinha{width:100%;margin:0;height:8px}#tcg .projeto-topo{margin-bottom:18px}
+#tcg .deck-cards .falta .card-art{filter:grayscale(1) brightness(.42)}#tcg .deck-cards .falta b{background:#c8442f;color:#fff}#tcg .projeto b{width:auto;min-width:34px;padding:0 7px;border-radius:14px}
+#tcg .posse{position:absolute;left:5px;top:5px;z-index:2;padding:1px 7px;border-radius:10px;background:#1d7a44;color:#fff;font-size:11px;font-weight:700;pointer-events:none}#tcg .posse.zero{background:#000b;color:#c9c9c9}#tcg .gallery li{position:relative}#tcg .gallery li:has(.posse.zero) .card-art{filter:brightness(.55) saturate(.6)}
+#tcg .recomenda{margin:16px 0}#tcg .recomenda ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;margin:0;padding:0;list-style:none}#tcg .recomenda button{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;width:100%;height:100%;padding:10px;text-align:left}#tcg .recomenda span span{display:block}#tcg .recomenda button>span:last-child{display:grid;gap:3px}#tcg .recomenda small{color:var(--muted);line-height:1.350}#tcg .recomenda em{font-size:13px;font-style:normal;font-weight:800;color:#cfcfcf}#tcg .recomenda .r-M{color:#8fe6ad}#tcg .recomenda .r-A{color:#ffd980}
+#tcg .comecar-texto{max-width:760px;font-size:18px;line-height:1.450}#tcg .trio [aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-3px}#tcg .trio button:disabled{opacity:.4}#tcg .trio-pe{position:sticky;bottom:12px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 auto;padding:12px 16px;max-width:520px;border-radius:18px;background:#242424;box-shadow:0 10px 30px #000c;font-weight:700}
+#tcg .versoes{display:flex;gap:8px;margin:0;padding:4px 0 8px;overflow-x:auto;list-style:none}#tcg .versoes button{width:118px;height:100%;padding:6px;font-size:12px;line-height:1.250}#tcg .versoes img{display:block;width:100%;border-radius:4px}#tcg .versoes .falta img{filter:grayscale(1) brightness(.5)}#tcg .versoes li{flex:none}#tcg .desejo-op{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0}#tcg .desejo-op label{margin:0}#tcg .desejo-op select{min-width:88px}
+#tcg .ficha-carta{max-height:92dvh;overflow:auto}#tcg .ab-pronto{flex-basis:100%;margin:0;color:#9dffc4;font-size:18px;font-weight:800}
+#tcg .trio-pe.solto{position:static}#tcg .ficha-carta h2{margin:0 0 8px}#tcg .ficha-carta p{margin:0 0 12px;line-height:1.450}#tcg .ficha-carta h3{margin:14px 0 6px}#tcg .ficha-grade{margin-bottom:6px}
 </style>
-<link rel="preload" as="script" href="jogo.js?v=373afbe739">
+<link rel="preload" as="script" href="jogo.js?v=ca8e5f81ab">
 <meta name="description" content="Monte baralhos e jogue partidas de Pokémon TCG no navegador.">
 <style>
 #carregando{position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 38%,#1d1d1d,#000 62%);color:#f4f1e6;font:600 16px/1.4 system-ui,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
@@ -908,7 +916,7 @@ function abrirJogo(){
     let falha;
     const aviso=e=>{falha=e.error||e;};
     addEventListener('error',aviso);
-    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=373afbe739';s.onload=ok;s.onerror=erro;document.body.append(s);});
+    await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='jogo.js?v=ca8e5f81ab';s.onload=ok;s.onerror=erro;document.body.append(s);});
     removeEventListener('error',aviso);
     if(falha)throw falha;
     abrirJogo();

@@ -5950,7 +5950,7 @@ const cardFilters=[['Todas as cartas',''],['Pokémon','category:Pokemon'],...Obj
   ['Treinadores','category:Trainer'],['Apoiadores','trainerType:Supporter'],['Itens','trainerType:Item'],['Ferramentas','trainerType:Tool'],['Estádios','trainerType:Stadium'],['Energias','category:Energy']];
 const shownSets=()=>new Set(sortedCards().map(setOf));
 const galleryHTML=(have=shownSets())=>'<h3>Escolha as cartas</h3><div class="gallery-filters"><div><label for="gallery-search">Buscar pelo nome</label><input id="gallery-search" type="search" placeholder="Pikachu" autocomplete="off"></div>'
-  +'<div><label for="gallery-filter">Tipo de carta</label><select id="gallery-filter">'+cardFilters.map(([label,query])=>'<option value="'+query+'">'+label+'</option>').join('')+'</select></div>'
+  +'<div><label for="gallery-filter">Tipo de carta</label><select id="gallery-filter">'+[...cardFilters,...posseOn()&&!inicial?[['Só as que eu tenho','minhas:1']]:[]].map(([label,query])=>'<option value="'+query+'">'+label+'</option>').join('')+'</select></div>'
   +'<div><label for="gallery-set">Coleção</label><select id="gallery-set"><option value="">Todas as coleções</option>'+[...sets].reverse().filter(([id])=>have.has(id)).map(([id,{name}])=>'<option value="'+id+'">'+escapeCardText(name)+'</option>').join('')+'</select></div></div>'
   +'<p id="gallery-status" role="status"></p>'+leftOutHTML()+'<ul class="gallery" id="gallery"></ul>';
 const leftOutHTML=()=>{const out=allCards().filter(c=>c.pic===undefined);return !out.length?'':'<details class="left-out"><summary>Ver cartas que não existem no jogo ('+out.length+')</summary><p class="muted">Ficaram de fora porque nenhuma fonte tem a foto delas.</p><ul>'+out.map(c=>'<li>'+escapeCardText(c.pt||c.name)+' <span class="muted">'+escapeCardText(editionOf(c))+'</span></li>').join('')+'</ul></details>';};
@@ -5980,8 +5980,9 @@ function setupGallery(block){
     const lines=deckLines().filter(x=>x.name),list={};
     let unknown=0;
     for(const {key,n} of lines)if(key)list[key]=(list[key]||0)+n;else unknown+=n;
-    $('deck-summary').innerHTML=deckSummaryHTML(list,unknown);
+    $('deck-summary').innerHTML=deckSummaryHTML(list,unknown);const posse=list;
     $('deck-cards').innerHTML=Object.entries(list).map(([key,n])=>{const c=catalogCard(key),name=escapeCardText(cardName(c));return '<li><button type="button" data-key="'+escapeCardText(key)+'" aria-label="Ver '+name+', '+n+' no baralho" title="'+name+'">'+cardArt(c)+'<b>'+n+'</b></button></li>';}).join('');
+    marcaPosse(posse);
     for(const tile of grid.children){
       const n=lines.filter(x=>isLineOf(x,found[tile.dataset.k])).reduce((sum,x)=>sum+x.n,0);
       tile.classList.toggle('picked',n>0);
@@ -6029,7 +6030,7 @@ function setupGallery(block){
       const name=escapeCardText(label(c)),url=imageLink(picture(c));
       return '<li data-k="'+(shown+i)+'"><button type="button" data-step="1" aria-label="Ver '+name+'" title="'+name+'"><span class="card-art-frame"><span class="symbol">'+escapeCardText(show(c.name))+'</span>'
         +(url?'<img class="card-art" decoding="async" alt="" src="'+url+'">':'')+'</span></button>'
-        +'<span class="gallery-count"></span><button type="button" data-step="-1" aria-label="Tirar uma cópia de '+name+'" hidden>−1</button></li>';
+        +posseTile(c)+'<span class="gallery-count"></span><button type="button" data-step="-1" aria-label="Tirar uma cópia de '+name+'" hidden>−1</button></li>';
     }).join(''));
     shown=Math.min(found.length,shown+page);
     nearEnd.disconnect();
@@ -6038,7 +6039,7 @@ function setupGallery(block){
   }
   function update(){
     const wanted=searchKey(search.value),[property,value]=filter.value.split(':');
-    found=sortedCards().filter(c=>(c.key.includes(wanted)||c.ptKey.includes(wanted)||c.seen.includes(wanted))&&(!property||[].concat(c[property]).includes(value))&&(!setPicker.value||setOf(c)===setPicker.value));
+    found=sortedCards().filter(c=>(!inicial||cabeIni(c.id))&&(property!=='minhas'||!cat?.carta.get(c.id)?.grupo||tenhoGrupo(grupoDe(c.id))>0)&&(c.key.includes(wanted)||c.ptKey.includes(wanted)||c.seen.includes(wanted))&&(!property||property==='minhas'||[].concat(c[property]).includes(value))&&(!setPicker.value||setOf(c)===setPicker.value));
     grid.replaceChildren();shown=0;
     status.textContent=found.length?found.length.toLocaleString('pt-BR')+' cartas. Clique em uma para ver e adicionar.':'Nenhuma carta com esse nome.';
     showMore();
@@ -6295,7 +6296,7 @@ function openEditor(tab='decks',chosen,message=''){
     const errors=saveEntry(tab,chosen,name,text);
     if(kept&&!errors.length&&!campaign.characters.get(campaign.player).deck){campaign.characters.set(campaign.player,{...campaign.characters.get(campaign.player),deck:name});storeCampaign();}
     if(!errors.length&&tab==='decks')keep('pokemon-tcg-rascunho',null);
-    if(errors.length)say(errors.join('\n'));else openEditor(tab,name,storageMessage);
+    if(errors.length)say(errors.join('\n'));else if(inicial&&kept){const list=campaign.decks.get(name),cols=inicial;closeShelf();comeca(name,list,false,loja.legado?null:cols).then(x=>{if(page!=='home'||!loja?.inicio){openShelf();openEditor('decks',name,x||'Salvo. Falta confirmar.');}});}else openEditor(tab,name,storageMessage);
   });
   const copy=async box=>{
     try{await navigator.clipboard.writeText(box.value);say('Texto copiado.');}
@@ -6321,7 +6322,7 @@ const formActions=chosen=>'<p class="deck-feedback" id="editor-feedback" role="s
 function deckForm(chosen){
   const list=campaign.decks.get(chosen);
   return '<div class="deck-side"><aside class="deck-summary" id="deck-summary" aria-label="Composição do baralho" aria-live="polite"></aside>'+formActions(chosen)+'</div></div>'
-    +'<div class="deck-main">'+pickerHTML('decks','Baralho','Novo baralho',chosen)+'<h3>Seu baralho</h3><ul class="deck-cards" id="deck-cards"></ul>'
+    +'<div class="deck-main">'+avisoIni()+pickerHTML('decks','Baralho','Novo baralho',chosen)+'<h3>Seu baralho</h3><ul class="deck-cards" id="deck-cards"></ul>'
     +'<details><summary>Editar a lista como texto</summary><label for="deck-block">Baralho em texto</label><p class="muted" id="deck-help">Uma carta por linha, com a quantidade antes do nome, em inglês ou português. Para escolher a edição, use código e número, como 4 Pikachu ex SSP 57.</p>'
     +'<textarea id="deck-block" rows="14" spellcheck="false" aria-describedby="deck-help">'+escapeCardText(list?deckCards(list):'')+'</textarea><div class="actions">'+btn('Copiar lista','deckCopy')+'</div></details>'+galleryHTML()+'</div>';
 }
@@ -6451,8 +6452,8 @@ function deckOf(k){
   return {key,name,list:shelves()[key.slice(0,at)][1].get(name)};
 }
 const seatName=k=>seats[k].name.trim()||(k?'Jogador 2':own.player);
-const listTrouble=list=>{const errors=list?deckErrors(list):['Escolha um baralho.'];return errors.length?(list?'Baralho inválido. ':'')+errors.join(' '):'';};
-const deckChoices=key=>(shelves()[key[0]][1].has(key.slice(2))?'':'<option value="" selected>Escolha um baralho</option>')+shelves().map(([label,decks],i)=>decks.size?'<optgroup label="'+label+'">'+[...decks.keys()].map(name=>'<option value="'+escapeCardText(i+':'+name)+'"'+(i+':'+name===key?' selected':'')+'>'+escapeCardText(name)+'</option>').join('')+'</optgroup>':'').join('');
+const listTrouble=list=>{const errors=list?deckErrors(list):['Escolha um baralho.'];return errors.length?(list?'Baralho inválido. ':'')+errors.join(' '):semPosse(list);};
+const deckChoices=key=>(shelves()[key[0]][1].has(key.slice(2))?'':'<option value="" selected>Escolha um baralho</option>')+shelves().map(([label,decks],i)=>decks.size?'<optgroup label="'+label+'">'+[...decks.keys()].map(name=>'<option value="'+escapeCardText(i+':'+name)+'"'+(i+':'+name===key?' selected':'')+'>'+(i<2||page!=='local'?marcaDe(decks.get(name)):'')+escapeCardText(name)+'</option>').join('')+'</optgroup>':'').join('');
 function seatHTML(k,named){
   const {key,list}=deckOf(k),trouble=listTrouble(list);
   return '<li class="duelist'+(k?'':' you')+'">'+fanOf(list)
@@ -6483,12 +6484,12 @@ const pages={
   decks:()=>pageHead('Meus baralhos',deckBack,btn('Novo baralho','ownDeck','data-name=""',false,'gold'))
     +(own.decks.size?'':'<p class="muted">Você ainda não tem baralhos. Crie um novo ou copie um dos prontos.</p>')
     +'<ul class="roster">'+[...own.decks].map(([name,list])=>{
-      const on=ownHero().deck===name,trouble=listTrouble(list),tag='data-name="'+escapeCardText(name)+'"';
-      return '<li class="duelist'+(on?' on':'')+(peek==='0:'+name?' wide':'')+'">'+fanOf(list)+'<strong>'+escapeCardText(name)+'</strong>'+(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')
+      const on=ownHero().deck===name,trouble=session&&lojaOk()&&!deckErrors(list).length?'':listTrouble(list),tag='data-name="'+escapeCardText(name)+'"';
+      return '<li class="duelist'+(on?' on':'')+(peek==='0:'+name?' wide':'')+'">'+fanOf(list)+'<strong>'+escapeCardText(name)+'</strong>'+(trouble?'<p class="deck-trouble">'+escapeCardText(trouble)+'</p>':'')+estadoHTML(name,list)
         +'<div class="actions">'+(on?'<span class="active-mark">Baralho ativo</span>':btn('Usar este','useDeck',tag,false,'gold'))+btn('Editar','ownDeck',tag)+peekButton('0:'+name)+'</div>'+peekHTML('0:'+name,list)+'</li>';
-    }).join('')+'</ul><h3>Baralhos prontos</h3><ul class="roster">'+[...ready()].filter(([name])=>!own.decks.has(name)).map(([name,list])=>'<li class="duelist'+(peek==='2:'+name?' wide':'')+'">'+fanOf(list)+'<strong>'+name+'</strong><div class="actions">'+btn('Copiar para os meus','copyDeck','data-name="'+name+'"',false,'gold')+peekButton('2:'+name)+'</div>'+peekHTML('2:'+name,list)+'</li>').join('')+'</ul>'
+    }).join('')+rascunhoHTML()+'</ul><h3>Baralhos prontos</h3><ul class="roster">'+[...ready()].filter(([name])=>!own.decks.has(name)).map(([name,list])=>'<li class="duelist'+(peek==='2:'+name?' wide':'')+'">'+fanOf(list)+'<strong>'+name+'</strong><div class="actions">'+btn('Copiar para os meus','copyDeck','data-name="'+name+'"',false,'gold')+peekButton('2:'+name)+'</div>'+peekHTML('2:'+name,list)+'</li>').join('')+'</ul>'
 };
-function menuHTML(){return pages[page]();}
+function menuHTML(){return pages[falta1()?'comecar':page]();}
 root.addEventListener('change',event=>{
   const {seat,field}=event.target.dataset,value=event.target.value;
   if(event.target.id==='foe-level')foeLevel=value;
@@ -6624,7 +6625,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='d0617c57';
+const gameVersion='6cee929d';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7330,10 +7331,10 @@ function carregaLoja(){
   return lojaBusca||=(async()=>{
     try{const [,l]=await Promise.all([carregaCat(),call('minha_loja',{})]);if(session?.id===dono){loja={...l,dono};lojaErro='';}}
     catch(e){lojaErro=e.status!==undefined?e.message:'Não deu para abrir a loja agora. Confira a internet.';}
-    finally{lojaBusca=null;if(idle()&&['home','loja','pacotes','colecao','decks','comecar'].includes(page))render();}
+    finally{lojaBusca=null;if(idle()&&!root.contains(document.activeElement?.closest?.('input,textarea')))render();}
   })();
 }
-const moedasChip=(to='loja')=>!session?'':'<button type="button" class="me-chip moedas" data-act="go" data-to="'+to+'" aria-label="Loja. Você tem '+(loja?.dono===session.id?num(loja.moedas):'…')+' moedas" title="Loja de pacotes">'+moedaIcon+'<span>'+(loja?.dono===session.id?num(loja.moedas):'…')+'</span></button>';
+const moedasChip=(to='loja')=>!session?'':(loja?.dono!==session.id&&!lojaErro&&carregaLoja(),'<button type="button" class="me-chip moedas" data-act="go" data-to="'+to+'" aria-label="Loja. Você tem '+(loja?.dono===session.id?num(loja.moedas):'…')+' moedas" title="Loja de pacotes">'+moedaIcon+'<span>'+(loja?.dono===session.id?num(loja.moedas):'…')+'</span></button>');
 const brutaDe=id=>cat.bruto.get(id),fotoDe=id=>picture(brutaDe(id)),nomeDe=id=>brutaDe(id)?.name||id;
 const chaveDe=id=>{try{return findCardKey(nomeDe(id)+' ('+id+')');}catch{return null;}};
 function capaDe(col){
@@ -7368,7 +7369,7 @@ function prateleira(){
   const grupos=new Map();for(const c of r){const g=filtroLoja.ordem==='perto'||filtroLoja.ordem==='desejos'?'':eraDe(c);if(!grupos.has(g))grupos.set(g,[]);grupos.get(g).push(c);}
   return [...grupos].map(([g,l])=>(g?'<h3>'+g+'</h3>':'')+'<ul class="prateleira">'+l.map(c=>{const [a,b]=progresso(c.id);return '<li><button type="button" data-act="verPacote" data-to="'+c.id+'">'+pacoteHTML(c.id)+'<strong>'+escapeCardText(c.nome)+'</strong><small class="muted">'+c.data.slice(0,4)+(com.get(c.id)?' · '+com.get(c.id)+' com esse nome':'')+'</small>'+barra(a,b)+'</button></li>';}).join('')+'</ul>').join('');
 }
-pages.loja=()=>precisaLoja('Loja')||pageHead('Loja','home',moedasChip()+go('Minha coleção','colecao')+btn('Histórico','historicoPacotes'))+(loja.moedas<100&&!loja.pacotes.length?'<p class="dica-moeda">'+moedaIcon+' Cada pacote custa 100 moedas. Você ganha moedas jogando: a primeira vitória do dia já vale mais de um pacote.</p>':'')+fechadosHTML()
+pages.loja=()=>precisaLoja('Loja')||pageHead('Loja','home',moedasChip()+go('Minha coleção','colecao')+btn('Histórico','historicoPacotes'))+(loja.moedas<100&&!loja.pacotes.length?'<p class="dica-moeda">'+moedaIcon+' Cada pacote custa 100 moedas. Você ganha moedas jogando: a primeira vitória do dia já vale mais de um pacote.</p>':'')+fechadosHTML()+recomendaHTML()
   +'<div class="loja-filtros"><div><label for="loja-q">Buscar</label><input id="loja-q" type="search" placeholder="Coleção, ano ou Pokémon" autocomplete="off" value="'+escapeCardText(filtroLoja.q)+'"></div><div><label for="loja-era">Geração</label><select id="loja-era"><option value="">Todas</option>'+optionList([...new Set(Object.values(eras))],filtroLoja.era)+'</select></div><div><label for="loja-ordem">Mostrar</label><select id="loja-ordem">'+[['novas','Mais novas primeiro'],['antigas','Mais antigas primeiro'],['perto','Mais perto de completar'],['desejos','Com cartas que eu desejo']].map(([v,n])=>'<option value="'+v+'"'+(v===filtroLoja.ordem?' selected':'')+'>'+n+'</option>').join('')+'</select></div></div><div id="prateleira">'+prateleira()+'</div>';
 // Chance de sair pelo menos uma carta daquela raridade em um pacote.
 function chances(c){
@@ -7412,17 +7413,18 @@ root.addEventListener('change',e=>{
 const fichaDialog=document.createElement('dialog');fichaDialog.className='ficha-carta';fichaDialog.setAttribute('aria-label','Carta');cardDialog.after(fichaDialog);
 function fichaCarta(id){
   const k=cat.carta.get(id),v=loja.cartas[id],n=v?.[0]||0,d=loja.desejos[id],c=cat.cols.get(k.col),iguais=(cat.grupo.get(k.grupo)||[]).filter(x=>x!==id&&tenho(x));
-  const dados=c&&chances(c).find(([x])=>x===k.nivel),q=c?idsDe(k.col).filter(x=>cat.carta.get(x).nivel===k.nivel).length:1;
+  const irmas=k.grupo?[...cat.grupo.get(k.grupo)].filter(x=>cat.cols.has(cat.carta.get(x).col)).sort((a,b)=>chanceDe(b)-chanceDe(a)).slice(0,24):[];const dados=c&&chanceDe(id);
   fichaDialog.innerHTML='<div class="ficha-grade"><div class="carta-grande d'+degrau(k.nivel)+(n?'':' falta')+'"><img src="'+fotoDe(id)+'" alt=""></div><div><h2>'+escapeCardText(nomeDe(id))+'</h2><p class="muted">'+escapeCardText(editionOf(brutaDe(id)))+'<br>'+(nivelNome[k.nivel]||'Energia básica')+'</p><p>'+(!k.grupo?'Energia básica: livre e sem limite para todo mundo.':n?'Você tem <strong>'+n+'</strong>'+(v[1]?' ('+v[1]+' reverse)':'')+'. Primeira em '+v[2].split('-').reverse().join('/')+', '+(v[3]==='pacote'?'em um pacote':'no '+v[3])+'.':'Você ainda não tem esta carta.')+(iguais.length?' Com outra arte: '+iguais.reduce((s,x)=>s+tenho(x),0)+'.':'')+'</p>'
-    +(dados&&c.slots[0][0][0]!=='TUDO'?'<p class="muted">Esta carta sai em cerca de 1 a cada '+num(Math.max(1,Math.round(q/dados[1])))+' pacotes.</p>':'')+'<div class="actions">'+(k.grupo?'<button type="button" data-f="desejo" class="'+(d?'':'gold')+'">'+(d?'Tirar dos desejos':'⭐ Desejar')+'</button>':'')+(c?'<button type="button" data-f="pacote">Ver o pacote</button>':'')+'<button type="button" data-f="ver">Ver efeitos</button><button type="button" data-f="fechar">Fechar</button></div><p class="deck-feedback" role="status"></p></div></div>';
+    +(dados?'<p class="muted">Esta carta sai em cerca de 1 a cada '+num(Math.max(1,Math.round(1/dados)))+' pacotes.</p>':'')+'<div class="actions">'+(k.grupo?'<button type="button" data-f="desejo" class="'+(d?'':'gold')+'">'+(d?'Tirar dos desejos':'⭐ Desejar')+'</button>':'')+(c?'<button type="button" data-f="pacote">Ver o pacote</button>':'')+'<button type="button" data-f="ver">Ver efeitos</button><button type="button" data-f="fechar">Fechar</button></div>'+(d?'<div class="desejo-op"><label>Quero<select data-d="0">'+[1,2,3,4].map(x=>'<option'+(x===d[0]?' selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Prioridade<select data-d="1">'+[[3,'Alta'],[2,'Média'],[1,'Baixa']].map(([v,x])=>'<option value="'+v+'"'+(v===d[1]?' selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Arte<select data-d="2"><option value="1">Qualquer uma</option><option value=""'+(d[2]?'':' selected')+'>Só esta</option></select></label></div>':'')+'<p class="deck-feedback" role="status"></p></div></div>'+(irmas.length>1?'<h3>Onde sai esta carta</h3><ul class="versoes">'+irmas.map(x=>'<li><button type="button" data-f="versao" data-id="'+escapeCardText(x)+'" class="'+(tenho(x)?'':'falta')+'"><img src="'+fotoDe(x)+'" alt="" loading="lazy">'+escapeCardText(cat.cols.get(cat.carta.get(x).col).nome)+'<br>1 a cada '+num(Math.max(1,Math.round(1/chanceDe(x))))+(tenho(x)?'<br>Tem '+tenho(x):'')+'</button></li>').join('')+'</ul>':'');
   fichaDialog.onclick=async e=>{
     const f=e.target===fichaDialog?'fechar':e.target.closest('[data-f]')?.dataset.f;if(!f)return;
-    if(f==='fechar')return fichaDialog.close();
+    if(f==='fechar')return fichaDialog.close();if(f==='versao')return fichaCarta(e.target.closest('[data-f]').dataset.id);
     if(f==='ver'){const chave=chaveDe(id);if(chave)openCardDetails(catalogCard(chave));return;}
     if(f==='pacote'){fichaDialog.close();if(abre.aberto)fechaAbertura();verPacote(k.col);return;}
     try{const nova=d?0:1;await call('desejar',{p_carta:id,p_qtd:nova*4,p_prioridade:2,p_qualquer:true});if(nova)loja.desejos[id]=[4,2,true];else delete loja.desejos[id];if(fichaDialog.open)fichaCarta(id);atualizaBolso(id);}
     catch(erro){const s=fichaDialog.querySelector('.deck-feedback');if(s)s.textContent=erro.message;}
   };
+  fichaDialog.querySelectorAll('[data-d]').forEach(s=>s.onchange=async()=>{const novo=[...d];novo[s.dataset.d]=s.dataset.d==='2'?!!s.value:Number(s.value);try{await call('desejar',{p_carta:id,p_qtd:novo[0],p_prioridade:novo[1],p_qualquer:novo[2]});loja.desejos[id]=novo;if(fichaDialog.open)fichaCarta(id);}catch(erro){const x=fichaDialog.querySelector('.deck-feedback');if(x)x.textContent=erro.message;}});
   if(!fichaDialog.open)fichaDialog.showModal();
 }
 const atualizaBolso=id=>{const b=[...root.querySelectorAll('.bolso [data-act=fichaCarta]')].find(x=>x.dataset.to===id);if(b)b.parentElement.outerHTML=bolso(id);};
@@ -7444,7 +7446,7 @@ function lojaAct(act,el){
   else if(act==='abrirCol')abertura(loja.pacotes.filter(x=>x[1]===to).map(x=>x[0]),to);
   else if(act==='fichaCarta')fichaCarta(to);
   else if(act==='historicoPacotes')historicoPacotes();
-  else return false;
+  else return posseAct(act,el);
   return true;
 }
 async function historicoPacotes(){
@@ -7489,8 +7491,8 @@ async function abrePacotes(ids){
   const vez=abre.vez,muitos=ids.length>1;abre.ocupado=true;
   try{
     sfx('turn');const r=await call('abrir_pacotes',{p_ids:ids});if(vez!==abre.vez)return void somaCartas(r);
-    somaCartas(r);abre.fila=abre.fila.filter(x=>!ids.includes(x));abre.completas=r.completas;
-    abre.cartas=r.pacotes.flatMap(x=>x.cartas).map(c=>({...c,d:degrau(c.n),quer:!!loja.desejos[c.c]}));
+    const antes=obras(),quis=new Set(r.pacotes.flatMap(x=>x.cartas).filter(c=>desejada(c.c)).map(c=>c.c));abre.precisas=precisas();somaCartas(r);const agora=new Set(obras());abre.prontos=antes.filter(n=>!agora.has(n));abre.fila=abre.fila.filter(x=>!ids.includes(x));abre.completas=r.completas;
+    abre.cartas=r.pacotes.flatMap(x=>x.cartas).map(c=>({...c,d:degrau(c.n),quer:quis.has(c.c),cheia:quis.has(c.c)&&desejoPronto(c.c)}));
     abre.total=abre.cartas;if(muitos||prefAbre().destaques)abre.cartas=abre.cartas.filter(c=>c.d>1||c.quer);
     await Promise.race([Promise.all(abre.cartas.slice(0,12).map(c=>{const i=new Image();i.src=fotoDe(c.c);return i.decode().catch(()=>{});})),wait(1500)]);
     if(vez!==abre.vez)return;
@@ -7519,7 +7521,7 @@ function fagulhas(d){
   for(let i=0;i<[0,10,26,40,64][d];i++){const s=document.createElement('i'),a=Math.random()*6.283,r=120+Math.random()*(140+d*70);s.className='fagulha';s.style.background=d===4?'hsl('+Math.random()*360+' 100% 70%)':tom[d];s.style.width=s.style.height=4+Math.random()*(4+d*2)+'px';palco.append(s);
     s.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*r+'px,'+(Math.sin(a)*r+60)+'px) scale(0)',opacity:0}],{duration:700+Math.random()*700,easing:'cubic-bezier(.1,.7,.4,1)'}).finished.then(()=>s.remove());}
 }
-const etiquetas=c=>[c.nova?['nova','🆕 Nova']:['rep','📚 Repetida'],c.quer&&['quer','⭐ Desejada'],typeof precisoDe==='function'&&precisoDe(c.c)&&['falta','🎯 Necessária'],c.d>1&&['esp','✨ Especial']].filter(Boolean).map(([k,t])=>'<span class="etq '+k+'">'+t+'</span>').join('');
+const etiquetas=c=>[c.nova?['nova','🆕 Nova']:['rep','📚 Repetida'],c.quer&&['quer','⭐ Desejada'],precisoDe(c.c)&&['falta','🎯 Necessária'],c.d>1&&['esp','✨ Especial'],c.cheia&&['nova','✅ Completa']].filter(Boolean).map(([k,t])=>'<span class="etq '+k+'">'+t+'</span>').join('');
 function telaCartas(){
   abreDialog.innerHTML=abreTopo('')+'<div class="ab-palco"><div class="ab-raios"></div><div class="pilha" tabindex="0" role="button" aria-label="Próxima carta"></div></div><div class="ab-pe"><div class="ab-nome" aria-live="polite"></div><button type="button" data-ab="revelar">Revelar todas</button></div>';
   const p=abreSel('.pilha');p.onclick=proximaCarta;p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowRight'){e.preventDefault();proximaCarta();}};
@@ -7560,9 +7562,9 @@ async function proximaCarta(){
 }
 function telaResumo(){
   abre.resumo=true;abreDialog.classList.remove('d1','d2','d3','d4','tensa');const l=[...abre.total].sort((a,b)=>b.d-a.d),novas=l.filter(c=>c.nova).length,n=abre.fila.length,muitas=l.length>40;
-  abreDialog.innerHTML=abreTopo(novas?novas+(novas===1?' carta nova':' cartas novas'):'Nenhuma nova desta vez')+'<div class="ab-palco rola"><ul class="ab-todas'+(muitas?' muitas':'')+'">'+l.map((c,i)=>'<li class="d'+c.d+(c.r?' reverse':'')+'" style="--cor:'+tom[c.d]+';--i:'+Math.min(i,24)+'"><button type="button" data-ab="carta" data-id="'+escapeCardText(c.c)+'" aria-label="'+escapeCardText(nomeDe(c.c))+'"><img src="'+fotoDe(c.c)+'" alt="" loading="lazy"><span class="brilho"></span></button><span class="etqs">'+etiquetas(c)+'</span></li>').join('')+'</ul></div><div class="ab-pe">'+(abre.completas?.length?'<p class="ab-completa">✅ Coleção completa! Você ganhou 2.000 moedas.</p>':'')+(n?'<button type="button" class="gold" data-ab="outro">Abrir próximo ('+n+')</button>'+(n>1?'<button type="button" data-ab="todos">Abrir todos</button>':''):loja.moedas>=100?'<button type="button" class="gold" data-ab="mais">Comprar mais um por 100</button>':'')+'<button type="button" data-ab="album">Ver no fichário</button><button type="button" data-ab="fechar">Fechar</button></div>';
+  abreDialog.innerHTML=abreTopo(novas?novas+(novas===1?' carta nova':' cartas novas'):'Nenhuma nova desta vez')+'<div class="ab-palco rola"><ul class="ab-todas'+(muitas?' muitas':'')+'">'+l.map((c,i)=>'<li class="d'+c.d+(c.r?' reverse':'')+'" style="--cor:'+tom[c.d]+';--i:'+Math.min(i,24)+'"><button type="button" data-ab="carta" data-id="'+escapeCardText(c.c)+'" aria-label="'+escapeCardText(nomeDe(c.c))+'"><img src="'+fotoDe(c.c)+'" alt="" loading="lazy"><span class="brilho"></span></button><span class="etqs">'+etiquetas(c)+'</span></li>').join('')+'</ul></div><div class="ab-pe">'+(abre.prontos||[]).map(n=>'<p class="ab-pronto">🟢 '+escapeCardText(n)+': baralho completo e disponível para jogar!</p>').join('')+(abre.completas?.length?'<p class="ab-completa">✅ Coleção completa! Você ganhou 2.000 moedas.</p>':'')+(n?'<button type="button" class="gold" data-ab="outro">Abrir próximo ('+n+')</button>'+(n>1?'<button type="button" data-ab="todos">Abrir todos</button>':''):loja.moedas>=100?'<button type="button" class="gold" data-ab="mais">Comprar mais um por 100</button>':'')+'<button type="button" data-ab="album">Ver no fichário</button><button type="button" data-ab="fechar">Fechar</button></div>';
   if(!parado())abreDialog.classList.add('chega'),setTimeout(()=>abreDialog.classList.remove('chega'),1200);
-  sfx('turn');if(l[0]?.d>2)fagulhas(3);
+  sfx(abre.prontos?.length||abre.completas?.length?'win':'turn');if(l[0]?.d>2||abre.prontos?.length)fagulhas(3);
 }
 abreDialog.addEventListener('change',e=>{const k=e.target.dataset.pref;if(k)keep('pokemon-tcg-abertura',{...prefAbre(),[k]:e.target.checked});});
 abreDialog.addEventListener('click',async e=>{
@@ -7591,6 +7593,121 @@ async function buscaMoedas(s,tentativas=3){
     }catch{}
     await wait(4000);
   }
+}
+// ---- Posse: quem entra com conta só joga com o que tem. Cartas de mesmo texto, em qualquer arte, contam juntas ----
+const idDe=key=>{const m=cardLine([key,1]).slice(2),id=m.match(/\(([^()]+)\)$/)?.[1];return id&&cat.carta.has(id)?id:cat.apelidos[key]||cat.apelidos[m]||null;};
+const grupoDe=id=>cat.carta.get(id)?.grupo??-1,tenhoGrupo=g=>(cat.grupo.get(g)||[]).reduce((s,x)=>s+tenho(x),0);
+// Para cada texto de carta: quantas o baralho pede, quantas a pessoa tem e as entradas dele no baralho.
+function contaPosse(list){
+  const r=new Map();
+  for(const [key,n] of Object.entries(list)){const id=idDe(key),g=id?grupoDe(id):key;if(g===0)continue;const x=r.get(g)||r.set(g,{g,id,pede:0,tem:0,chaves:[]}).get(g);x.pede+=n;x.chaves.push(key);}
+  for(const x of r.values()){x.tem=Math.min(x.pede,typeof x.g==='number'?tenhoGrupo(x.g):0);x.falta=x.pede-x.tem;}
+  return [...r.values()];
+}
+const faltam=list=>contaPosse(list).reduce((s,x)=>s+x.falta,0);
+function semPosse(list){
+  if(!server.url||!list)return '';
+  const pronto=[...ready().values()].includes(list);
+  if(!session)return pronto?'':'Sem conta dá para jogar com os baralhos prontos. Entre na sua conta para usar os que você montar.';
+  if(page==='local'&&pronto)return '';
+  if(!lojaOk()){if(lojaErro)return '';carregaLoja();return 'Conferindo suas cartas…';}
+  const n=faltam(list);return n?'Em construção: '+(n===1?'falta 1 carta.':'faltam '+n+' cartas.'):'';
+}
+// Estado do baralho: disponível, em construção ou inválido.
+const estadoDe=list=>deckErrors(list).length?['inv','🔴','Inválido']:lojaOk()&&faltam(list)?['obra','🟡','Em construção']:['ok','🟢','Disponível'];
+const marcaDe=list=>!session||!lojaOk()?'':{inv:'🔴 ',obra:'🟡 ',ok:''}[estadoDe(list)[0]];
+const estadoHTML=(name,list)=>{
+  if(!session||!lojaOk())return '';
+  const [k,bola,nome]=estadoDe(list),n=faltam(list),tag='data-name="'+escapeCardText(name)+'"',um=prioridade()===name;
+  return '<p class="estado e-'+k+'">'+bola+' '+nome+(k==='obra'?' · '+(60-n)+'/60':'')+'</p>'+(k==='obra'?'<span class="barrinha"><i style="width:'+(60-n)/.6+'%"></i></span>'+btn('Ver o que falta','verProjeto',tag,false,'gold'):'')+(um?'<small class="muted">⭐ Baralho prioritário</small>':'');
+};
+const chavePrio=()=>'pokemon-tcg-prioridade-'+(session?.id||''),prioridade=()=>stored(chavePrio())||'';
+const rascunhoHTML=()=>{const d=stored('pokemon-tcg-rascunho');return d?.shelf!=='meus'?'':'<li class="duelist">'+cardBacks+'<strong>'+escapeCardText(d.name||'Sem nome')+'</strong><p class="estado">⚪ Rascunho · ainda não salvo</p><div class="actions">'+btn('Continuar','ownDeck','data-name="'+escapeCardText(d.chosen||'')+'"',false,'gold')+'</div></li>';};
+// Cópias esperadas de cada raridade por pacote; a reverse cai entre comuns, incomuns e raras.
+function mediaDe(c){
+  if(c.media)return c.media;
+  const ids=idsDe(c.id),por={},e={};for(const id of ids){const n=cat.carta.get(id).nivel;por[n]=(por[n]||0)+1;}
+  const soma=(ns,p)=>{const t=ns.reduce((s,n)=>s+(por[n]||0),0);if(t)for(const n of ns)if(por[n])e[n]=(e[n]||0)+p*por[n]/t;};
+  for(const s of c.slots){let r=1;for(const [n,p] of s){const q=p===1?r:p;r-=q;n==='TUDO'?soma(Object.keys(por),q):n==='REV'?soma(['C','U','R','H'],q):soma([n],q);}}
+  for(const n in e)e[n]/=por[n];return c.media=e;
+}
+const chanceDe=id=>{const k=cat.carta.get(id),c=cat.cols.get(k?.col);return c?mediaDe(c)[k.nivel]||0:0;};
+// Pacotes que mais andam os baralhos por moeda. O prioritário pesa mais, e os desejos pesam um pouco.
+function recomenda(nome){
+  const alvo=new Map(),soma=(g,peso)=>alvo.set(g,(alvo.get(g)||0)+peso),um=nome||prioridade();
+  for(const [n,list] of own.decks)if((!nome||n===nome)&&!deckErrors(list).length)for(const x of contaPosse(list))if(x.falta&&typeof x.g==='number')soma(x.g,(n===um&&!nome?3:1)*(1+.25*(x.falta-1)));
+  if(!nome)for(const [id,[q,p]] of Object.entries(loja.desejos))if(tenhoGrupo(grupoDe(id))<q)soma(grupoDe(id),p*.25);
+  const cols=new Map();
+  for(const [g,peso] of alvo)for(const id of cat.grupo.get(g)||[]){const c=cat.carta.get(id).col;if(!cat.cols.has(c))continue;const x=cols.get(c)||cols.set(c,new Map()).get(c),y=x.get(g)||{p:0,peso};y.p+=chanceDe(id);x.set(g,y);}
+  const r=[...cols].map(([c,m])=>{let nota=0,nada=1;for(const {p,peso} of m.values()){const u=Math.min(1,p);nota+=u*peso;nada*=1-u;}return {c,n:m.size,nota,um:1-nada};}).sort((a,b)=>b.nota-a.nota),topo=r[0]?.nota||1;
+  return r.map(x=>({...x,nivel:x.nota>=topo*.75?'Muito alta':x.nota>=topo*.5?'Alta':x.nota>=topo*.25?'Média':'Baixa'}));
+}
+const recomendaHTML=(nome,quantas=6)=>{const l=recomenda(nome).slice(0,quantas);return !l.length?'':'<section class="duelist recomenda"><h3>'+(nome?'Melhores pacotes para este baralho':'Recomendados para os seus baralhos')+'</h3><ul>'+l.map(x=>'<li><button type="button" data-act="verPacote" data-to="'+x.c+'">'+pacoteHTML(x.c)+'<span><strong>'+escapeCardText(cat.cols.get(x.c).nome)+'</strong><small>'+x.n+(x.n===1?' carta que falta':' cartas que faltam')+'<br>Sai alguma: '+umEm(x.um).toLowerCase()+'</small><em class="r-'+x.nivel[0]+'">'+x.nivel+'</em></span></button></li>').join('')+'</ul></section>';};
+let projeto='';
+pages.projeto=()=>{
+  const nao=precisaLoja('Baralho');if(nao)return nao;const list=own.decks.get(projeto);if(!list)return pages.decks();
+  const l=contaPosse(list).sort((a,b)=>b.falta-a.falta),n=l.reduce((s,x)=>s+x.falta,0),tag='data-name="'+escapeCardText(projeto)+'"';
+  const carta=x=>{const c=catalogCard(x.chaves[0]),nome=escapeCardText(cardName(c));return '<li class="'+(x.falta?'falta':'')+'"><button type="button" '+(x.id?'data-act="fichaCarta" data-to="'+escapeCardText(x.id)+'"':'data-catalog="'+escapeCardText(x.chaves[0])+'"')+' aria-label="'+nome+': tem '+x.tem+' de '+x.pede+'" title="'+nome+'">'+cardArt(c)+'<b>'+x.tem+'/'+x.pede+'</b></button></li>';};
+  return pageHead(escapeCardText(projeto),'decks',moedasChip()+btn('Editar','ownDeck',tag))+'<div class="duelist projeto-topo"><p class="estado e-'+(n?'obra':'ok')+'">'+(n?'🟡 Em construção':'🟢 Disponível')+' · '+(60-n)+'/60 cartas · '+((60-n)/.6).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%</p><span class="barrinha"><i style="width:'+(60-n)/.6+'%"></i></span>'+(n?'<div class="actions">'+(prioridade()===projeto?btn('Tirar prioridade','priorizar','data-name=""'):btn('⭐ Priorizar este baralho','priorizar',tag))+'</div>':'')+'</div>'
+    +(n?'<h3>Faltam '+n+(n===1?' carta':' cartas')+'</h3><p class="muted">Toque em uma carta para ver onde ela sai. Qualquer arte com o mesmo texto serve.</p><ul class="deck-cards projeto">'+l.filter(x=>x.falta).map(carta).join('')+'</ul>'+recomendaHTML(projeto):'')+'<h3>Você já tem</h3><ul class="deck-cards projeto">'+l.filter(x=>!x.falta).map(carta).join('')+'</ul><p class="muted">Energias básicas são livres e não entram na conta.</p>';
+};
+// Durante a abertura: o que os baralhos pediam antes do pacote e quais ficaram prontos.
+const obras=()=>[...own.decks].filter(([,l])=>estadoDe(l)[0]==='obra').map(([n])=>n);
+const precisas=()=>new Set([...own.decks.values()].filter(l=>!deckErrors(l).length).flatMap(l=>contaPosse(l).filter(x=>x.falta).map(x=>x.g)));
+const precisoDe=id=>!!abre.precisas?.has(grupoDe(id));
+const desejada=id=>{const g=grupoDe(id);return Object.entries(loja.desejos).some(([x,[q,,todas]])=>(x===id||todas&&grupoDe(x)===g)&&(todas?tenhoGrupo(g):tenho(x))<q);};
+const desejoPronto=id=>{const g=grupoDe(id);return Object.entries(loja.desejos).some(([x,[q,,todas]])=>(x===id||todas&&grupoDe(x)===g)&&(todas?tenhoGrupo(g):tenho(x))>=q);};
+// ---- Primeiro baralho: escolha obrigatória, uma vez por conta ----
+let trio=[],inicial=null;
+const falta1=()=>!!session&&lojaOk()&&!loja.inicio&&page!=='account';
+const cabeIni=id=>{const k=cat.carta.get(id);return !!k&&(k.grupo===0||loja.legado||inicial.includes(k.col));};
+pages.comecar=()=>{
+  inicial=null;const meus=loja.legado?[...own.decks].filter(([,l])=>!deckErrors(l).length):[];
+  const item=(acao,name,list,key)=>'<li class="duelist'+(peek===key?' wide':'')+'">'+fanOf(list)+'<strong>'+escapeCardText(name)+'</strong><div class="actions">'+btn('Escolher este',acao,'data-name="'+escapeCardText(name)+'"',false,'gold')+peekButton(key)+'</div>'+peekHTML(key,list)+'</li>';
+  return '<div class="head"><h2>Seu primeiro baralho</h2><div class="actions">'+soundHTML()+go('Perfil','account')+'</div></div><p class="comecar-texto">As 60 cartas dele ficam suas para sempre. Todas as outras você ganha abrindo pacotes, com as moedas das partidas. Essa escolha é uma vez só.</p>'+noticeHTML()
+    +(meus.length?'<h3>Ficar com um dos seus</h3><ul class="roster">'+meus.map(([n,l])=>item('iniMeu',n,l,'0:'+n)).join('')+'</ul>':'')
+    +'<h3>'+(meus.length?'Ou pegar':'Pegar')+' um pronto</h3><ul class="roster">'+[...ready()].map(([n,l])=>item('iniPronto',n,l,'2:'+n)).join('')+'</ul>'
+    +'<h3>Ou montar o seu</h3><p class="muted">Escolha 3 coleções. Todas as cartas delas, até as mais raras, ficam liberadas para montar.</p><ul class="prateleira trio">'+cat.iniciais.map(c=>'<li><button type="button" data-act="iniCol" data-to="'+c+'" aria-pressed="'+trio.includes(c)+'"'+(trio.length===3&&!trio.includes(c)?' disabled':'')+'>'+pacoteHTML(c)+'<strong>'+escapeCardText(cat.cols.get(c).nome)+'</strong><small class="muted">'+cat.cols.get(c).data.slice(0,4)+' · '+idsDe(c).length+' cartas</small></button></li>').join('')+'</ul><div class="trio-pe'+(trio.length?'':' solto')+'"><span>'+trio.length+' de 3 coleções</span>'+btn('Montar meu baralho','iniMontar','',trio.length!==3,'gold')+'</div>';
+};
+function confirma(titulo,texto,sim,nao='Voltar'){
+  return new Promise(ok=>{
+    fichaDialog.innerHTML='<h2>'+titulo+'</h2><p>'+texto+'</p><div class="actions center"><button type="button" class="gold" data-f="sim">'+sim+'</button><button type="button" data-f="nao">'+nao+'</button></div>';
+    const fim=x=>{fichaDialog.onclose=null;fichaDialog.close();ok(x);};fichaDialog.onclose=()=>ok(false);
+    fichaDialog.onclick=e=>{const f=e.target===fichaDialog?'nao':e.target.closest('[data-f]')?.dataset.f;if(f)fim(f==='sim');};if(!fichaDialog.open)fichaDialog.showModal();
+  });
+}
+let iniciando=false;
+async function comeca(nome,list,pronto,cols=null){
+  if(iniciando||!await confirma('Ficar com '+escapeCardText(nome)+'?','As cartas deste baralho entram na sua coleção para sempre. Depois disso não dá para escolher outro: as próximas cartas vêm dos pacotes.','Sim, é esse'))return '';
+  iniciando=true;
+  try{
+    const dono=session.id;loja={...await call('primeiro_baralho',{p_texto:pronto?null:deckCards(list),p_pronto:pronto?nome:null,p_colecoes:cols}),dono};
+    if(pronto)own.decks.set(nome,list);setActive(nome);storeOwn();inicial=null;trio=[];sfx('win');openPage('home');
+    confirma('🟢 '+escapeCardText(nome)+' é seu!','Agora jogue para ganhar moedas e abra pacotes na loja.','Ver minhas cartas','Fechar').then(x=>{if(x)openPage('colecao');});return '';
+  }catch(e){
+    // A resposta pode ter se perdido com a escolha já gravada: confere antes de reclamar.
+    if(e.status===undefined||/já escolheu/.test(e.message)){loja=null;await carregaLoja();if(loja?.inicio){openPage('home');return '';}}
+    return e.message;
+  }finally{iniciando=false;}
+}
+function posseAct(act,el){
+  const {to,name}=el.dataset;
+  if(act==='iniCol'){trio=trio.includes(to)?trio.filter(x=>x!==to):trio.length<3?[...trio,to]:trio;const y=scrollY;render();scrollTo(0,y);}
+  else if(act==='iniMontar'){inicial=[...trio];openShelf();openEditor('decks','');}
+  else if(act==='iniPronto'||act==='iniMeu')comeca(name,(act==='iniMeu'?own.decks:ready()).get(name),act==='iniPronto').then(x=>{if(x){notice=x;render();scrollTo(0,0);}});
+  else if(act==='verProjeto'){projeto=name;openPage('projeto');}
+  else if(act==='priorizar'){keep(chavePrio(),name||null);render();}
+  else return false;
+  return true;
+}
+// No editor: o que falta fica escuro, com a conta do que a pessoa tem.
+const avisoIni=()=>!inicial?'':'<p class="dica-moeda">Primeiro baralho: '+(loja.legado?'qualquer carta vale.':'use cartas de '+inicial.map(c=>'<b>'+escapeCardText(cat.cols.get(c).nome)+'</b>').join(', ')+'.')+' Energias básicas são livres. Ao salvar, você confirma a escolha.</p>';
+const posseOn=()=>!!kept&&!!session&&lojaOk();
+const posseTile=c=>{if(!posseOn()||inicial||!cat.carta.get(c.id)?.grupo)return '';const n=tenhoGrupo(grupoDe(c.id));return '<span class="posse'+(n?'':' zero')+'">'+(n?'Tem '+n:'Não tem')+'</span>';};
+function marcaPosse(list){
+  if(!posseOn()||inicial)return;const l=contaPosse(list),n=l.reduce((s,x)=>s+x.falta,0),por=new Map(l.flatMap(x=>x.chaves.map(k=>[k,x])));
+  document.querySelectorAll('#deck-cards [data-key]').forEach(b=>{const x=por.get(b.dataset.key);if(x?.falta){b.parentElement.classList.add('falta');b.querySelector('b').textContent=x.tem+'/'+x.pede;b.title+=': falta'+(x.falta>1?'m ':' ')+x.falta;}});
+  if(l.length)document.getElementById('deck-summary').insertAdjacentHTML('beforeend','<p class="estado '+(n?'e-obra':'e-ok')+'">'+(n?'🟡 '+(n===1?'Falta 1 carta':'Faltam '+n+' cartas')+' na sua coleção. Dá para salvar e completar depois.':'🟢 Você tem todas as cartas.')+'</p>');
 }
 // ---- Cartas jogáveis acesas, aviso antes de passar a vez e histórico de partidas ----
 const minhaVez=()=>S.phase==='play'&&S.t===me&&!locked&&!pending&&!cfg.watch;
@@ -7653,7 +7770,7 @@ function input(a,certo){
 }
 // ---- Endereço de cada tela, para o voltar do navegador funcionar ----
 // No site é /inicio; no arquivo aberto do computador, que não tem servidor, é #/inicio.
-const routes={home:['inicio','Início'],solo:['singleplayer','Singleplayer'],campaign:['campanha','Campanha'],multi:['multiplayer','Multiplayer'],local:['multiplayer-local','Multiplayer local'],online:['online','Online'],decks:['baralhos','Meus baralhos'],account:['perfil','Perfil'],ranking:['ranking','Ranking'],liga:['liga','Liga'],loja:['loja','Loja'],pacotes:['pacotes','Pacotes'],colecao:['colecao','Minha coleção']};
+const routes={home:['inicio','Início'],solo:['singleplayer','Singleplayer'],campaign:['campanha','Campanha'],multi:['multiplayer','Multiplayer'],local:['multiplayer-local','Multiplayer local'],online:['online','Online'],decks:['baralhos','Meus baralhos'],account:['perfil','Perfil'],ranking:['ranking','Ranking'],liga:['liga','Liga'],loja:['loja','Loja'],pacotes:['pacotes','Pacotes'],colecao:['colecao','Minha coleção'],comecar:['comecar','Primeiro baralho'],projeto:['baralho','Baralho em construção']};
 const onSite=location.protocol!=='file:',roomCode=/^[a-z0-9]{5}$/i;
 const typedPath=()=>(onSite?location.pathname.slice(1):location.hash.replace(/^#?\/?/,'')).replace(/\/$/,'').toLowerCase();
 // Lido antes do primeiro desenho, que já troca o endereço.
