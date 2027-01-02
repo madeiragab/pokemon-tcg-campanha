@@ -6625,7 +6625,7 @@ function presentMatch(){
 }
 // ---- Conta e salas online: só fetch no Supabase. A chave é a pública; quem protege os dados são as regras do banco ----
 const server=/*SERVIDOR*/{"url": "https://xktsynjrcfcviyofhgew.supabase.co", "key": "sb_publishable_dFL3PSGcqLHGWZJGlqWD0Q_eJcQBbrB"}/*FIM*/;
-const gameVersion='6cee929d';
+const gameVersion='5708ac19';
 const sessionKey='pokemon-tcg-conta-v1',roomKey='pokemon-tcg-sala-v1';
 const stored=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const keep=(key,value)=>{try{value?localStorage.setItem(key,JSON.stringify(value)):localStorage.removeItem(key);}catch{}};
@@ -7582,7 +7582,7 @@ function abreFicha(){
   if(S.phase==='menu'||!counts())return;
   if(!loja||loja.dono!==session.id)carregaLoja();
   if(!cfg.premio||cfg.online)return;
-  const s=S,id=crypto.randomUUID();call('abrir_ficha',{p_id:id,p_npc:cfg.premio[0],p_nivel:cfg.premio[1]}).then(()=>{s.ficha=id;},()=>{});
+  const s=S,id=crypto.randomUUID();call('abrir_ficha',{p_id:id,p_npc:cfg.premio[0],p_nivel:cfg.premio[1],p_texto:deckCards(cfg.lists[0])}).then(()=>{s.ficha=id;},()=>{});
 }
 const moedasFimHTML=()=>'<div id="moedas-fim">'+(S.ganhos?.length?'<div class="ganhos">'+moedaIcon+'<strong>+'+num(S.ganhos.reduce((t,x)=>t+x[1],0))+' moedas</strong><ul>'+S.ganhos.map(x=>'<li>'+escapeCardText(x[2])+' <b>+'+num(x[1])+'</b></li>').join('')+'</ul></div>':'')+'</div>';
 async function buscaMoedas(s,tentativas=3){
